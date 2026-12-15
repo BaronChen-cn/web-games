@@ -111,3 +111,13 @@ $('pause').onclick=pause;
 $('restart').onclick=()=>{if(game.restart)game.restart();else reset()}
 eventLog('game_enter')
 reset();requestAnimationFrame(loop)
+
+function campaign(max=20){
+ const key=id+'-level',level=clamp(Number(read(key,1))||1,1,max)
+ function change(n){write(key,n);reset()}
+ if(level>1)action('上一关',()=>change(level-1))
+ return {level,rng:random(level*5517),win(score){
+  if(level<max)write(key,level+1)
+  finish(level===max?'全部通关':'第 '+level+' 关通过',score,'',level<max?()=>change(level+1):null)
+ }}
+}
