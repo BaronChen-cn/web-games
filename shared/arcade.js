@@ -54,6 +54,7 @@ function action(label,fn){
  b.onclick=()=>{if(!paused&&!ended)fn()};$('actions').append(b);return b
 }
 function dialog(title,desc,label,fn){
+ $('share')?.remove()
  $('title').textContent=title;$('desc').textContent=desc;$('again').textContent=label;$('again').onclick=fn;
  $('overlay').hidden=false;$('actions').inert=true
 }
@@ -64,8 +65,18 @@ function finish(title,score,detail='',next=null){
  const key=id+'-best-'+(game.mode||'classic');
  const best=Math.max(score,read(key,0));write(key,best)
  eventLog('game_end',{score})
+ if(challenge&&/^\d{1,8}$/.test(challenge))detail+=score>Number(challenge)?' · 挑战成功':' · 挑战目标 '+challenge
  const badges=read('badges',{});badges[id]=true;write('badges',badges)
  dialog(title,detail+'　得分 '+score+' · 最高 '+best,next?'下一关 ›':'再玩一次',next||reset)
+ const share=document.createElement('button')
+ share.id='share';share.textContent='复制成绩挑战链接'
+ share.onclick=async()=>{
+  const url=new URL(document.querySelector('link[rel=canonical]').href)
+  url.searchParams.set('challenge',score)
+  try{await navigator.clipboard.writeText(url.href);share.textContent='链接已复制'}
+  catch{window.prompt('复制挑战链接',url.href)}
+ }
+ $('overlay').append(share)
 }
 function pause(){
  if(ended||paused)return;
@@ -111,6 +122,8 @@ $('pause').onclick=pause;
 $('restart').onclick=()=>{if(game.restart)game.restart();else reset()}
 eventLog('game_enter')
 reset();requestAnimationFrame(loop)
+const challenge=new URLSearchParams(location.search).get('challenge')
+if(challenge&&/^\d{1,8}$/.test(challenge))hint('好友挑战 · 超过 '+challenge+' 分！ '+$('hint').textContent)
 
 function campaign(max=20){
  const key=id+'-level',level=clamp(Number(read(key,1))||1,1,max)

@@ -46,3 +46,11 @@ function registerCard(card,game,index){
  b.onclick=()=>{if(favorites.has(k))favorites.delete(k);else favorites.add(k);save('favorites',[...favorites]);refresh()}
 }
 window.addEventListener('pageshow',refresh)
+
+window.addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault()
+ const button=document.createElement('button')
+ button.textContent='安装到桌面'
+ button.onclick=async()=>{await e.prompt();button.remove()}
+ find('filters').append(button)
+})

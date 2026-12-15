@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中国象棋在线玩 · 迷你游戏合集</title>
+<meta name="description" content="点击棋子查看落点，再点目标位置走棋。红方先行。">
+<link rel="canonical" href="https://play.mini-games.win/xiangqi/">
+<link rel="stylesheet" href="../shared/arcade.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-X9Q3GDPLZC"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X9Q3GDPLZC')</script>
+</head>
+<body data-id="xiangqi" style="--sky:#224c80;--accent:#8ce1ff">
+<main>
+<header><a href="../index.html">‹ 合集</a><h1>中国象棋</h1><nav><button id="sound">静音</button><button id="pause">暂停</button></nav></header>
+<section>
+<canvas id="stage" width="800" height="1000" aria-label="点击棋子查看落点，再点目标位置走棋。红方先行。"></canvas>
+<aside id="overlay" hidden><h2 id="title"></h2><p id="desc"></p><button class="active" id="again"></button></aside>
+</section>
+<footer><div id="actions"></div><button id="restart">↻ 重开</button></footer>
+<p id="hint"></p>
+</main>
+<script src="game.js"></script>
+<script src="../shared/arcade.js"></script>
+</body></html>

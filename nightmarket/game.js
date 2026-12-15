@@ -1,7 +1,12 @@
 function createGame(){
  let s=read('market-save',null)
  let fresh=()=>({day:1,n:0,gold:0,level:0,staff:0,stock:[0,0,0],sales:0})
- if(!s||!Array.isArray(s.stock)||s.stock.length!==3||!(s.day>=1&&s.day<=5))s=fresh()
+ if(!s||!Array.isArray(s.stock)||s.stock.length!==3||
+   ![...s.stock,s.n,s.day,s.gold,s.sales,s.level,s.staff].every(v=>Number.isSafeInteger(v)&&v>=0)||
+   s.day<1||s.day>5||s.n>s.day+4||s.day===5&&s.n===9){
+  if(s)hint('存档数据异常，已恢复到第一天')
+  s=fresh()
+ }
  const foods=['🍧','🍢','🧋'],orders=()=>range(3).map(i=>Math.floor(random((s.n+i+7*s.day)*5171)()*3))
  function save(){if(!write('market-save',s))hint('存储不可用，本局仅保留在当前页面')}
  function upgrade(k){
