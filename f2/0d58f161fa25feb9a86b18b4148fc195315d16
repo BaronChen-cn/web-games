@@ -1,0 +1,25 @@
+index.html
+  s_0402593bb218d3::t_9f2e2e9d81c250 6-7,13-14,17-18,397,414,416,418-454,493-503
+sitemap.xml
+  s_0402593bb218d3::t_27da9459df7d5a 207-212
+skybird/game.js
+  s_0402593bb218d3::t_f74ad27f88ba1b 1-261
+skybird/index.html
+  s_0402593bb218d3::t_318d16c0b867bb 1-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612112101.123",
+  "base_commit_sha": "f20d58f161fa25feb9a86b18b4148fc195315d16",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
