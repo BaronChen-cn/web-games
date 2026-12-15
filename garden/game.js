@@ -1,0 +1,53 @@
+let daily=false
+function createGame(){
+ const rng=daily?random(daySeed):Math.random
+ const board=range(64).fill(null),shapes=['0','01','08','012','089','0189','018','019','089A','08G','189A','0123','08GO','0129','019A']
+ const piece=()=>{const n=Math.floor(rng()*shapes.length)
+ return [...shapes[n]].map(v=>[parseInt(v,36)%8,Math.floor(parseInt(v,36)/8),colors[n%6]])}
+ let hand=range(3).map(piece),choice=0,score=0,combo=0,ghost=null,drag=false
+ const coords=(x,y)=>[Math.floor((x-32)/42),Math.floor((y-60)/42)]
+ function valid(p,x,y){return p&&p.every(([a,b])=>x+a>=0&&x+a<8&&y+b>=0&&y+b<8&&!board[(y+b)*8+x+a])}
+ function place(x,y){
+  const p=hand[choice]
+  if(!valid(p,x,y)){hint('这里放不下，试试别的位置');return}
+  for(const [a,b,col] of p)board[(y+b)*8+x+a]=col
+  const clear=new Set()
+  let n=0
+  for(const i of range(8))for(const row of [range(8).map(j=>8*i+j),range(8).map(j=>8*j+i)]){
+   if(row.every(j=>board[j])){n++;row.forEach(j=>clear.add(j))}
+  }
+  clear.forEach(j=>board[j]=null)
+  combo=n?combo+1:0;score+=p.length+clear.size*combo+n*n*10
+  hint(n?'🌸 消除 '+n+' 线 · '+combo+' 连击':'填满横行或竖列即可消除')
+  if(n)tone(720+combo*40)
+  hand[choice]=null
+  if(!hand.some(Boolean))hand=range(3).map(piece)
+  choice=hand.findIndex(Boolean)
+  if(!hand.some(p=>range(64).some(i=>valid(p,i%8,i>>3))))finish('花园已满',score)
+ }
+ action(daily?'返回经典':'每日同题',()=>{daily=!daily;reset()})
+ return {mode:daily?day:'classic',
+ down(x,y){
+  if(y>400){const k=Math.floor(x/134);if(hand[k]){choice=k;drag=true}}
+  else if(y>=60)place(...coords(x,y))
+ },
+ move(x,y){ghost=drag?coords(x,y-48):null},
+ up(x,y){if(drag&&ghost&&y<400)place(...coords(x,y-48));drag=false;ghost=null},
+ cancel(){drag=false;ghost=null},
+ draw(){
+  hud('🌼 '+score,daily?day:'经典 · '+combo+' 连击')
+  board.forEach((v,i)=>{const x=34+i%8*42,y=62+(i>>3)*42
+   if(v)tile(x,y,38,37,v,'✿',16);else box(x,y,38,38,8,'#223f50')
+  })
+  if(ghost){
+   const [x,y]=ghost
+   for(const [a,b] of hand[choice])box(34+42*(x+a),62+42*(y+b),38,38,8,valid(hand[choice],x,y)?'#75ffdca0':'#ff686877')
+  }
+  hand.forEach((p,i)=>{
+   if(!p)return
+   box(6+132*i,407,122,86,14,i===choice?'#317966':'#213651')
+   const w=Math.max(...p.map(a=>a[0])),h=Math.max(...p.map(a=>a[1]))
+   for(const [x,y,col] of p)tile(58+i*132+19*(x-w/2),440+19*(y-h/2),17,16,col)
+  })
+ }}
+}

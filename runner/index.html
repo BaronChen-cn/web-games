@@ -378,6 +378,7 @@ h1 {
   ]
 }
 </script>
+<script src="../shared/session.js" data-game="runner"></script>
 </head>
 <body>
 <a href="../" id="back-home" title="返回游戏中心"><svg viewBox="0 0 24 24" width="16" height="16" fill="rgba(255,255,255,0.8)" xmlns="http://www.w3.org/2000/svg"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></a>
@@ -704,6 +705,7 @@ function showStartOverlay() {
 }
 
 function showGameOver() {
+    window.recordRound?.('end');
   document.getElementById('gameOverOverlay').style.display = 'flex';
   document.getElementById('oScore').textContent = Math.floor(score);
   document.getElementById('oBest').textContent = bestScore;
@@ -714,6 +716,7 @@ function showGameOver() {
 
 // ─── Game lifecycle ──────────────────────────────────────────────
 function startGame() {
+    window.recordRound?.('start');
   document.getElementById('startOverlay').style.display = 'none';
   document.getElementById('gameOverOverlay').style.display = 'none';
 

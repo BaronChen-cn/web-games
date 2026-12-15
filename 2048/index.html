@@ -433,6 +433,7 @@
   ]
 }
 </script>
+<script src="../shared/session.js" data-game="2048"></script>
 </head>
 <body>
 <a href="../" id="back-home" title="返回游戏中心"><svg viewBox="0 0 24 24" width="16" height="16" fill="rgba(255,255,255,0.8)" xmlns="http://www.w3.org/2000/svg"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></a>
@@ -540,6 +541,7 @@
 
   // ─── New game ────────────────────────────────────────────────────────────────
   function newGame() {
+    window.recordRound?.('reset');
     board = Array.from({length: 4}, () => [0,0,0,0]);
     score = 0;
     won = false;
@@ -744,6 +746,7 @@
     if (!moved) return;
 
     // Commit undo snapshot
+    window.recordRound?.('start');
     prevBoard = savedBoard;
     prevScore = savedScore;
     canUndo = true;
@@ -772,6 +775,7 @@
       // Check lose
       if (!hasValidMoves()) {
         gameOver = true;
+    window.recordRound?.('end');
         loseScoreEl.textContent = score;
         overlayLose.classList.add('visible');
       }
