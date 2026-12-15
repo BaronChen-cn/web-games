@@ -1,0 +1,51 @@
+forest/game.js
+  s_0402593bb218d3::t_97ee1cdef533ac 1-84
+forest/index.html
+  s_0402593bb218d3::t_55c6a756dfe02b 1-25
+hanzi/game.js
+  s_0402593bb218d3::t_f5da4996d221be 1-26
+hanzi/index.html
+  s_0402593bb218d3::t_cc7e73e167b8f5 1-25
+index.html
+  s_0402593bb218d3::t_e4b27cca323516 6-10,16-17,20-21,407,424,426,436-477,526-530
+manifest.webmanifest
+  s_0402593bb218d3::t_a54052aaa41d57 1-14
+nightmarket/game.js
+  s_0402593bb218d3::t_fdbcf11280c7fd 4-9
+shared/arcade.js
+  s_0402593bb218d3::t_4d3af8968c7a2a 57,68,71-79,125-126
+shared/library.js
+  s_0402593bb218d3::t_75cd57358986ea 49-56
+sitemap.xml
+  s_0402593bb218d3::t_2addb432d48c4a 221-225
+tails/game.js
+  s_0402593bb218d3::t_583d20bf7fe8fb 1-39
+tails/index.html
+  s_0402593bb218d3::t_e59c6ea4696ade 1-25
+tests/rules.cjs
+  s_0402593bb218d3::t_5018b3b483b096 1-31
+tiles/game.js
+  s_0402593bb218d3::t_9c07b34894caf0 1-52
+tiles/index.html
+  s_0402593bb218d3::t_b1213f92ee6f8c 1-25
+xiangqi/game.js
+  s_0402593bb218d3::t_76e41f7a8c4aa6 1-100
+xiangqi/index.html
+  s_0402593bb218d3::t_4fbf6a65678dc7 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612112101.123",
+  "base_commit_sha": "4e3fb4ca0b4b17c028b50164782fce7785acebc9",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
