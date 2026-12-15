@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://play.mini-games.win/</loc>
-    <lastmod>2026-03-28</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -223,4 +223,7 @@
   <url><loc>https://play.mini-games.win/tiles/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://play.mini-games.win/xiangqi/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://play.mini-games.win/hanzi/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://play.mini-games.win/maze/</loc></url>
+  <url><loc>https://play.mini-games.win/memory/</loc></url>
+  <url><loc>https://play.mini-games.win/wordle/</loc></url>
 </urlset>
