@@ -1,0 +1,49 @@
+2048/index.html
+  s_0402593bb218d3::t_3824500b8d959b 436,544,749,778
+drift/game.js
+  s_0402593bb218d3::t_162690a0941741 1-35
+drift/index.html
+  s_0402593bb218d3::t_b3db0c10509d21 1-25
+garden/game.js
+  s_0402593bb218d3::t_7be4a5aca63bcd 1-53
+garden/index.html
+  s_0402593bb218d3::t_63f717cea93a02 1-25
+index.html
+  s_0402593bb218d3::t_5dc835aaaab1c4 6-7,13-14,17-18,389-395,404,421,423,425-464,488-490,505-507,990,995-997,1003,1038,1040-1042,1048,1063
+nightmarket/game.js
+  s_0402593bb218d3::t_f71f85dade54e1 1-50
+nightmarket/index.html
+  s_0402593bb218d3::t_c967bb120358ac 1-25
+privacy.html
+  s_0402593bb218d3::t_f8f7a41de0a2c4 212
+runner/index.html
+  s_0402593bb218d3::t_1b1965f876347e 381,708,719
+shared/arcade.css
+  s_0402593bb218d3::t_546b2ba03280ab 1-14
+shared/arcade.js
+  s_0402593bb218d3::t_2f83bec81d2a76 1-113
+shared/library.js
+  s_0402593bb218d3::t_68b02d74f53590 1-48
+shared/session.js
+  s_0402593bb218d3::t_25c5ef0fc0a41b 1-14
+sitemap.xml
+  s_0402593bb218d3::t_22212793fd2fea 213-215
+tower/index.html
+  s_0402593bb218d3::t_8ac74ce5c1f26a 425,705,759,1163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612112101.123",
+  "base_commit_sha": "aca28771d6be843798d668bd1c4d42221a0985df",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
