@@ -1,0 +1,21 @@
+sitemap.xml
+  s_0402593bb218d3::t_4463744a76cd9e 5,226-228
+tests/catalog.cjs
+  s_0402593bb218d3::t_26d46e815cc3da 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612112101.123",
+  "base_commit_sha": "278debdc2bf51fc5ee90a8248f712bdc1163795f",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
