@@ -1,0 +1,45 @@
+arrows/game.js
+  s_0402593bb218d3::t_3b1aefb0646677 1-40
+arrows/index.html
+  s_0402593bb218d3::t_d2e9d0f7bfbe6f 1-25
+bus/game.js
+  s_0402593bb218d3::t_b80f78cb4b75b5 1-38
+bus/index.html
+  s_0402593bb218d3::t_bd1e7db4944021 1-25
+index.html
+  s_0402593bb218d3::t_448e202bce7dda 6-7,13-14,17-18,404,421,423,428-469,513-517
+penalty/game.js
+  s_0402593bb218d3::t_7bfa5660553cab 1-46
+penalty/index.html
+  s_0402593bb218d3::t_7d7973374f8feb 1-25
+sand/game.js
+  s_0402593bb218d3::t_3c9f4f77f23d94 1-60
+sand/index.html
+  s_0402593bb218d3::t_7f36fe65912f87 1-25
+shared/arcade.js
+  s_0402593bb218d3::t_18022006c83830 114-123
+sitemap.xml
+  s_0402593bb218d3::t_895c6a2a571df5 216-220
+swing/game.js
+  s_0402593bb218d3::t_dfe04b5b8791ad 1-44
+swing/index.html
+  s_0402593bb218d3::t_f71f7e42e0bef5 1-25
+tests/levels.cjs
+  s_0402593bb218d3::t_4b670b9a53faf9 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612112101.123",
+  "base_commit_sha": "2ad44b1c5f7d62dca58c35657eea9b77a18b97a8",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
