@@ -1,0 +1,60 @@
+purr|Purr Logic|Place one cat in each row, column and colored region. Cats cannot touch, even diagonally.
+tidy|Cozy Cleanup|Tap items that match the baskets below. Clear all ten rooms.
+escape|Color Escape|Slide each block toward its matching exit. Tap twice to send it all the way.
+gravity|Gravity Town|Drag the vortex to swallow small buildings first. Striped roofs are still too large.
+chess|Classic Chess|Select a piece and a green target. Switch opponents or solve the daily mate in one.
+alpine|Alpine Rush|Drag or use left and right to collect stars and dodge trees.
+citybus|City Bus Driver|Change lanes and hold Brake or Space in the yellow stop on the right for half a second.
+trick|Trick Trail|Hold a direction and tap Jump. Reach the flag before red ledges collapse.
+island|Island Merge|Tap two matching items to merge them. Grow a tiny seed into a volcanic island.
+pixel|Pixel Frontier|Pick a material and paint your own island. Changes save locally. Export your art as a PNG.
+garden|Bloom Blocks|Select a shape and tap a cell, or drag it into place. Fill rows and columns to grow combos.
+drift|Cloud Drift|Hold to turn right and release to turn left. Skim the edges to earn bonus coins.
+nightmarket|Island Market|Prepare ingredients, then serve the leftmost order. Run your market for five days with local saves.
+bus|Bus Bay|Send the front bus from any lane to the matching group. Keep a parking spot free.
+arrows|Arrow Exit|Tap arrows with a clear path ahead. Empty the entire board.
+sand|Sand Sort|Pour into an empty bottle or onto a matching color. Fill each bottle with one color.
+swing|Star Swing|Hold to catch a star anchor and release to soar. Chain swings across the abyss.
+penalty|Goal Cup|Tap a target or swipe up to shoot. Tap a zone to dive when defending.
+tails|Tail Tag|Two players use opposite halves of the screen or WASD and arrows. Tag the crown holder and keep the crown longest.
+forest|Grove Survival|Drag or use arrow keys to move. Attack automatically, collect gems and defeat the forest boss.
+tiles|Tile Twins|Match identical tiles with no tile above and an open left or right side.
+xiangqi|Chinese Chess|Red moves first. Pick a piece to see legal moves, then tap its destination.
+hanzi|Daily Hanzi|Learn Chinese characters. Choose the character that matches the clues. Each miss reveals a hint.
+skybird|Skybird|Pull the bird down and left to launch it. Tap in flight to release a shockwave.
+flappy|Flappy Bird|Tap or press Space to flap through gaps between pipes.
+tetris|Tetris|Move and rotate falling pieces. Complete horizontal lines to clear space.
+pacman|Pac-Man|Collect every dot while dodging ghosts. Power pellets let you chase them back.
+snake|Snake|Swipe or use arrows to eat food without hitting a wall or your tail.
+pvz|Plants vs Zombies|Collect sunlight and place defenders on the lawn to survive waves of invaders.
+angry|Angry Birds|Pull back to aim and release to launch. Use special abilities to break defenses.
+2048|2048|Swipe or use arrow keys to combine matching numbers and reach 2048.
+minesweeper|Minesweeper|Use the numbered clues to flag mines and uncover every safe square.
+contra|Contra|Run, jump and shoot through side-scrolling stages. Pick up new weapons along the way.
+solitaire|Solitaire|Build alternating sequences and move each suit to its foundation.
+tank|Tank Battle|Defend the base and destroy enemy tanks. Watch out for bouncing shells.
+invaders|Space Invaders|Move sideways and shoot the approaching fleet before it lands.
+breakout|Breakout|Move the paddle to bounce the ball and break every brick.
+match3|Match Three|Swap neighboring pieces to line up three or more of a kind.
+suika|Watermelon Merge|Drop matching fruits together to grow a watermelon.
+jump|Jump|Hold to charge and release to leap to the next platform.
+bubble|Bubble Shooter|Aim and fire to clear clusters of three or more matching bubbles.
+fruit|Fruit Slash|Swipe through the fruit and avoid the bombs.
+gomoku|Five in a Row|Place stones to connect five in any direction before your opponent.
+klotski|Sliding Blocks|Slide pieces into empty spaces to guide the large block through the exit.
+blackjack|Blackjack|Draw cards to get closer to 21 than the dealer without going over.
+tower|Tower Defense|Build and upgrade towers to keep enemies from reaching the exit.
+mole|Whack a Mole|Tap the moles before they hide. Catch golden ones and avoid bombs.
+sudoku|Sudoku|Fill every row, column and box with the digits 1 to 9 without repeats.
+shooter|Sky Shooter|Pilot your aircraft, dodge bullets and take down enemy formations.
+lianliankhan|Connect Pairs|Connect matching tiles with a clear path of at most two turns.
+frogger|River Crossing|Dodge traffic and ride floating logs to the far bank.
+runner|Endless Runner|Jump over obstacles and gather coins as the pace picks up.
+platform|Platformer|Leap across platforms, collect coins and reach the flag.
+pong|Pong|Move your paddle to send the ball past your opponent.
+stack|Stack|Time each drop to build the tallest tower without losing your balance.
+idiom|Chinese Idiom Chain|Practice Chinese. Choose an idiom beginning with the last character of the previous one.
+mario|Super Mario|Collect coins, jump over gaps and reach the end of each stage.
+wordle|Wordle|Guess the hidden word in six tries. Use the colored tiles to narrow your choices.
+memory|Memory|Turn over two cards at a time and remember where matching pairs are hidden.
+maze|Maze|Swipe or use the arrow keys to reach the exit in as few moves as possible.

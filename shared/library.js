@@ -14,23 +14,23 @@ const observer=new IntersectionObserver(entries=>{
 function refresh(){
  const recent=load('recent',[]),plays=load('plays',{}),badges=load('badges',{})
  const q=find('query').value.trim().toLowerCase()
- let list=GAMES.filter(g=>[g.name,g.nameEn,...g.tags].join(' ').toLowerCase().includes(q))
+ let list=GAMES.filter(g=>[g.name,g.nameEn,...g.tags.map(tag=>window.arcadeTranslate?.(tag)||tag)].join(' ').toLowerCase().includes(q))
  if(filter==='最近玩过')list=list.filter(g=>recent.includes(slug(g))).sort((a,b)=>recent.indexOf(slug(a))-recent.indexOf(slug(b)))
  else if(filter==='我的收藏')list=list.filter(g=>favorites.has(slug(g)))
  else if(filter==='本机常玩')list=list.filter(g=>plays[slug(g)]).sort((a,b)=>plays[slug(b)]-plays[slug(a)])
  else if(filter==='体验勋章')list=list.filter(g=>badges[slug(g)])
- else if(filter==='新游')list=list.filter(g=>GAMES.indexOf(g)<GAMES.length-37)
+ else if(filter==='新游')list=list.filter(g=>GAMES.indexOf(g)<GAMES.length-50)
  else if(filter!=='全部')list=list.filter(g=>g.tags.includes(filter))
  else if(!q){
-  const offset=Math.floor(Date.now()/86400000)%(GAMES.length-37)
+  const offset=Math.floor(Date.now()/86400000)%(GAMES.length-50)
   list.unshift(...list.splice(offset,1))
  }
- find('filters').querySelectorAll('button').forEach(b=>b.classList.toggle('chosen',filter===b.textContent))
+ find('filters').querySelectorAll('button').forEach(b=>b.classList.toggle('chosen',filter===b.dataset.category))
  find('heading').textContent=filter+' · '+list.length+(list.length?'':'　暂无游戏，试试其他分类')+(filter==='体验勋章'?' · 新游完成一局即可获得':'')
  observer.disconnect();renderGames(list)
 }
 for(const label of ['全部','新游','最近玩过','我的收藏','本机常玩','体验勋章','每日','益智','动作','棋牌','双人','经营','体育','策略','休闲']){
- const b=document.createElement('button');b.textContent=label;b.onclick=()=>{filter=label;refresh()};find('filters').append(b)
+ const b=document.createElement('button');b.dataset.category=label;b.textContent=label;b.onclick=()=>{filter=label;refresh()};find('filters').append(b)
 }
 find('query').oninput=refresh
 function registerCard(card,game,index){

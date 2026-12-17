@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<!-- locale -->
+<link rel="alternate" hreflang="zh-CN" href="https://play.mini-games.win/pixel/">
+<link rel="alternate" hreflang="en" href="https://play.mini-games.win/en/pixel/">
+<link rel="stylesheet" href="../shared/locale.css">
+
+<script src="../shared/locale.js" data-page="pixel" data-other="../en/pixel/index.html"></script>
+<!-- /locale -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>像素沙盒世界在线玩 · 迷你游戏合集</title>
+<meta name="description" content="选择底部地块，拖动画出岛屿。自动保存在本机，可导出图片。">
+<link rel="canonical" href="https://play.mini-games.win/pixel/">
+<link rel="stylesheet" href="../shared/arcade.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-X9Q3GDPLZC"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X9Q3GDPLZC')</script>
+</head>
+<body data-id="pixel" style="--sky:#534589;--accent:#ffcb86">
+<main>
+<header><a href="../index.html">‹ 合集</a><h1>像素沙盒世界</h1><nav><button id="sound">静音</button><button id="pause">暂停</button></nav></header>
+<section>
+<canvas id="stage" width="800" height="1000" aria-label="选择底部地块，拖动画出岛屿。自动保存在本机，可导出图片。"></canvas>
+<aside id="overlay" hidden><h2 id="title"></h2><p id="desc"></p><button class="active" id="again"></button></aside>
+</section>
+<footer><div id="actions"></div><button id="restart">↻ 重开</button></footer>
+<p id="hint"></p>
+</main>
+<script src="game.js"></script>
+<script src="../shared/arcade.js"></script>
+</body></html>

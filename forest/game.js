@@ -2,8 +2,12 @@ function createGame(){
  const rank=Math.min(5,Math.floor(read('forest-best-classic',0)/300))
  const p={x:200,y:270}
  let time=0,hp=6+rank,shield=0,xp=0,level=1,kills=0,spawn=0,cd=0,damage=2,rate=.58,pull=65,count=1
+ let frost=0,chain=0,ring=0
  let enemies=[],gems=[],beams=[],boss=false,choose=null,target=null
  const upgrades=[
+ [L('寒霜','Frost'),L('命中减速','Slow targets on hit'),()=>frost+=1],
+ [L('连锁','Chain'),L('闪电跳向附近敌人','Shock nearby foes'),()=>chain+=1],
+ [L('星环','Orbit'),L('星环自动攻击','Orbiting stars deal damage'),()=>ring+=1],
  ['雷光','伤害 +2',()=>damage+=2],['疾风','攻击间隔缩短 20%',()=>rate=Math.max(.13,rate*.8)],
  ['藤蔓','同时多攻击一个目标',()=>count++],['甘露','恢复 4 点生命',()=>hp+=4],
  ['磁石','拾取范围扩大',()=>pull+=52],['荆棘','近身护盾增强',()=>{hp+=2;damage++}]
@@ -18,6 +22,7 @@ function createGame(){
   const k=Math.min(1,s/Math.max(.01,dist(q,t)))
   q.x+=(t.x-q.x)*k;q.y+=(t.y-q.y)*k
  }
+ const orbit=i=>({x:p.x+65*Math.cos(time*3+i*6.28/ring),y:p.y+65*Math.sin(time*3+i*6.28/ring)})
  const keyset=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS']
  return {keyset,down(x,y){
   if(choose){
@@ -40,6 +45,19 @@ function createGame(){
    if(targets.length)cd=rate
    for(const q of targets){
     beams.push({x:q.x,y:q.y,life:.105});q.hp-=damage
+    if(frost)q.frozen=.6+frost*.35
+    if(chain){
+     for(const other of enemies.filter(o=>o!==q&&dist(o,q)<85).slice(0,chain)){
+      other.hp-=frost&&other.frozen?damage:damage/2
+      beams.push({x:other.x,y:other.y,life:.13})
+     }
+    }
+   }
+   for(let i=0;i<ring;i++){
+    const orb=orbit(i)
+    for(const q of enemies)if(dist(q,orb)<26)q.hp-=dt*14
+   }
+   for(const q of enemies){
     if(q.hp<=0){
      kills++;gems.push({x:q.x,y:q.y})
      if(q.big){finish('森林守护者',kills*10+500);return}
@@ -48,7 +66,7 @@ function createGame(){
    enemies=enemies.filter(q=>q.hp>0)
   }
   for(const q of enemies){
-   move(q,p,dt*q.speed)
+   q.frozen=Math.max(0,(q.frozen||0)-dt);move(q,p,dt*q.speed*(q.frozen?.48:1))
    if(shield<=0&&dist(q,p)<(q.big?36:22)){
     hp--;shield=1;tone(180)
     if(hp<=0){finish('守住了 '+Math.floor(time)+' 秒',kills*10,'击退 '+kills+' 只');return}
@@ -65,6 +83,7 @@ function createGame(){
  },draw(){
   box(0,0,400,500,0,'#113832')
   for(let i=0;i<42;i++)text(i%2?'🌿':'☘️',i*451%400,i*91%500,14)
+  for(let i=0;i<ring;i++){const o=orbit(i);dot(o.x,o.y,9,'#ffd54e')}
   for(const g of gems)dot(g.x,g.y,5,'#9bffff')
   for(const b of beams)line(p.x,p.y,b.x,b.y,4,'#ccf7ff')
   for(const q of enemies){

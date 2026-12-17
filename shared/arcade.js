@@ -1,4 +1,5 @@
 'use strict';
+const L=(zh,en)=>document.documentElement.lang==='en'?en:zh
 const $=id=>document.getElementById(id);
 const canvas=$('stage'),c=canvas.getContext('2d'),id=document.body.dataset.id;
 const accent=getComputedStyle(document.body).getPropertyValue('--accent');
@@ -51,7 +52,7 @@ function begin(){
 }
 function action(label,fn){
  const b=document.createElement('button');b.textContent=label;
- b.onclick=()=>{if(!paused&&!ended)fn()};$('actions').append(b);return b
+ b.onclick=()=>{if(!paused&&!ended){begin();fn()}};$('actions').append(b);return b
 }
 function dialog(title,desc,label,fn){
  $('share')?.remove()

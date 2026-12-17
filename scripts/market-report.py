@@ -1,0 +1,45 @@
+"""Aggregate normalized event counts exported by game, cohort, country and language.
+CSV columns: country,site_lang,game_id,cohort_day,event_name,event_count.
+cohort_day is the UTC epoch day recorded by shared/locale.js.
+"""
+import argparse
+import csv
+import datetime
+import sys
+from collections import Counter, defaultdict
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('csv')
+parser.add_argument('--as-of', type=datetime.date.fromisoformat, default=datetime.datetime.now(datetime.timezone.utc).date())
+options = parser.parse_args()
+today = (options.as_of - datetime.date(1970, 1, 1)).days
+totals = defaultdict(Counter)
+with open(options.csv, encoding='utf-8-sig') as source:
+    for row in csv.DictReader(source):
+        country = row['country']
+        if country not in ('US','GB','DE','FR','ES','IT','United States','United Kingdom','Germany','France','Spain','Italy'):
+            continue
+        key = (country,row['site_lang'],row['game_id'])
+        name = row['event_name']
+        n = int(row['event_count'])
+        totals[key][name] += n
+        if name in ('arcade_first','arcade_return_d1','arcade_return_d7'):
+            age = today - int(row['cohort_day'])
+            for day in (1,7):
+                if age <= day:
+                    continue
+                if name == 'arcade_first':
+                    totals[key]['eligible'+str(day)] += n
+                elif name == 'arcade_return_d'+str(day):
+                    totals[key]['returned'+str(day)] += n
+
+def percentage(n,d):
+    return f'{100*n/d:.2f}%' if d else ''
+
+out = csv.writer(sys.stdout)
+out.writerow(['country','lang','game','views','interactions','interaction_rate','D1_base','D1','D7_base','D7'])
+for key,t in sorted(totals.items()):
+    views,actions = t['arcade_view'],t['arcade_interaction']
+    out.writerow([*key,views,actions,percentage(actions,views),t['eligible1'],
+                  percentage(t['returned1'],t['eligible1']),t['eligible7'],
+                  percentage(t['returned7'],t['eligible7'])])

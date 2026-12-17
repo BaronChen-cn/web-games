@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plants vs Zombies | Mini Games</title>
+<meta name="description" content="Collect sunlight and place defenders on the lawn to survive waves of invaders.">
+<meta property="og:title" content="Plants vs Zombies | Mini Games">
+<meta property="og:description" content="Collect sunlight and place defenders on the lawn to survive waves of invaders.">
+<link rel="canonical" href="https://play.mini-games.win/en/pvz/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Plants vs Zombies","url":"https://play.mini-games.win/en/pvz/","inLanguage":"en","description":"Collect sunlight and place defenders on the lawn to survive waves of invaders."}</script>
+<link rel="stylesheet" href="game.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-X9Q3GDPLZC"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-X9Q3GDPLZC');
+</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4328689115224962"
+     crossorigin="anonymous"></script>
+<script>
+(function(){
+  var bp = document.createElement('script');
+  var curProtocol = window.location.protocol.split(':')[0];
+  if (curProtocol === 'https') {
+    bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';
+  } else {
+    bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+  }
+  var s = document.getElementsByTagName("script")[0];
+  s.parentNode.insertBefore(bp, s);
+})();
+</script>
+<!-- locale -->
+<link rel="alternate" hreflang="zh-CN" href="https://play.mini-games.win/pvz/">
+<link rel="alternate" hreflang="en" href="https://play.mini-games.win/en/pvz/">
+<link rel="stylesheet" href="../../shared/locale.css">
+<script src="../../shared/translate.js"></script>
+<script src="../../shared/locale.js" data-page="pvz" data-other="../../pvz/index.html"></script>
+<!-- /locale -->
+</head>
+<body>
+<a href="../" id="back-home" title="返回游戏中心"><svg viewBox="0 0 24 24" width="16" height="16" fill="rgba(255,255,255,0.8)" xmlns="http://www.w3.org/2000/svg"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></a>
+<div id="app">
+  <header><strong>庭院防线</strong><span id="points"></span>
+    <button id="dig">铲除</button><button id="speed">1×</button><button id="pause">暂停</button></header>
+  <div id="hud">
+    <div id="sun-display"><div class="sun-icon"></div><span id="sun-count">150</span></div>
+    <div id="wave-bar-wrap"><div id="wave-bar" style="width:0%"></div><span id="wave-label">第1波</span></div>
+    <div id="level-info">第1关 / 共6关</div>
+    <div id="lives"><span class="life-icon">❤</span><span class="life-icon">❤</span><span class="life-icon">❤</span></div>
+  </div>
+  <div id="game-area">
+    <div id="card-panel"></div>
+    <div id="canvas-wrap">
+      <canvas id="gameCanvas"></canvas>
+    </div>
+  </div>
+  <div id="hint"></div>
+</div>
+<div id="overlay" role="dialog" aria-label="游戏菜单"></div>
+<script src="../../pvz/levels.js"></script>
+<script src="../../pvz/battle.js"></script>
+<script src="../../pvz/render.js"></script>
+<script src="../../pvz/game.js"></script>
+
+<nav id="more-games" aria-label="更多游戏">
+  <span class="more-label">更多游戏</span>
+  <a href="../flappy/">🐦FlappyBird</a>
+  <a href="../tetris/">🧩俄罗斯方块</a>
+  <a href="../pacman/">👾吃豆人</a>
+  <a href="../angry/">🐦愤怒小鸟</a>
+  <a href="../contra/">🔫魂斗罗</a>
+</nav>
+</body>
+</html>
