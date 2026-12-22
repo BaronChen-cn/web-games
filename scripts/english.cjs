@@ -2,6 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm')
 const read=p=>fs.readFileSync(p,'utf8')
 const save=(p,s)=>fs.writeFileSync(p,s.replace(/[ \t]+$/gm,'').trimEnd()+'\n')
+const {topics}=require('./features.cjs')
 const root='https://play.mini-games.win/'
 const home=read('index.html')
 const catalog=vm.runInNewContext(home.match(/const GAMES = (\[[\s\S]+?\n\]);/)[1])
@@ -58,10 +59,22 @@ ${scripts.join('\n')}
  })
  html=html.replace(/(src|href)="(\.\.\/shared\/|shared\/)/g,'$1="../$2').replace(/src="([\w-]+\.js(?:\?v=[\w-]+)?)"/g,'src="../../'+id+'/$1"')
  if(id==='home'){
+  html=html.replace('</head>',`<style>
+.collections{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.collections a{flex:1 0 auto;text-align:center;font:650 14px system-ui;background:#153243;color:#9af4dd;border:1px solid #34576b;padding:11px 8px;border-radius:13px;text-decoration:none}
+.collections a:hover{background:#224b60}
+</style></head>`)
+  const collections=topics.map(t=>'<a href="/en/'+t.slug+'/">'+t.label.replace('&','&amp;')+'</a>').join('')
+  html=html.replace('<div id="spot">','<nav class="collections" aria-label="Game collections">'+collections+'</nav>\n  <div id="spot">')
   html=html.replace(/const GAMES = \[[\s\S]+?\n\];/,'const GAMES = '+JSON.stringify(games,null,2)+';').replace('共 <strong','<strong').replace('款游戏','games').replace('游戏中心','Mini Games').replace('迷你游戏合集','Mini Games').replace('href="/privacy.html"','href="privacy.html"').replace('搜索游戏名、英文名或标签','Search games and genres')
  }else if(id==='privacy'){
   html=html.replace(/<body[\s\S]*<\/body>/,read('shared/privacy.en.inc'))
  }else{
+  const topic=topics.find(t=>t.ids.includes(id))
+  if(topic){
+   const links='<nav aria-label="More games" style="margin:12px 0;flex-wrap:wrap;justify-content:center"><a href="/en/guide/'+id+'/">How to play</a><a href="/en/'+topic.slug+'/">'+topic.label.replace('&','&amp;')+'</a></nav>'
+   html=html.replace('</main>',links+'\n</main>')
+  }
   html=html.replace(/aria-label="[^"]*"(?=><\/canvas>)/g,'aria-label="'+game.desc+'"').replace(/<h1>[^<]+<\/h1>/,'<h1>'+game.name+'</h1>')
  }
  html=html.replace('</head>',attrs(id,true)+'\n</head>')

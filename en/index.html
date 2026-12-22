@@ -399,7 +399,11 @@
   s.parentNode.insertBefore(bp, s);
 })();
 </script>
-<!-- locale -->
+<style>
+.collections{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.collections a{flex:1 0 auto;text-align:center;font:650 14px system-ui;background:#153243;color:#9af4dd;border:1px solid #34576b;padding:11px 8px;border-radius:13px;text-decoration:none}
+.collections a:hover{background:#224b60}
+</style><!-- locale -->
 <link rel="alternate" hreflang="zh-CN" href="https://play.mini-games.win/">
 <link rel="alternate" hreflang="en" href="https://play.mini-games.win/en/">
 <link rel="stylesheet" href="../shared/locale.css">
@@ -427,6 +431,7 @@
   </header>
 
   <nav class="langs"><a href="/es/">Español</a><a href="/de/">Deutsch</a><a href="/fr/">Français</a></nav>
+  <nav class="collections" aria-label="Game collections"><a href="/en/puzzle-games/">Puzzle games</a><a href="/en/cooking-and-management-games/">Cooking &amp; management</a></nav>
   <div id="spot"></div>
   <input type="search" id="query" placeholder="Search games and genres" aria-label="搜索游戏">
   <nav id="filters"></nav>

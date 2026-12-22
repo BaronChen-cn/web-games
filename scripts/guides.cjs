@@ -40,4 +40,5 @@ ${tip?'<p>'+tip+'</p>':''}
  sitemap+='<url><loc>'+url+dir+'/</loc></url>\n'
  }
 }
+for(const link of require('./features.cjs').render(english))sitemap+='<url><loc>'+link+'</loc></url>\n'
 fs.writeFileSync('sitemap.xml',sitemap+'</urlset>\n')
