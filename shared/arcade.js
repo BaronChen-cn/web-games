@@ -44,7 +44,11 @@ $('sound').onclick=()=>{muted=!muted;write('mute',muted);soundLabel();tone()}
 soundLabel()
 let game,paused=false,ended=false,started=false,last=0,frame=0;
 const keys=new Set();
-function eventLog(name,extra={}){window.gtag?.('event',name,{game_id:id,...extra})}
+function eventLog(name,extra={}){
+ const site_lang=document.documentElement.lang==='en'?'en':'zh'
+ const portal_lang=location.search?.match(/[?&]from=(es|de|fr)\b/)?.[1]||site_lang
+ window.gtag?.('event',name,{game_id:id,site_lang,portal_lang,...extra})
+}
 function begin(){
  if(started)return;
  started=true;eventLog('game_start')
@@ -88,6 +92,7 @@ function pause(){
  dialog('已暂停','进度保留在本页','继续',()=>{paused=false;closeDialog()})
 }
 function reset(){
+ $('quest')?.dispose?.()
  if(started)eventLog('game_restart')
  paused=ended=started=false;keys.clear();closeDialog();$('actions').replaceChildren()
  hint(document.querySelector('meta[name=description]').content)

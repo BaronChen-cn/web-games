@@ -3,9 +3,10 @@ const games=vm.runInNewContext(fs.readFileSync('index.html','utf8').match(/const
 const english=Object.fromEntries(fs.readFileSync('shared/english.txt','utf8').trim().split('\n').map(s=>{const [id,...rest]=s.split('|');return [id,rest]}))
 const url='https://play.mini-games.win/'
 const tips={
-meadow:['先清理最上层，篮中有两张同图案时优先凑齐第三张。','Start on top. Finish a pair in your basket before opening a new group.'],
-farm:['先种两块小麦交首单。浇水一次能缩短三成生长时间。','Plant two wheat plots first. Water each once to cut growth time by 30%.'],
-pool:['从白球反方向拖动。短距离轻推有利于控制下一杆的位置。','Drag opposite the shot. Use short strokes to keep the cue ball near your next target.'],
+gravity:['浅色屋顶代表可吞噬的建筑。观察左下角雷达，点冲刺赶在对手前到达。','Follow pale rooftops and radar dots. Dash to reach a cluster ahead of the rival.'],
+meadow:['优先凑齐第三张，连续三步内再次配对可叠加奖励。每次提示或撤销扣十分。','Match again within three moves to grow a streak. Each hint or undo costs ten points.'],
+farm:['先种两块小麦交首单。浇水一次能缩短三成生长时间。','Plant two wheat plots first. Water once to cut growth time by 30%. Check Market for recipes and income.'],
+pool:['从白球反方向拖动。白线显示首次碰撞位置，黄线预测目标球方向。','Drag opposite the shot. The white line previews first contact and the yellow line shows the target ball direction.'],
 screws:['先取同一块板上的两枚螺丝，避免三种颜色占满槽。','Remove both bolts from a single plank before switching colors.'],
 parking:['先看最外围车辆，移走阻挡其他车出口的车。','Check the perimeter first. Clear cars that block several lanes.'],
 hunt:['先找轮廓独特的大物件，最后再用提示找容易混淆的物品。','Search for distinctive silhouettes first. Save the hint for your last few objects.'],

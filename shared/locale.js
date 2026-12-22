@@ -64,9 +64,19 @@
    try{
     const today=Math.floor(Date.now()/86400000)
     const id='wg_cohort_'+key,first=Number(localStorage.getItem(id))
-    if(!first){localStorage.setItem(id,today);emit('arcade_first',{cohort_day:today})}
+    if(!first){
+     localStorage.setItem(id,today)
+     localStorage.setItem(id+'_source',lang+'|'+(origin||lang))
+     emit('arcade_first',{cohort_day:today})
+    }
     else if([1,7].includes(today-first)&&localStorage.getItem(id+'_last')!==String(today)){
-     localStorage.setItem(id+'_last',today);emit('arcade_return_d'+(today-first),{cohort_day:first})
+     const [site,portal]=(localStorage.getItem(id+'_source')||'').split('|')
+     localStorage.setItem(id+'_last',today)
+     emit('arcade_return_d'+(today-first),{
+      cohort_day:first,
+      site_lang:['zh','en'].includes(site)?site:lang,
+      portal_lang:['zh','en','de','fr','es'].includes(portal)?portal:origin||lang
+     })
     }
    }catch{}
   }

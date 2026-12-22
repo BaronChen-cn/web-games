@@ -4,7 +4,7 @@
 <p>Updated December 17, 2026</p>
 <p>Mini Games does not ask for your name, phone number or email to play. Your browser keeps preferences, saves, scores, badges, recently opened games, favorites and play counts on this device. Clearing site data removes them.</p>
 <h2>Usage measurement</h2>
-<p>We use Google Analytics to understand traffic, approximate location, device type and gameplay. Events may include language, game ID, card position, actions, restarts, scores and return visits. We store the first day of interaction with each game and the last measured return day locally. Return events measure visits one or seven days later.</p>
+<p>We use Google Analytics to understand traffic, approximate location, device type and gameplay. Events may include language, game ID, card position, actions, restarts, scores and return visits. We store daily mission progress, initial language and entry language, the first day of interaction with each game and the last measured return day locally. Return events measure visits one or seven days later.</p>
 <h2>Cookies and ads</h2>
 <p>Google Analytics and Google AdSense may use cookies and similar technologies. You can control cookies in browser settings or use the <a href="https://tools.google.com/dlpage/gaoptout">Analytics opt-out</a> and <a href="https://www.google.com/settings/ads">Google ad settings</a>. Blocking storage can affect saved progress.</p>
 <h2>External services</h2>

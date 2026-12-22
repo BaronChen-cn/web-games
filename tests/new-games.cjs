@@ -7,9 +7,9 @@ for(const [id,fields,max,test] of [
  ['hunt','targets',30,'while(g.targets.length&&!ended){let p=g.targets[0];g.down(p.x,p.y)}'],
  ['screws','bars,point',24,'for(const b of g.bars.slice().reverse())for(const d of [1,-1]){const p=g.point(b,d);g.down(p.x,p.y)}']
 ]){
- const source=fs.readFileSync(id+'/game.js','utf8').replace(/return \{(?=down\(|tick\()/,'return {'+fields+',')
+ const source=fs.readFileSync(id+'/game.js','utf8').replace(/return \{(?=mode:|down\(|tick\()/,'return {'+fields+',')
  for(let level=1;level<=max;level++){
- const env={level,ended:false,assert,won:false,L:z=>z,tone(){},action(){},finish(){env.ended=true}}
+ const env={mission:()=>()=>{},level,ended:false,assert,won:false,L:z=>z,tone(){},action(){},finish(){env.ended=true}}
  vm.runInNewContext(helpers+'function campaign(){return {level,rng:random(level*5517),win(){won=ended=true}}}'+source+';const g=createGame();'+test,env,{timeout:500})
  assert(env.won,id+level)
  }

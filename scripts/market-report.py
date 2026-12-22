@@ -37,9 +37,9 @@ def percentage(n,d):
     return f'{100*n/d:.2f}%' if d else ''
 
 out = csv.writer(sys.stdout)
-out.writerow(['country','lang','game','device','portal','views','interactions','interaction_rate','D1_base','D1','D7_base','D7'])
+out.writerow(['country','lang','game','device','portal','views','interactions','interaction_rate','quest_starts','quest_completions','D1_base','D1','D7_base','D7'])
 for key,t in sorted(totals.items()):
     views,actions = t['arcade_view'],t['arcade_interaction']
-    out.writerow([*key,views,actions,percentage(actions,views),t['eligible1'],
+    out.writerow([*key,views,actions,percentage(actions,views),t['quest_first_action'],t['quest_complete'],t['eligible1'],
                   percentage(t['returned1'],t['eligible1']),t['eligible7'],
                   percentage(t['returned7'],t['eligible7'])])
