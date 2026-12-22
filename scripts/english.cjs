@@ -26,7 +26,7 @@ const attrs=(page,lang)=>{
 <link rel="alternate" hreflang="en" href="${root}en/${path}">
 <link rel="stylesheet" href="${base}shared/locale.css">
 ${lang?'<script src="'+base+'shared/translate.js"></script>':''}
-<script src="${base}shared/locale.js" data-page="${page}" data-other="${other}"></script>
+<script src="${base}shared/locale.js${['farm','gravity','pool','meadow'].includes(page)?'?v=f14584b':''}" data-page="${page}" data-other="${other}"></script>
 <!-- /locale -->`
 }
 const strip=s=>s.replace(/\n?<!-- locale -->[\s\S]*?<!-- \/locale -->/g,'')
@@ -56,7 +56,7 @@ ${styles.join('\n')}
 ${scripts.join('\n')}
 </head>`
  })
- html=html.replace(/(src|href)="(\.\.\/shared\/|shared\/)/g,'$1="../$2').replace(/src="([\w-]+\.js)"/g,'src="../../'+id+'/$1"')
+ html=html.replace(/(src|href)="(\.\.\/shared\/|shared\/)/g,'$1="../$2').replace(/src="([\w-]+\.js(?:\?v=[\w-]+)?)"/g,'src="../../'+id+'/$1"')
  if(id==='home'){
   html=html.replace(/const GAMES = \[[\s\S]+?\n\];/,'const GAMES = '+JSON.stringify(games,null,2)+';').replace('共 <strong','<strong').replace('款游戏','games').replace('游戏中心','Mini Games').replace('迷你游戏合集','Mini Games').replace('href="/privacy.html"','href="privacy.html"').replace('搜索游戏名、英文名或标签','Search games and genres')
  }else if(id==='privacy'){
