@@ -26,5 +26,5 @@ for(const row of read('shared/english.txt').trim().split('\n')){
  const page=read('en/'+id+'/index.html')
  assert(page.includes('<title>'+name+' | Mini Games'),id)
  assert(site.includes('/en/'+id+'/</loc>'),id)
- for(const [,src] of page.matchAll(/src="([^"]+)"/g))if(!src.includes(':')&&!src.includes('$'))assert(fs.existsSync('en/'+id+'/'+src),src)
+ for(const [,src] of page.matchAll(/src="([^"]+)"/g))if(!src.includes(':')&&!src.includes('$'))assert(fs.existsSync('en/'+id+'/'+src.split(/[?#]/)[0]),src)
 }

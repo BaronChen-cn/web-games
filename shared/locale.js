@@ -57,7 +57,7 @@
   const emit=(name,detail={})=>window.gtag?.('event',name,{game_id:key,site_lang:lang,portal_lang:['es','de','fr'].includes(origin)?origin:lang,...detail})
   emit('arcade_view')
   function engage(e){
-   if(e.target.closest?.('a,#sound,#pause,#restart')||e.type==='keydown'&&['Tab','Escape','Shift','Meta','Control','Alt'].includes(e.key))return
+   if(e.target.closest?.('a,#sound,#pause,#restart,#club-open,.club')||e.type==='keydown'&&['Tab','Escape','Shift','Meta','Control','Alt'].includes(e.key))return
    document.removeEventListener('pointerdown',engage,true)
    document.removeEventListener('keydown',engage,true)
    emit('arcade_interaction')

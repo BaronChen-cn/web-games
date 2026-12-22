@@ -30,6 +30,7 @@ function mission(goal,zh,en){
    tone(980)
   }
   write(key,state);refresh()
+  if(typeof dailyClub!=='undefined')dailyClub?.refresh()
  }
 }
 function countryside(sunset=false){

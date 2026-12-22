@@ -1,0 +1,23 @@
+#club-open,.club{font:600 14px/1.5 system-ui;color:#eff7ff;border:1px solid #78baff55;background:#101f3a;border-radius:16px}
+#club-open{display:block;width:100%;margin:9px 0;padding:11px;cursor:pointer;background:linear-gradient(110deg,#163e52,#303871)}
+#club-open:hover,.club button:hover{background:#215278;color:white}
+dialog.club{box-sizing:border-box;position:fixed;width:min(94vw,460px);max-height:90svh;padding:16px;margin:auto;text-align:left;box-shadow:0 24px 64px #0006;overscroll-behavior:contain}
+.club::backdrop{background:#030c20bd;backdrop-filter:blur(4px)}
+.club h3,.club p{margin:8px 0;font:inherit;color:#c0d3ea}
+.club h3,.club b{font-size:16px;color:#88f4d1}
+.club h3{margin-top:16px}
+.club-row,.club-link,.club form,.club-medals{display:flex;align-items:center;gap:6px}
+.club-row{justify-content:space-between;min-height:40px;border-bottom:1px solid #ffffff16}
+.club-link{color:white;justify-content:center;text-decoration:none;font:inherit;padding:4px 6px;border:0;background:#ffffff09;border-radius:9px}
+.club-link:hover{color:#fff;background:#364978}
+.club-link img{width:33px;height:30px;object-fit:cover;border-radius:7px}
+.club-medals{flex-wrap:wrap}
+.club-medals span{color:#c2cfe1;background:#ffffff0b;padding:5px 8px;border-radius:9px;font-size:13px}
+.club-medals .earned{color:#ffe29c;background:#75512666}
+.club form{margin-top:12px}
+.club input,.club button{border-radius:10px;border:1px solid #617392;background:#233456;font:inherit;color:white;cursor:pointer;padding:8px;white-space:nowrap}
+.club input{min-width:0;flex:1;cursor:text;background:#091833}
+.club input::placeholder{color:#c4d8ee}
+#club-next{background:#215065;font-size:14px}
+#club-next span{color:#94ffde}
+@media(max-height:490px){aside:has(#club-next){gap:5px;overflow:auto;place-content:safe center}}

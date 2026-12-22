@@ -52,6 +52,7 @@ function eventLog(name,extra={}){
 function begin(){
  if(started)return;
  started=true;eventLog('game_start')
+ if(typeof dailyClub!=='undefined')dailyClub?.start()
  write('recent',[id,...read('recent',[]).filter(k=>k!==id)].slice(0,12))
 }
 function action(label,fn){
@@ -59,6 +60,7 @@ function action(label,fn){
  b.onclick=()=>{if(!paused&&!ended){begin();fn()}};$('actions').append(b);return b
 }
 function dialog(title,desc,label,fn){
+ $('club-next')?.remove()
  $('share')?.remove()
  $('title').textContent=title;$('desc').textContent=desc;$('again').textContent=label;$('again').onclick=fn;
  $('overlay').hidden=false;$('actions').inert=true
@@ -85,6 +87,7 @@ function finish(title,score,detail='',next=null){
   catch{window.prompt('复制挑战链接',url.href)}
  }
  $('overlay').append(share)
+ if(typeof dailyClub!=='undefined')dailyClub?.recommend()
 }
 function pause(){
  if(ended||paused)return;
