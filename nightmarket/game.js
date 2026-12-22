@@ -8,8 +8,10 @@ function createGame(){
   s=fresh()
  }
  s.stalls=clamp(Number(s.stalls)||0,0,3)
- const foods=['🍧','🍢','🧋'],orders=()=>range(3).map(i=>Math.floor(random((s.n+i+7*s.day)*5171)()*3))
- function save(){if(!write('market-save',s))hint('存储不可用，本局仅保留在当前页面')}
+ const extra=Math.min(480,Math.max(0,Math.floor((Date.now()-(s.last||Date.now()))/60000)))*s.staff
+ if(extra>0){s.gold+=extra;hint(L('离线收益 ','Offline income ')+extra);save()}
+ const foods=[['🍧','🍢','🧋'],['🍜','🍣','🍤'],['🥐','🧁','☕']][Math.min(2,s.stalls)],orders=()=>range(3).map(i=>Math.floor(random((s.n+i+7*s.day)*5171)()*3))
+ function save(){s.last=Date.now();if(!write('market-save',s))hint('存储不可用，本局仅保留在当前页面')}
  function upgrade(k){
   const cost=(s[k]+1)*30
   if(s.gold<cost)return hint('升级需要 '+cost+' 枚金币')
@@ -41,7 +43,7 @@ function createGame(){
   else if(y>138&&y<270){
    const f=orders()[0]
    if(!s.stock[f])return hint('请先备好 '+foods[f])
-   s.stock[f]--;s.n++;s.sales++;s.gold+=10+s.staff*3;
+   s.stock[f]--;s.n++;s.sales++;s.gold+=10+s.staff*3+(s.n%4===0?8:0);
    for(let i=0;i<s.stalls;i++)s.stock[i]=Math.min(20,s.stock[i]+1)
    if(s.n===s.day+4&&s.stock.every(v=>v>=1)){s.gold+=25;hint(L('备货奖励 +25','Stock bonus +25'))}tone(800)
    if(s.staff)s.stock[orders()[0]]=Math.min(20,s.stock[orders()[0]]+1)

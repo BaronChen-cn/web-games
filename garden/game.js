@@ -1,5 +1,7 @@
-let daily=false
+let theme=0,daily=false
 function createGame(){
+ const season=day.slice(0,7)
+ action('🎨',()=>{theme=(theme+1)%3;paint()})
  const rng=daily?random(daySeed):Math.random
  const board=range(64).fill(null),shapes=['0','01','08','012','089','0189','018','019','089A','08G','189A','0123','08GO','0129','019A']
  const piece=()=>{const n=Math.floor(rng()*shapes.length)
@@ -36,6 +38,11 @@ function createGame(){
   if(n>1)rotations=Math.min(5,rotations+1)
   combo=n?combo+1:0;score+=p.length+clear.size*combo+n*n*10
   hint(n?'🌸 消除 '+n+' 线 · '+combo+' 连击':'填满横行或竖列即可消除')
+  if(n){
+   const key='garden-lines-'+season
+   const total=read(key,0)+n;write(key,total)
+   hint(season+' · '+L('本月消除','Lines')+' '+total+' / '+(Math.floor(total/50)+1)*50+'   🏅 '+Math.floor(total/50))
+  }
   if(n)tone(720+combo*40)
   hand[choice]=null
   if(!hand.some(Boolean))hand=range(3).map(piece)
@@ -54,7 +61,7 @@ function createGame(){
  draw(){
   hud('🌼 '+score+'  ↻ '+rotations,daily?day:'经典 · '+combo+' 连击')
   board.forEach((v,i)=>{const x=34+i%8*42,y=62+(i>>3)*42
-   if(v)tile(x,y,38,37,v,'✿',16);else box(x,y,38,38,8,'#223f50')
+   if(v)tile(x,y,38,37,v,['✿','★','❄'][theme],18);else box(x,y,38,38,8,'#223f50')
   })
   for(const p of petals){
    c.save();c.globalAlpha=p.life;text('✿',p.x,p.y-70*(1-p.life),31,p.col);c.restore()

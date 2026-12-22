@@ -2,6 +2,13 @@ let difficulty=1,study=false
 function createGame(){
  const puzzles=['7k/5Q2/6K1/8/8/8/8/8 w - - 0 1','k7/8/1K6/8/8/8/7R/8 w - - 0 1','6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1']
  const b=new ChessRules.Chess(study?puzzles[daySeed%3]:undefined)
+ let review=false,replay=0
+ action(L('复盘','Review'),()=>{
+  if(delay>0)return
+  if(!review){review=true;replay=0}
+  else if(++replay>b.history().length)review=false
+  paint()
+ })
  let pick='',moves=[],promotion=null,previous='',delay=0
  const types='kqrbnp',scores={k:0,q:9,r:5,b:3,n:3,p:1}
  const modes=L(['双人','入门','进阶'],['Local','Easy','Hard'])
@@ -36,7 +43,7 @@ function createGame(){
  const sq=(x,y)=>'abcdefgh'[x]+(8-y)
  return {tick(dt){if(delay>0&&(delay-=dt)<=0)play(computer())},
  down(x,y){
-  if(delay>0)return
+  if(delay>0||review)return
   if(promotion){const i=Math.floor((x-20)/90);if(i>=0&&i<4&&y>=210&&y<290)play(promotion[i]);return}
   const a=Math.floor((x-20)/45),r=Math.floor((y-75)/45)
   if(a<0||a>7||r<0||r>7)return
@@ -46,7 +53,12 @@ function createGame(){
   else{pick=s;moves=b.moves({square:s,verbose:true})}
  },draw(){
   hud(study?L('一步将死','Mate in one'):modes[difficulty],b.turn()==='w'?L('白方','White'):L('黑方','Black'))
-  b.board().forEach((row,r)=>row.forEach((p,a)=>{
+  let view=b
+  if(review){
+   view=new ChessRules.Chess(study?puzzles[daySeed%3]:undefined)
+   b.history().slice(0,replay).forEach(m=>view.move(m))
+  }
+  view.board().forEach((row,r)=>row.forEach((p,a)=>{
    const s=sq(a,r),x=20+45*a,y=75+45*r
    box(x,y,45,45,0,pick===s?'#fed574':previous===s?'#b0c576':(a+r)%2?'#69968d':'#f1e6c6')
    if(!a)text(8-r,10,y+22,12)
@@ -54,7 +66,7 @@ function createGame(){
    if(p){const ch='♚♛♜♝♞♟'[types.indexOf(p.type)];text(ch,x+22,y+23,37,'#12213a');if(p.color==='w')text(ch,x+22,y+21,33,'#fff')}
    if(moves.some(m=>m.to===s))dot(x+22,y+22,p?14:6,'#0a637699')
   }))
-  text((b.inCheck()?'⚠ ':'')+b.history().slice(-6).join('  '),200,466,17)
+  text(review?'▶ '+replay+' / '+b.history().length:(b.inCheck()?'⚠ ':'')+b.history().slice(-6).join('  '),200,466,17)
   if(promotion)promotion.forEach((m,i)=>tile(22+i*90,210,85,80,accent,m.promotion.toUpperCase()))
  }}
 }

@@ -1,0 +1,75 @@
+Prado de tríos|Wiesen-Trio|Trio des prés
+Objetos ocultos|Wimmelbild|Objets cachés
+Olla caliente|Feuertopf|Fondue express
+Maestro de tornillos|Schraubenmeister|Maître des vis
+Salida del parking|Parkplatz-Rätsel|Sortie du parking
+Granja feliz|Sonnenhof|Ferme au soleil
+Dueño de pisos|Mietshaus|Gestion locative
+Mi supermercado|Mein Supermarkt|Mon supermarché
+Bar de sushi|Sushi-Bar|Bar à sushis
+Estantes en orden|Regalspiel|Rayons en ordre
+Billar clásico|Billard|Billard
+Demolición|Abrisslabor|Démolition
+Moto extrema|Motorradrennen|Moto tout-terrain
+Parchís|Würfelrennen|Petits chevaux
+Cartas chinas|Chinesisches Kartenspiel|Cartes chinoises
+Gatos lógicos|Katzenlogik|Logique féline
+Casa ordenada|Zimmer aufräumen|Maison rangée
+Bloques de colores|Farbblöcke|Blocs colorés
+Ciudad del vórtice|Wirbelstadt|Ville du vortex
+Ajedrez|Schach|Échecs
+Esquí alpino|Skiabfahrt|Descente alpine
+Autobús urbano|Stadtbus|Bus urbain
+Camino con trampas|Fallenpfad|Sentier piégé
+Isla de fusiones|Insel-Fusion|Île fusion
+Mundo de píxeles|Pixelwelt|Monde en pixels
+Jardín de bloques|Blockgarten|Jardin de blocs
+Derrape en las nubes|Wolkendrift|Dérapage céleste
+Mercado nocturno|Nachtmarkt|Marché nocturne
+Estación de autobuses|Busbahnhof|Gare routière
+Flechas libres|Pfeilrätsel|Sortie des flèches
+Arena de colores|Sand sortieren|Tri du sable
+Columpio estelar|Sternenschwung|Balançoire stellaire
+Penaltis|Elfmeterschießen|Tirs au but
+Pilla pilla|Fangen|Jeu du chat
+Supervivencia forestal|Waldabenteuer|Survie en forêt
+Parejas Mahjong|Mahjong-Paare|Paires Mahjong
+Ajedrez chino|Chinesisches Schach|Échecs chinois
+Caracteres chinos|Chinesische Zeichen|Caractères chinois
+Pájaro del cielo|Himmelsvogel|Oiseau du ciel
+Flappy Bird|Flappy Bird|Flappy Bird
+Tetris|Tetris|Tetris
+Pac-Man|Pac-Man|Pac-Man
+Serpiente|Schlange|Serpent
+Plantas contra zombis|Pflanzen gegen Zombies|Plantes contre zombies
+Angry Birds|Angry Birds|Angry Birds
+2048|2048|2048
+Buscaminas|Minesweeper|Démineur
+Contra|Contra|Contra
+Solitario|Solitär|Solitaire
+Tanques|Panzerschlacht|Chars
+Invasores|Weltrauminvasion|Invasion spatiale
+Rompebloques|Blockbrecher|Casse-briques
+Combina tres|Dreierreihe|Trois en ligne
+Fusión de frutas|Fruchtfusion|Fusion de fruits
+Salta|Sprung|Saut
+Burbujas|Blasenjagd|Bulles
+Corta frutas|Fruchtschnitt|Coupe de fruits
+Cinco en raya|Fünf in einer Reihe|Cinq en ligne
+Bloques deslizantes|Schiebepuzzle|Blocs coulissants
+Blackjack|Blackjack|Blackjack
+Defensa de torres|Turmverteidigung|Défense de tours
+Golpea al topo|Maulwurfjagd|Tape-taupe
+Sudoku|Sudoku|Sudoku
+Combate aéreo|Luftkampf|Combat aérien
+Conecta parejas|Paare verbinden|Relier les paires
+Cruza el río|Flussquerung|Traversée
+Carrera infinita|Endloslauf|Course sans fin
+Plataformas|Plattformspiel|Plateformes
+Pong|Pong|Pong
+Torre de bloques|Stapelturm|Tour de blocs
+Expresiones chinas|Chinesische Redewendungen|Expressions chinoises
+Super Mario|Super Mario|Super Mario
+Wordle|Wordle|Wordle
+Memoria|Gedächtnisspiel|Mémoire
+Laberinto|Labyrinth|Labyrinthe

@@ -3,6 +3,7 @@
  const en=document.documentElement.lang==='en'
  const key=config.page
  const target=config.other
+ const origin=location.search?.match(/[?&]from=(es|de|fr)\b/)?.[1]
  const pref=()=>{
   try{return localStorage.getItem('arcade-language')}catch{}
  }
@@ -49,8 +50,11 @@
   else if(document.querySelector('header nav')&&document.body.dataset.id)document.querySelector('header nav').append(link)
   else document.body.append(link)
   if(key==='home'||key==='privacy')return
+  if(origin&&en){
+   for(const a of document.querySelectorAll('a[href="../index.html"],a[href="../"]'))a.href='../../'+origin+'/'
+  }
   const lang=en?'en':'zh'
-  const emit=(name,detail={})=>window.gtag?.('event',name,{game_id:key,site_lang:lang,...detail})
+  const emit=(name,detail={})=>window.gtag?.('event',name,{game_id:key,site_lang:lang,portal_lang:['es','de','fr'].includes(origin)?origin:lang,...detail})
   emit('arcade_view')
   function engage(e){
    if(e.target.closest?.('a,#sound,#pause,#restart')||e.type==='keydown'&&['Tab','Escape','Shift','Meta','Control','Alt'].includes(e.key))return

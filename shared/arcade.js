@@ -65,6 +65,9 @@ function finish(title,score,detail='',next=null){
  ended=true;keys.clear();tone(850)
  const key=id+'-best-'+(game.mode||'classic');
  const best=Math.max(score,read(key,0));write(key,best)
+ const scores=read('scores_'+id,{})
+ const today=Math.floor(Date.now()/86400000),week=Math.floor((today+3)/7)
+ write('scores_'+id,{today,week,daily:Math.max(score,scores.today===today?scores.daily:0),weekly:Math.max(score,scores.week===week?scores.weekly:0),best:Math.max(score,scores.best||0)})
  eventLog('game_end',{score})
  if(challenge&&/^\d{1,8}$/.test(challenge))detail+=score>Number(challenge)?' · 挑战成功':' · 挑战目标 '+challenge
  const badges=read('badges',{});badges[id]=true;write('badges',badges)

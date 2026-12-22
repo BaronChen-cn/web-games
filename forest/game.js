@@ -1,9 +1,20 @@
+let hero=0,biome=0,gear=0
 function createGame(){
+ const heroes=['🧙','🧝','🛡️'],maps=['🌲','🏜️','❄️']
+ const loadout=['⚔️','🧲','💚']
+ action(loadout[gear],()=>{gear=(gear+1)%3;reset()})
+ action(heroes[hero],()=>{hero=(hero+1)%3;reset()})
+ action(maps[biome],()=>{biome=(biome+1)%3;reset()})
  const rank=Math.min(5,Math.floor(read('forest-best-classic',0)/300))
  const p={x:200,y:270}
  let time=0,hp=6+rank,shield=0,xp=0,level=1,kills=0,spawn=0,cd=0,damage=2,rate=.58,pull=65,count=1
  let frost=0,chain=0,ring=0
  let enemies=[],gems=[],beams=[],boss=false,choose=null,target=null
+ if(gear===0)damage++
+ if(gear===1)pull+=65
+ if(gear===2)hp+=3
+ if(hero===1){rate=.41;hp-=2}
+ if(hero===2){hp+=5;damage++}
  const upgrades=[
  [L('寒霜','Frost'),L('命中减速','Slow targets on hit'),()=>frost+=1],
  [L('连锁','Chain'),L('闪电跳向附近敌人','Shock nearby foes'),()=>chain+=1],
@@ -16,7 +27,7 @@ function createGame(){
   const a=Math.random()*6.28
   const elite=!big&&time>30&&Math.random()<.12
   const health=big?160:elite?14:2+Math.floor(time/26)*2
-  enemies.push({x:p.x+Math.cos(a)*445,y:p.y+Math.sin(a)*445,hp:health,big,elite,speed:big?48:elite?72:36+time*.25})
+  enemies.push({x:p.x+Math.cos(a)*445,y:p.y+Math.sin(a)*445,hp:health,big,elite,speed:(big?48:elite?72:36+time*.25)*[1,1.22,.85][biome]})
  }
  function move(q,t,s){
   const k=Math.min(1,s/Math.max(.01,dist(q,t)))
@@ -27,7 +38,9 @@ function createGame(){
  return {keyset,down(x,y){
   if(choose){
    const i=Math.floor((y-148)/88)
-   if(choose[i]){choose[i][2]();choose=null;tone(900)}
+   if(choose[i]){choose[i][2]();choose=null;
+    if(frost&&chain&&level>=4&&ring===0){ring=1;hint(L('霜雷共鸣 · 解锁星环','Frost + Chain unlocked Orbit'))}
+    tone(900)}
   }else target={x,y}
  },move(x,y){if(target)target={x,y}},up(){target=null},cancel(){target=null},
  tick(dt){
@@ -81,8 +94,8 @@ function createGame(){
    choose=shuffle(upgrades.slice()).slice(0,3)
   }
  },draw(){
-  box(0,0,400,500,0,'#113832')
-  for(let i=0;i<42;i++)text(i%2?'🌿':'☘️',i*451%400,i*91%500,14)
+  box(0,0,400,500,0,['#113832','#77483a','#325385'][biome])
+  for(let i=0;i<42;i++)text(biome?maps[biome]:i%2?'🌿':'☘️',i*451%400,i*91%500,14)
   for(let i=0;i<ring;i++){const o=orbit(i);dot(o.x,o.y,9,'#ffd54e')}
   for(const g of gems)dot(g.x,g.y,5,'#9bffff')
   for(const b of beams)line(p.x,p.y,b.x,b.y,4,'#ccf7ff')
@@ -91,7 +104,7 @@ function createGame(){
    if(q.big)box(q.x-30,q.y-36,60*q.hp/160,5,2,'#ff835c')
   }
   if(shield>0)dot(p.x,p.y,27,'#94fcea99')
-  text('🧙',p.x,p.y,31)
+  text(heroes[hero],p.x,p.y,31)
   hud('♥ '+hp+'   Lv.'+level,Math.floor(time)+'s  ·  '+kills+' 击退')
   box(14,53,372*xp/(level+3),6,3,accent)
   if(!started)text('拖动开始 · 90 秒后首领现身',200,350,19)

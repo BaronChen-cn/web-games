@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<!-- locale -->
+<link rel="alternate" hreflang="zh-CN" href="https://play.mini-games.win/pool/">
+<link rel="alternate" hreflang="en" href="https://play.mini-games.win/en/pool/">
+<link rel="stylesheet" href="../shared/locale.css">
+
+<script src="../shared/locale.js" data-page="pool" data-other="../en/pool/index.html"></script>
+<!-- /locale -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>经典台球在线玩 · 迷你游戏合集</title>
+<meta name="description" content="从白球向后拉，松手击球。进球继续打，清台比进球数。">
+<link rel="canonical" href="https://play.mini-games.win/pool/">
+<link rel="stylesheet" href="../shared/arcade.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-X9Q3GDPLZC"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X9Q3GDPLZC')</script>
+</head>
+<body data-id="pool" style="--sky:#884867;--accent:#92f7bd">
+<main>
+<header><a href="../index.html">‹ 合集</a><h1>经典台球</h1><nav><button id="sound">静音</button><button id="pause">暂停</button></nav></header>
+<section>
+<canvas id="stage" width="800" height="1000" aria-label="从白球向后拉，松手击球。进球继续打，清台比进球数。"></canvas>
+<aside id="overlay" hidden><h2 id="title"></h2><p id="desc"></p><button class="active" id="again"></button></aside>
+</section>
+<footer><div id="actions"></div><button id="restart">↻ 重开</button></footer>
+<p id="hint"></p>
+</main>
+<script src="../shared/vendor/matter.min.js"></script>
+<script src="game.js"></script>
+<script src="../shared/arcade.js"></script>
+</body></html>

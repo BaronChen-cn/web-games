@@ -17,9 +17,9 @@ totals = defaultdict(Counter)
 with open(options.csv, encoding='utf-8-sig') as source:
     for row in csv.DictReader(source):
         country = row['country']
-        if country not in ('US','GB','DE','FR','ES','IT','United States','United Kingdom','Germany','France','Spain','Italy'):
+        if country not in ('CN','China','US','GB','DE','FR','ES','IT','United States','United Kingdom','Germany','France','Spain','Italy'):
             continue
-        key = (country,row['site_lang'],row['game_id'])
+        key = (country,row['site_lang'],row['game_id'],row.get('device_category') or 'all',row.get('portal_lang') or row['site_lang'])
         name = row['event_name']
         n = int(row['event_count'])
         totals[key][name] += n
@@ -37,7 +37,7 @@ def percentage(n,d):
     return f'{100*n/d:.2f}%' if d else ''
 
 out = csv.writer(sys.stdout)
-out.writerow(['country','lang','game','views','interactions','interaction_rate','D1_base','D1','D7_base','D7'])
+out.writerow(['country','lang','game','device','portal','views','interactions','interaction_rate','D1_base','D1','D7_base','D7'])
 for key,t in sorted(totals.items()):
     views,actions = t['arcade_view'],t['arcade_interaction']
     out.writerow([*key,views,actions,percentage(actions,views),t['eligible1'],

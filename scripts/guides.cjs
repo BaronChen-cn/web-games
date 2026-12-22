@@ -1,0 +1,42 @@
+const fs=require('node:fs'),vm=require('node:vm')
+const games=vm.runInNewContext(fs.readFileSync('index.html','utf8').match(/const GAMES = (\[[\s\S]+?\n\]);/)[1])
+const english=Object.fromEntries(fs.readFileSync('shared/english.txt','utf8').trim().split('\n').map(s=>{const [id,...rest]=s.split('|');return [id,rest]}))
+const url='https://play.mini-games.win/'
+const tips={
+meadow:['先清理最上层，篮中有两张同图案时优先凑齐第三张。','Start on top. Finish a pair in your basket before opening a new group.'],
+farm:['先种两块小麦交首单。浇水一次能缩短三成生长时间。','Plant two wheat plots first. Water each once to cut growth time by 30%.'],
+pool:['从白球反方向拖动。短距离轻推有利于控制下一杆的位置。','Drag opposite the shot. Use short strokes to keep the cue ball near your next target.'],
+screws:['先取同一块板上的两枚螺丝，避免三种颜色占满槽。','Remove both bolts from a single plank before switching colors.'],
+parking:['先看最外围车辆，移走阻挡其他车出口的车。','Check the perimeter first. Clear cars that block several lanes.'],
+hunt:['先找轮廓独特的大物件，最后再用提示找容易混淆的物品。','Search for distinctive silhouettes first. Save the hint for your last few objects.'],
+rent:['空房不赚钱，先招租再花钱装修。每四天查看搬走的房客。','Fill vacancies before upgrading. Check for move-outs every fourth day.'],
+market:['保留八金币补货，优先卖出队列中积压的商品。','Keep eight coins for restocking and prioritize goods that multiple customers want.'],
+sushi:['先做短单。顺序错误时点击订单清空盘子，重新放入米饭。','Start with short orders. Tap a ticket to clear a mistake and begin with rice.'],
+landlord:['你固定为地主。优先打出长顺子，保留炸弹压制对手。','You always play the landlord. Lead with a long straight and keep bombs in reserve.'],
+ludo:['落在非安全格可把对方送回起点。终点需要恰好走满三十二步。','Land on rivals outside safe spots to send them home. Finish with an exact roll.'],
+demolition:['观察积木落下后的得分。打开慢放查看哪些积木还没有落下。','Check your score after the blocks settle. Use slow motion to see which pieces remain.'],
+moto:['先在右侧靠中间轻压加速，再调整位置保持车身平衡。','Start just right of center. Adjust your lean to stay balanced over bumps.'],
+shelf:['预留一个空货架，优先把相同的两件商品放在一起。','Keep a shelf empty as a buffer. Group pairs first.'],
+hotpot:['只看左侧第一单。内圈与外圈方向相反，等目标转到手边再点击。','Focus on the leftmost order. The rings spin in opposite directions.']
+}
+let sitemap=fs.readFileSync('sitemap.xml','utf8').split('<!-- Guides -->')[0].replace('</urlset>','')+'<!-- Guides -->\n'
+for(const g of games){
+ const k=g.path.split('/')[0]
+ for(const lang of [0,1]){
+ const dir=(lang?'en/':'')+'guide/'+k
+ const [name,desc]=lang?english[k]:[g.name,g.desc]
+ const title=name+(lang?' · How to play':' · 玩法指南')
+ const tip=tips[k]?.[lang]
+ const body=`<!doctype html><html lang="${lang?'en':'zh-CN'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<link rel="canonical" href="${url+dir}/"><link rel="stylesheet" href="${lang?'../':''}../../shared/europe.css"></head>
+<body style="max-width:700px"><a href="../../index.html">‹ ${lang?'All games':'游戏合集'}</a><h1>${title}</h1>
+<img style="border-radius:20px" alt="${name}" src="${lang?'../':''}../../covers/${k}.webp"><p>${desc}</p>
+${tip?'<p>'+tip+'</p>':''}
+<a style="padding:14px;background:#185a67;border-radius:12px" href="../../${k}/index.html">▶ ${lang?'Play':'开始游戏'}</a>
+<h2>FAQ</h2><p>${lang?'Do I need an account? No. Play directly in your browser.':'需要注册吗？打开网页就可以直接游玩。'}</p>
+<p>${lang?'Can I switch languages? Use the language button in the game.':'如何切换语言？点击游戏页的语言按钮。'}</p></body></html>`
+ fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(dir+'/index.html',body+'\n')
+ sitemap+='<url><loc>'+url+dir+'/</loc></url>\n'
+ }
+}
+fs.writeFileSync('sitemap.xml',sitemap+'</urlset>\n')

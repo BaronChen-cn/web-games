@@ -19,10 +19,10 @@ function refresh(){
  else if(filter==='我的收藏')list=list.filter(g=>favorites.has(slug(g)))
  else if(filter==='本机常玩')list=list.filter(g=>plays[slug(g)]).sort((a,b)=>plays[slug(b)]-plays[slug(a)])
  else if(filter==='体验勋章')list=list.filter(g=>badges[slug(g)])
- else if(filter==='新游')list=list.filter(g=>GAMES.indexOf(g)<GAMES.length-50)
+ else if(filter==='新游')list=list.filter(g=>GAMES.indexOf(g)<GAMES.length-60)
  else if(filter!=='全部')list=list.filter(g=>g.tags.includes(filter))
  else if(!q){
-  const offset=Math.floor(Date.now()/86400000)%(GAMES.length-50)
+  const offset=Math.floor(Date.now()/86400000)%(GAMES.length-60)
   list.unshift(...list.splice(offset,1))
  }
  find('filters').querySelectorAll('button').forEach(b=>b.classList.toggle('chosen',filter===b.dataset.category))
@@ -36,7 +36,7 @@ find('query').oninput=refresh
 function registerCard(card,game,index){
  const k=slug(game)
  card.dataset.slug=k;card.dataset.position=index+1;observer.observe(card)
- card.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{
+ card.querySelectorAll('.cover').forEach(a=>a.addEventListener('click',()=>{
   save('recent',[k,...load('recent',[]).filter(x=>x!==k)].slice(0,12))
   const v=load('plays',{});v[k]=(v[k]||0)+1;save('plays',v)
   gtag('event','game_open',{game_id:k,position:index+1,source:filter})
@@ -54,3 +54,34 @@ window.addEventListener('beforeinstallprompt',e=>{
  button.onclick=async()=>{await e.prompt();button.remove()}
  find('filters').append(button)
 })
+
+// Rank unplayed titles by overlap with this browser's play history.
+function featureGames(){
+ const plays=load('plays',{}),en=document.documentElement.lang==='en'
+ const affinity=new Map()
+ for(const g of GAMES)for(const tag of g.tags)affinity.set(tag,(affinity.get(tag)||0)+Math.log1p(plays[slug(g)]||0))
+ const picks=GAMES.filter(g=>!plays[slug(g)]).map(g=>({g,value:g.tags.reduce((n,t)=>n+affinity.get(t),0)})).sort((a,b)=>b.value-a.value)
+ const list=picks.length>=3&&picks[0].value>0?picks.slice(0,3).map(p=>p.g):['meadow','pool','farm'].map(k=>GAMES.find(g=>slug(g)===k))
+ const spot=find('spot')
+ spot.replaceChildren()
+ for(const g of list){
+  const a=document.createElement('a')
+  a.href=g.path
+  a.innerHTML=`<img alt="" src="${en?'../':''}covers/${slug(g)}.webp"><strong>${g.name}　▶</strong>`
+  a.onclick=()=>{const k=slug(g);save('recent',[k,...load('recent',[]).filter(x=>x!==k)].slice(0,12));save('plays',{...plays,[k]:(plays[k]||0)+1});gtag('event','game_open',{game_id:k,source:'featured'})}
+  spot.append(a)
+ }
+ const records=find('records'),select=records.querySelector('select'),today=Math.floor(Date.now()/86400000)
+ records.querySelector('summary').textContent=en?'Personal records · This device':'本机成绩 · 日榜 / 周榜 / 历史'
+ select.replaceChildren()
+ for(const g of GAMES)if(load('scores_'+slug(g),null))select.add(new Option(g.name,slug(g)))
+ select.hidden=!select.length
+ select.onchange=()=>{
+  const v=load('scores_'+select.value,null)
+  const out=records.querySelector('p')
+  if(!v){out.textContent=en?'Finish a supported game to record a score.':'完成支持记录的游戏后即可查看。';return}
+  out.textContent=[v.today===today?v.daily:'—',v.week===Math.floor((today+3)/7)?v.weekly:'—',v.best].map((n,i)=>(en?['Today','Week','Best']:['今日','本周','历史'])[i]+' '+n).join('   ·   ')
+ }
+ select.onchange()
+}
+window.addEventListener('pageshow',featureGames)

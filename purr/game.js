@@ -1,5 +1,9 @@
+let kitten=0,dailyCat=false
 function createGame(){
- const {level,rng,win}=campaign(30), n=5+Math.floor((level-1)/5), w=360/n
+ const {level,rng,win}=dailyCat?{level:daySeed%300+1,rng:random(daySeed),win:s=>finish(day,s)}:campaign(300), n=5+Math.floor((level-1)/50)
+ action('🐾',()=>{kitten=(kitten+1)%3;paint()})
+ action(dailyCat?L('旅程','Journey'):L('每日','Daily'),()=>{dailyCat=!dailyCat;reset()})
+ const w=360/n
  const col=range(n), solution=[], zones=range(n*n).fill(-1),cats=new Set(),marks=new Set()
  function place(){
   if(solution.length===n)return true
@@ -58,7 +62,7 @@ function createGame(){
   zones.forEach((z,i)=>{
    const x=20+i%n*w,y=79+row(i)*w
    box(x+1,y+1,w-2,w-2,6,[...colors,'#ffc5ee','#61d9ff','#ccf182','#efa390'][z])
-   text(cats.has(i)?'🐱':marks.has(i)?'×':blocked(i)?'·':'',x+w/2,y+w/2,w*.63,'#223657')
+   text(cats.has(i)?['🐱','😸','😻'][kitten]:marks.has(i)?'×':blocked(i)?'·':'',x+w/2,y+w/2,w*.63,'#223657')
    text(z+1,x+8,y+8,10,'#274152')
   })
   text(pencil?L('标记模式','Mark cells'):L('每个区域一只猫','One cat in each region'),200,466,17,accent)

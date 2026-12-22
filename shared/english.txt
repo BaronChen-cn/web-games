@@ -1,3 +1,18 @@
+meadow|Meadow Match|Tap uncovered tiles. Match triples before the seven spaces fill.
+hunt|Hidden Hunt|Find the objects on the list before time runs out. Misses cost two seconds.
+hotpot|Hotpot Rush|Tap the rotating ingredient matching the leftmost order. Chain hits for bonuses.
+screws|Screw Master|Unscrew exposed bolts. Pair matching colors before the three slots fill.
+parking|Parking Escape|Tap cars with a clear path in the direction of their hood arrows.
+farm|Sunny Farm|Choose a crop and tap a plot to sow, water and harvest. Tap the order to deliver twelve shipments.
+rent|Rent Tycoon|Tap rooms to find tenants and upgrade. Collect rent and grow your property over 30 days.
+market|Market Tycoon|Tap shelves to restock and customers to sell. Hire cashiers before the queue overflows.
+sushi|Sushi Studio|Tap ingredients in order and tap the plate to serve. Tap any ticket to clear the plate.
+shelf|Shelf Shuffle|Select an item and a shelf with space. Group three identical items to clear them.
+pool|Pocket Pool|Pull back from the cue ball to shoot. Pocket a ball to keep playing. Most balls wins.
+demolition|Demolition Lab|Tap blocks to trigger a pulse. Drop or remove twenty blocks in three moves.
+moto|Moto Trail|Hold right for gas or left for reverse. Move toward the edges to lean.
+ludo|Ludo Journey|Roll six to launch and roll again. Choose a token below. Land exactly on 32 with all four.
+landlord|Landlord Cards|You are the landlord. Play singles, pairs, triples, runs or bombs. Empty your hand first.
 purr|Purr Logic|Place one cat in each row, column and colored region. Cats cannot touch, even diagonally.
 tidy|Cozy Cleanup|Tap items that match the baskets below. Clear all ten rooms.
 escape|Color Escape|Slide each block toward its matching exit. Tap twice to send it all the way.
