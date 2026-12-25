@@ -41,7 +41,7 @@ ${analytics}
 <p>${desc}</p>
 <a class="play" href="/${base}cosmos/?via=brand">▶　${t('免费开玩', 'Play free')}</a><a href="/${base}guide/cosmos/">${t('玩法攻略', 'How to play')} ↗</a>
 </div>
-<figure><video aria-label="${t('游戏预告', 'Gameplay trailer')}" controls playsinline preload="none" poster="${media}poster-${lang}.jpg" src="${media}trailer-${lang}.mp4"></video>
+<figure><video aria-label="${t('游戏预告', 'Gameplay trailer')}" controls playsinline preload="none" poster="${media}poster-${lang}.jpg" src="${media}preview-${lang}.mp4"></video>
 <figcaption><a href="${media}trailer-${lang}.mp4" download>↓　${t('下载竖屏预告', 'Download trailer')} · 15s</a></figcaption></figure></section>
 <div class="worlds">${[0, 1, 2, 3, 4].map((i) => `<article><img alt="" width="540" height="360" src="${media}world${i}.webp"><h2>${t(['沿街觅食', '吞噬城市', '沙漠进化', '星际冲刺', '每日竞速'][i], ['Start small', 'Eat the city', 'Evolve', 'Star dash', 'Daily race'][i])}</h2>${t(['沿街寻找星尘，积攒体型。', '从树木和小车吃到高楼。', '每次进化从三种能力里选一项。', '看准目标，按空格或点冲刺。', '在每天更新的地图里挑战 60 秒纪录。'][i], ['Follow the streets to gather stardust.', 'Move up from trees and cars to towers.', 'Pick one of three powers as you grow.', 'Line up your target and tap Dash or press Space.', 'Beat your best in 60 seconds on a new map each day.'][i])}</article>`).join('')}</div>
 </main><footer>POCKET COSMOS<a href="/${base}privacy.html">${t('隐私政策', 'Privacy')}</a></footer>
