@@ -1,4 +1,4 @@
-import { World, limit } from './world'
+import { World, limit, capture } from './world'
 import { city } from './render'
 const en = document.documentElement.lang === 'en',
   t = (a: string, b: string) => (en ? b : a)
@@ -34,6 +34,8 @@ const profile = {
   best: 0,
   ...read('cosmos-v1', {}),
 }
+if (profile.level === 20 && profile.stars[20]) profile.level = 21
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let durable = true
 function persist() {
   durable = save('cosmos-v1', profile)
@@ -51,7 +53,7 @@ function event(name: string, extra = {}) {
         ? 'en'
         : 'zh',
     level: w?.level,
-    mode: w?.daily ? 'daily' : 'tour',
+    mode: w?.race ? 'race' : w?.daily ? 'daily' : 'tour',
     ...extra,
   })
 }
@@ -131,6 +133,7 @@ function node(tag: string, text = '', parent: HTMLElement = card, cls = '') {
 }
 let card: HTMLElement
 function dialog(kind: string, title: string) {
+  $('space').style.transform = ''
   state = kind
   stop()
   panel.hidden = false
@@ -152,7 +155,39 @@ function btn(text: string, fn: () => void, main = false, parent = card) {
   return b
 }
 const region = (level: number) =>
-  level > 10 ? t('霓虹都市', 'Neon City') : t('阳光小镇', 'Sunny Town')
+  [
+    t('阳光小镇', 'Sunny Town'),
+    t('霓虹都市', 'Neon City'),
+    t('热带海岛', 'Tropical Isles'),
+    t('冰雪王国', 'Frost Kingdom'),
+    t('火山大陆', 'Lava Lands'),
+  ][Math.floor((level - 1) / 10)]
+const rules = [
+  t('收集星尘，吞噬城市', 'Collect gems and devour the city'),
+  t('留意雷达，寻找高楼', 'Follow the radar to towers'),
+  t('海流左右摆动，逆流时冲刺', 'Dash against the shifting current'),
+  t('冰面会滑行，提前转向', 'Ice is slippery. Turn early.'),
+  t('冲刺穿过发亮的熔岩带', 'Dash across glowing lava lanes'),
+]
+function races() {
+  dialog('races', t('限时竞速', 'Time trial'))
+  node(
+    'p',
+    t(
+      '与电脑争抢同一张地图上的物体。90 秒内吞得更多就赢。',
+      'Race the CPU for 90 seconds. Most objects swallowed wins.',
+    ),
+  )
+  for (let i = 0; i < 5; i++) {
+    const level = i * 10 + 1
+    const button = btn(
+      ['☀️', '🌃', '🌴', '❄️', '🌋'][i] + ' ' + region(level),
+      () => start(level, false, 0, true),
+    )
+    node('small', rules[i], button)
+  }
+  btn(t('返回', 'Back'), menu)
+}
 function menu() {
   ctx.clearRect(0, 0, width, height)
   $('city').style.visibility = 'hidden'
@@ -177,6 +212,7 @@ function menu() {
   btn(t('关卡', 'Levels'), levels, false, row)
   btn(t('每日 60 秒', 'Daily 60s'), () => start(11, true), false, row)
   btn(t('我的星球', 'Planet'), planet, false, row)
+  btn(t('🏁 90 秒人机竞速 · 五张地图', '🏁 90s CPU race · 5 maps'), races)
   if (profile.daily === day())
     node('small', t('今日最佳 ', 'Daily best ') + profile.best)
   const link = node('a', t('玩法攻略', 'How to play')) as HTMLAnchorElement
@@ -186,7 +222,7 @@ function menu() {
 }
 function levels() {
   dialog('levels', t('星际旅程', 'Star tour'))
-  for (let j = 0; j < 2; j++) {
+  for (let j = 0; j < 5; j++) {
     node('p', region(j * 10 + 1))
     const grid = node('div', '', card, 'grid')
     for (let i = 1 + 10 * j; i <= 10 + j * 10; i++)
@@ -260,7 +296,12 @@ function planet() {
   }
   node(
     'small',
-    t('建设解锁光环 · 已建 ', 'Build to unlock rings · Built ') + n + '/18',
+    t(
+      '建设解锁猫耳、皇冠和卫星 · 已建 ',
+      'Build to unlock ears, crown and moons · ',
+    ) +
+      n +
+      '/18',
   )
   if (!durable) node('small', t('存档不可用', 'Storage unavailable'))
   btn(t('返回', 'Back'), menu, true)
@@ -276,16 +317,23 @@ function resume() {
 function pause() {
   if (state !== 'run') return
   dialog('pause', t('暂停', 'Paused'))
-  node('p', region(w.level) + ' · ' + w.count + '/' + w.goal)
+  node(
+    'p',
+    region(w.level) +
+      ' · ' +
+      w.count +
+      (w.race ? ' vs CPU ' + w.opponent.count : '/' + w.goal),
+  )
+  node('small', rules[w.biome])
   for (const [i, v] of w.power.entries())
     if (v) node('small', skills[i] + ' ×' + v)
   btn(t('继续', 'Resume'), resume, true)
   btn(t('放弃本局', 'Abandon round'), menu)
 }
 $('pause').onclick = pause
-function start(level: number, daily = false, challenge = 0) {
+function start(level: number, daily = false, challenge = 0, race = false) {
   $('city').style.visibility = 'visible'
-  w = new World(level, daily ? day() : level * 6079, daily)
+  w = new World(level, daily ? day() : level * 6079, daily, race)
   target = challenge
   if (!render && !$('city').hidden)
     try {
@@ -308,10 +356,10 @@ function start(level: number, daily = false, challenge = 0) {
   pop(470)
 }
 function finish() {
-  const won = w.count >= w.goal
-  if (won && !w.daily && w.level <= profile.level) {
+  const won = w.race ? w.count > w.opponent.count : w.count >= w.goal
+  if (won && !w.race && !w.daily && w.level <= profile.level) {
     profile.stars[w.level] = true
-    profile.level = Math.max(profile.level, Math.min(20, w.level + 1))
+    profile.level = Math.max(profile.level, Math.min(50, w.level + 1))
   }
   if (w.daily) {
     profile.best = Math.max(
@@ -338,12 +386,21 @@ function finish() {
   event('game_end', {
     score: w.score,
     items: w.count,
+    ...(w.race ? { cpu_items: w.opponent.count } : {}),
     seconds: Math.round(w.elapsed),
     success: +won,
   })
   dialog(
     'end',
-    won ? t('星际征服者', 'World devoured') : t('旅程结算', 'Round complete'),
+    w.race
+      ? won
+        ? t('竞速获胜', 'Race won')
+        : w.count === w.opponent.count
+          ? t('平局', 'Draw')
+          : t('电脑获胜', 'CPU wins')
+      : won
+        ? t('星际征服者', 'World devoured')
+        : t('旅程结算', 'Round complete'),
   )
   node(
     'p',
@@ -351,8 +408,7 @@ function finish() {
       w.score +
       '  ·  ' +
       w.count +
-      '/' +
-      w.goal +
+      (w.race ? ' vs CPU ' + w.opponent.count : '/' + w.goal) +
       '  ·  ' +
       t('连击 ', 'Combo ') +
       w.best,
@@ -366,16 +422,17 @@ function finish() {
         : t('挑战目标 ', 'Beat ') + target,
     )
   if (!durable) node('small', t('存档不可用', 'Storage unavailable'))
-  if (won && !w.daily && w.level < 20 && profile.level > w.level)
+  if (won && !w.race && !w.daily && w.level < 50 && profile.level > w.level)
     btn(t('下一关', 'Next level'), () => start(w.level + 1), true)
   btn(t('再玩一次', 'Replay'), () => {
     event('game_restart')
-    start(w.level, w.daily, target)
+    start(w.level, w.daily, target, w.race)
   })
   btn(t('复制挑战链接', 'Copy challenge link'), async () => {
     const link = new URL(location.href)
     link.search = ''
     link.searchParams.set('stage', String(w.level))
+    if (w.race) link.searchParams.set('race', '1')
     if (w.daily) link.searchParams.set('daily', String(w.seed))
     link.searchParams.set('beat', String(w.score))
     try {
@@ -420,26 +477,76 @@ function draw(dt: number) {
       $('city').hidden = true
     }
   if (!render) {
-    ctx.fillStyle = w.night ? '#353763' : '#418b80'
+    ctx.fillStyle = ['#418b80', '#353763', '#f5c880', '#a5d6f7', '#583d59'][
+      w.biome
+    ]
     ctx.fillRect(
       x - w.x * zoom,
       y - w.z * zoom * 0.8,
       1024 * zoom,
       1024 * zoom * 0.8,
     )
+    if (w.biome >= 2) {
+      ctx.fillStyle = [
+        '',
+        '',
+        '#199fc1',
+        '#6aadda',
+        w.erupting ? '#ff6332' : '#962f31',
+      ][w.biome]
+      for (let i = 0; i <= 8; i++) {
+        ctx.fillRect(
+          x + (128 * i - w.x - 7) * zoom,
+          y - w.z * zoom * 0.8,
+          14 * zoom,
+          1024 * zoom * 0.8,
+        )
+        ctx.fillRect(
+          x - w.x * zoom,
+          y + (128 * i - w.z - 7) * zoom * 0.8,
+          1024 * zoom,
+          14 * zoom * 0.8,
+        )
+      }
+    }
     for (const o of w.objects) {
       if (o.sink >= 1) continue
-      const u = x + (o.x - w.x) * zoom * (1 - o.sink),
-        v = y + (o.z - w.z) * zoom * 0.8 * (1 - o.sink)
+      const pos = o.sink ? capture(o, w) : o,
+        u = x + (pos.x - w.x) * zoom,
+        v = y + (pos.z - w.z) * zoom * 0.8
       if (u < -30 || u > width + 30 || v < -30 || v > height + 30) continue
       ctx.font =
         Math.ceil((10 + o.k * 5) * zoom * (1 - o.sink)) + 'px system-ui'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText(['⭐', '🌳', '🚙', '🏠', '🏢'][o.k], u, v)
+      ctx.fillText(
+        [
+          '⭐',
+          ['🌳', '🌲', '🌴', '🎄', '🍁'][w.biome],
+          '🚙',
+          '🏠',
+          ['🏢', '🏢', '🗼', '💎', '🌋'][w.biome],
+        ][o.k],
+        u,
+        v,
+      )
     }
   }
   ctx.save()
+  if (w.race) {
+    const bot = w.opponent,
+      bx = x + (bot.x - w.x) * zoom,
+      by = y + (bot.z - w.z) * zoom * 0.8,
+      br = bot.radius * zoom
+    ctx.save()
+    ctx.translate(bx, by)
+    ctx.scale(1, 0.8)
+    circle(0, 0, br * 1.1, '#ff576c')
+    circle(0, 0, br, '#471334')
+    for (const i of [-1, 1]) circle(i * br * 0.34, 0, br * 0.15, '#ffbd72')
+    ctx.restore()
+    ctx.save()
+  }
   ctx.translate(x, y)
   ctx.scale(1, 0.8)
   ctx.shadowColor = color
@@ -455,18 +562,54 @@ function draw(dt: number) {
     ctx.arc(0, 0, r * 1.16, a, a + 1)
     ctx.stroke()
   }
+  if (profile.skin === 1) {
+    for (const i of [-1, 1]) {
+      ctx.fillStyle = color
+      ctx.beginPath()
+      ctx.moveTo(i * r * 0.25, -r * 0.94)
+      ctx.lineTo(i * r * 0.87, -r * 1.42)
+      ctx.lineTo(i * r * 0.95, -r * 0.42)
+      ctx.fill()
+    }
+  }
+  if (profile.skin === 2) {
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.moveTo(-0.6 * r, -r * 0.8)
+    for (let i = -2; i <= 2; i++)
+      ctx.lineTo(i * 0.28 * r, -r * (i % 2 === 0 ? 1.45 : 1.05))
+    ctx.lineTo(0.6 * r, -r * 0.8)
+    ctx.fill()
+  }
+  if (profile.skin === 3)
+    for (let i = 0; i < 4; i++)
+      circle(
+        r * 1.45 * Math.cos(w.elapsed * 3 + i * 1.57),
+        r * 1.45 * Math.sin(w.elapsed * 3 + i * 1.57),
+        r * 0.14,
+        color,
+      )
   for (const i of [-1, 1]) {
-    circle(r * 0.33 * i, -0.1 * r, r * 0.145, 'white')
-    circle(
-      r * 0.33 * i + w.vx * 0.0005 * r,
-      -0.09 * r + w.vz * 0.0005 * r,
-      r * 0.076,
-      '#1a143b',
-    )
+    if (w.dash > 0 || w.elapsed % 4.3 < 0.11) {
+      ctx.beginPath()
+      ctx.moveTo(r * 0.2 * i, 0)
+      ctx.lineTo(r * 0.36 * i, -r * 0.18)
+      ctx.lineTo(r * 0.5 * i, 0)
+      ctx.stroke()
+    } else {
+      circle(r * 0.33 * i, -0.1 * r, r * 0.145, 'white')
+      circle(
+        r * 0.33 * i + w.vx * 0.0005 * r,
+        -0.09 * r + w.vz * 0.0005 * r,
+        r * 0.076,
+        '#1a143b',
+      )
+    }
     circle(r * 0.52 * i, r * 0.18, r * 0.08, '#ff7e97')
   }
   ctx.beginPath()
-  ctx.arc(0, r * 0.1, r * 0.17, 0, Math.PI)
+  if (w.impact > 0) circle(0, r * 0.27, r * 0.18, '#ff92af')
+  else ctx.arc(0, r * 0.1, r * (w.chain > 8 ? 0.32 : 0.17), 0, Math.PI)
   ctx.stroke()
   ctx.restore()
   if (burst > 0) {
@@ -491,6 +634,23 @@ function draw(dt: number) {
     ctx.fillText('+' + delta, x, y - r - 15 - 26 * u)
     ctx.restore()
   }
+  if (w.impact > 0 && !reduced.matches) {
+    const strength = w.impact / 0.22
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.globalAlpha = Math.min(1, strength * 2)
+    for (let i = 0; i < 14; i++) {
+      const a = 2.4 * i + strength,
+        dist = r * 1.12 + (1 - strength) * (18 + i * 2)
+      ctx.save()
+      ctx.translate(Math.sin(a) * dist, Math.cos(a) * dist * 0.8)
+      ctx.rotate(a + strength * 4)
+      ctx.fillStyle = ['#ffd087', '#ff8769', '#a2f6ff'][i % 3]
+      ctx.fillRect(-3, -2, 7, 4)
+      ctx.restore()
+    }
+    ctx.restore()
+  }
   if (touch !== null) {
     circle(anchor[0], anchor[1], 33, '#ffffff50')
     circle(anchor[0] + dx * 26, anchor[1] + dz * 26, 13, '#ffffffca')
@@ -503,11 +663,19 @@ function draw(dt: number) {
       ctx.fillRect(17 + o.x * 0.064, height - 83 + o.z * 0.064, 2, 2)
     }
   circle(17 + w.x * 0.064, height - 83 + w.z * 0.064, 4, color)
-  $('count').textContent = '◉ ' + w.count + '/' + w.goal
+  if (w.race)
+    circle(
+      17 + w.opponent.x * 0.064,
+      height - 83 + w.opponent.z * 0.064,
+      4,
+      '#ff546d',
+    )
+  $('count').textContent =
+    '◉ ' + w.count + (w.race ? '  CPU ' + w.opponent.count : '/' + w.goal)
   $('clock').textContent = '⏱ ' + Math.ceil(w.time)
   $('points').textContent = '★ ' + w.score
   const bar = $('bar') as HTMLProgressElement
-  bar.max = w.goal
+  bar.max = w.race ? Math.max(1, w.count + w.opponent.count) : w.goal
   bar.value = w.count
   $('note').textContent =
     w.elapsed < 5
@@ -522,7 +690,23 @@ function draw(dt: number) {
                 (k) => k > w.radius + w.power[3] * 4,
               )
             ]
-  $('bank').hidden = w.daily || w.count < w.goal
+  if (w.race && w.elapsed < 5)
+    $('note').textContent = t(
+      '红点是对手 · 比拼吞噬数量',
+      'Red dot = CPU · Most items wins',
+    )
+  else if (w.biome >= 2 && w.elapsed < 6) $('note').textContent = rules[w.biome]
+  else if (w.biome === 4 && w.erupting)
+    $('note').textContent =
+      w.heat > 0 ? t('减速！立即冲刺', 'Slowed! Dash now') : rules[4]
+  else if (w.biome === 2)
+    $('note').textContent = (w.flow > 0 ? '🌊 →' : '← 🌊') + '   🔥 ×' + w.chain
+  else if (w.race && w.count >= w.goal)
+    $('note').textContent = t(
+      '冲刺争夺剩余目标',
+      'Dash for the remaining items',
+    )
+  $('bank').hidden = w.race || w.daily || w.count < w.goal
   $('dash').textContent =
     w.cool > 0 ? '⚡ ' + Math.ceil(w.cool) : t('⚡ 冲刺', '⚡ Dash')
 }
@@ -538,6 +722,14 @@ function frame(now: number) {
   const before = w.count,
     oldScore = w.score
   w.step(dt, x / len, z / len)
+  const kick = reduced.matches ? 0 : w.impact * 11
+  $('space').style.transform = kick
+    ? 'translate(' +
+      kick * Math.sin(now * 0.08) +
+      'px,' +
+      kick * Math.cos(now * 0.06) +
+      'px)'
+    : ''
   if (w.count > before) {
     if (burst < 0.32) {
       burst = 0.55
@@ -591,7 +783,7 @@ field.onlostpointercapture = (e) => {
 }
 $('bank').textContent = t('结算', 'Bank run')
 $('bank').onclick = () => {
-  if (state === 'run' && !w.daily && w.count >= w.goal) finish()
+  if (state === 'run' && !w.race && !w.daily && w.count >= w.goal) finish()
 }
 $('dash').onclick = () => {
   if (state === 'run') w.boost()
@@ -614,19 +806,25 @@ document.addEventListener('visibilitychange', () => {
 })
 const level = Number(params.get('stage')),
   beat = Number(params.get('beat')),
-  daily = params.has('daily')
+  daily = params.has('daily'),
+  race = params.has('race')
 if (
   Number.isInteger(level) &&
   level >= 1 &&
-  level <= 20 &&
+  level <= 50 &&
   Number.isInteger(beat) &&
   beat > 0 &&
   beat < 1e7 &&
+  (!race || (!daily && level % 10 === 1)) &&
   (!daily || (Number(params.get('daily')) === day() && level === 11))
 ) {
   dialog('challenge', t('好友挑战', 'Friend challenge'))
-  node('p', region(level) + ' · ' + level + '   ★ ' + beat)
-  btn(t('接受挑战', 'Play challenge'), () => start(level, daily, beat), true)
+  node('p', region(level) + (race ? ' · CPU' : ' · ' + level) + '   ★ ' + beat)
+  btn(
+    t('接受挑战', 'Play challenge'),
+    () => start(level, daily, beat, race),
+    true,
+  )
   btn(t('主页', 'Home'), menu)
 } else menu()
 requestAnimationFrame(frame)

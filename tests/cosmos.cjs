@@ -27,7 +27,7 @@ function sweep(w) {
   assert(w.count <= 1025)
   return [Math.round(first), Math.round(goal)]
 }
-const times = Array.from({ length: 20 }, (_, i) =>
+const times = Array.from({ length: 50 }, (_, i) =>
   sweep(new World(i + 1, (i + 1) * 6079)),
 )
 const daily = new World(11, 21000, true)
@@ -35,6 +35,37 @@ assert.deepEqual(daily.objects, new World(11, 21000, true).objects)
 sweep(daily)
 assert(Math.abs(daily.elapsed - 60) < 0.05)
 console.log(
-  '20 levels and daily OK. Seconds to first upgrade and goal',
+  '50 levels and daily OK. Seconds to first upgrade and goal',
   times.map((t) => t.join('/')).join(' '),
 )
+for (const level of [1, 11, 21, 31, 41]) {
+  const w = new World(level, level * 6079, false, true)
+  while (!w.done) {
+    if (w.choices.length) {
+      assert(!w.choices.includes(2))
+      const count = w.opponent.count
+      w.step(0.1, 1, 0)
+      assert.equal(w.opponent.count, count)
+      w.choose(w.choices[0])
+    }
+    const i = Math.floor(w.elapsed / 9)
+    const angle = Math.atan2(64 + (i % 8) * 128 - w.z, (i % 2 ? 84 : 940) - w.x)
+    w.step(1 / 30, Math.cos(angle), Math.sin(angle))
+  }
+  assert.equal(w.objects.filter((o) => o.rival).length, w.opponent.count)
+  assert.equal(w.objects.filter((o) => o.sink && !o.rival).length, w.count)
+  assert(w.opponent.count > 0 && w.count > 0 && w.elapsed < 90.05)
+  console.log('Race', level, w.count, w.opponent.count)
+}
+const lava = new World(41, 1)
+lava.elapsed = 7
+lava.x = 128
+lava.step(0.05, 1, 0)
+assert(lava.heat > 0)
+lava.boost()
+lava.step(0.05, 1, 0)
+assert(lava.vx > 85)
+const ice = new World(31, 1)
+ice.vx = 100
+ice.step(0.1, 0, 0)
+assert(ice.vx > 50)
