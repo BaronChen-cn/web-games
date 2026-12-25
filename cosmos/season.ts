@@ -17,7 +17,7 @@ export function record(p: any, day: number, w: any, won: boolean) {
   s.top = Math.max(s.top, w.score)
   p.aurora ||= s.points >= 600
   p.solar ||= !!p.stars[100]
-  const mode = w.daily ? 'daily' : w.race ? 'race' : 'tour'
+  const mode = w.hunt ? 'hunt' : w.daily ? 'daily' : w.race ? 'race' : 'tour'
   p.history = [
     { day, level: w.level, score: w.score, mode, won },
     ...(p.history || []),
@@ -39,14 +39,26 @@ export function valid(p: any) {
     (!p.season ||
       ['id', 'points', 'rounds', 'wins', 'top'].every((k) => n(p.season[k]))) &&
     (!p.highs ||
-      ['tour', 'daily', 'race'].every(
+      ['tour', 'daily', 'race', 'hunt'].every(
         (k) => p.highs[k] === undefined || n(p.highs[k]),
       )) &&
     n(p.level, 100) &&
     p.level >= 1 &&
     three(p.stock, 1e9) &&
     three(p.built, 6) &&
-    n(p.skin, 9) &&
+    n(p.skin, 11) &&
+    (p.skin !== 10 || p.comet === true) &&
+    (p.skin !== 11 || p.eclipse === true) &&
+    [p.comet, p.eclipse].every(
+      (v) => v === undefined || typeof v === 'boolean',
+    ) &&
+    (p.hunt === undefined ||
+      (p.hunt &&
+        n(p.hunt.last, 100000) &&
+        n(p.hunt.streak, 100000) &&
+        p.hunt.streak > 0 &&
+        n(p.hunt.wins, 28) &&
+        p.hunt.wins > 0)) &&
     n(p.xp) &&
     n(p.plays) &&
     typeof p.stars === 'object' &&
@@ -63,7 +75,7 @@ export function valid(p: any) {
             n(r.level, 100) &&
             r.level > 0 &&
             n(r.score) &&
-            ['daily', 'tour', 'race'].includes(r.mode),
+            ['daily', 'tour', 'race', 'hunt'].includes(r.mode),
         ))) &&
     (!p.tasks ||
       (n(p.tasks.date) &&
@@ -74,4 +86,44 @@ export function valid(p: any) {
         p.tasks.claimed.every((v: any) => typeof v === 'boolean'))) &&
     (!p.nickname || (typeof p.nickname === 'string' && p.nickname.length <= 24))
   )
+}
+
+// One calendar shared by the lobby, game and result screen. Days start at 00:00 UTC.
+export function festival(day: number) {
+  const id = seasonId(day),
+    offset = (day + 3) % 28,
+    week = Math.floor(offset / 7),
+    theme = id % 3
+  return {
+    id,
+    theme,
+    week,
+    level: [
+      [11, 21, 71, 91],
+      [31, 51, 81, 11],
+      [61, 41, 21, 71],
+    ][theme][week],
+    remaining: 28 - offset,
+    untilMap: 7 - (offset % 7),
+  }
+}
+export function festivalProgress(p: any, day: number) {
+  const run = p.hunt
+  return {
+    wins: run && seasonId(run.last) === seasonId(day) ? run.wins : 0,
+    streak: run && run.last >= day - 1 && run.last <= day ? run.streak : 0,
+    today: run?.last === day,
+  }
+}
+export function rewardHunt(p: any, day: number) {
+  if (p.hunt?.last >= day) return 0
+  const prev = festivalProgress(p, day)
+  const streak = prev.streak + 1,
+    wins = prev.wins + 1
+  p.hunt = { last: day, streak, wins }
+  const extra = 20 + Math.min(streak - 1, 4) * 10
+  p.xp += extra
+  if (streak >= 3) p.comet = true
+  if (wins >= 7) p.eclipse = true
+  return extra
 }

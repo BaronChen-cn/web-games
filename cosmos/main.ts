@@ -1,5 +1,12 @@
-import { aura, effect, guardian } from './effects'
-import { season, record, valid } from './season'
+import { aura, effect, guardian, comet } from './effects'
+import {
+  season,
+  record,
+  valid,
+  festival,
+  festivalProgress,
+  rewardHunt,
+} from './season'
 import { globe } from './globe'
 import {
   rank,
@@ -60,7 +67,7 @@ function persist() {
 }
 const rings = [
   0x6df9ff, 0xff8dcc, 0xffd055, 0x89ff88, 0xff784b, 0x99ccff, 0xff69ae,
-  0xb79eff, 0x54fff1, 0xffae31,
+  0xb79eff, 0x54fff1, 0xffae31, 0x63eeff, 0xff86ca,
 ]
 const params = new URLSearchParams(location.search)
 const source = params.get('via') || ''
@@ -110,7 +117,7 @@ function event(name: string, extra = {}) {
         ? 'en'
         : 'zh',
     level: w?.level,
-    mode: w?.race ? 'race' : w?.daily ? 'daily' : 'tour',
+    mode: w?.hunt ? 'hunt' : w?.race ? 'race' : w?.daily ? 'daily' : 'tour',
     ...extra,
   })
 }
@@ -306,6 +313,7 @@ function stats() {
     t('本季胜场 ', 'Season wins ') + s.wins + '/' + s.rounds + ' · ★ ' + s.top,
   )
   const modes: any = {
+    hunt: t('追星', 'Star hunt'),
     tour: t('旅程', 'Tour'),
     daily: t('每日', 'Daily'),
     race: t('竞速', 'Race'),
@@ -502,7 +510,8 @@ function growth() {
       t('图鉴', 'Skins') +
       ' ' +
       available(profile).filter(Boolean).length +
-      '/10',
+      '/' +
+      rings.length,
     skins,
     false,
     line,
@@ -602,6 +611,8 @@ function skins() {
         'Nova',
         'Aurora',
         'Solar',
+        'Comet',
+        'Eclipse',
       ]
     : [
         '初始',
@@ -614,6 +625,8 @@ function skins() {
         '新星',
         '极光',
         '恒星',
+        '流星',
+        '月蚀',
       ]
   const requirements = [0, 1, 5, 12, 2, 5, 3, 18]
   const shelf = node('div', '', card, 'closet')
@@ -655,15 +668,19 @@ function skins() {
     node('strong', names[i], b)
     b.disabled = !ok
     const need =
-      i === 8
-        ? t('赛季 600 分', '600 season pts')
-        : i === 9
-          ? t('通关 100 关', 'Beat level 100')
-          : i === 6
-            ? t('连签 3 天', '3-day streak')
-            : i === 4 || i === 5
-              ? 'LV ' + requirements[i]
-              : t('建造 ', 'Build ') + requirements[i]
+      i === 10
+        ? t('追星连胜 3 天', 'Win hunts 3 days in a row')
+        : i === 11
+          ? t('本季追星胜利 7 天', 'Win hunts on 7 days this season')
+          : i === 8
+            ? t('赛季 600 分', '600 season pts')
+            : i === 9
+              ? t('通关 100 关', 'Beat level 100')
+              : i === 6
+                ? t('连签 3 天', '3-day streak')
+                : i === 4 || i === 5
+                  ? 'LV ' + requirements[i]
+                  : t('建造 ', 'Build ') + requirements[i]
     node(
       'small',
       profile.skin === i
@@ -702,7 +719,38 @@ function dress(
     c.lineTo(r * 0.6, -r * 0.8)
     c.fill()
   }
-  if (i >= 3) {
+  if (i === 10 || i === 11) {
+    c.rotate(i === 10 ? -0.6 : 0.42)
+    for (const sign of [-1, 1]) {
+      c.save()
+      c.scale(sign, 1)
+      if (i === 10) {
+        for (let j = 0; j < 3; j++) {
+          c.fillStyle = ['#55edff', '#91baff', '#f5ffff'][j]
+          c.beginPath()
+          c.moveTo(0.8 * r, (0.36 - j * 0.31) * r)
+          c.quadraticCurveTo(
+            1.3 * r,
+            (0.28 - j * 0.38) * r,
+            (1.58 + j * 0.14) * r,
+            (-0.08 - j * 0.45) * r,
+          )
+          c.lineTo(0.82 * r, (0.58 - j * 0.3) * r)
+          c.fill()
+        }
+      } else {
+        c.beginPath()
+        c.arc(0, 0, 1.36 * r, -1.2, 1.2)
+        c.quadraticCurveTo(r * 1.67, 0, 0.49 * r, -1.27 * r)
+        c.fill()
+        c.fillStyle = '#ffeda9'
+        c.beginPath()
+        c.arc(1.54 * r, 0, 0.12 * r, 0, 7)
+        c.fill()
+      }
+      c.restore()
+    }
+  } else if (i >= 3) {
     const n = [4, 9, 6, 10, 8, 12, 16][i - 3]
     c.rotate(time * (i === 3 ? 2 : 0.65))
     for (let j = 0; j < n; j++) {
@@ -745,11 +793,13 @@ function poster() {
   label(
     region(w.level) +
       '   ·   ' +
-      (w.race
-        ? 'CPU'
-        : w.daily
-          ? t('每日挑战', 'Daily')
-          : t('第 ', 'Level ') + w.level),
+      (w.hunt
+        ? t('追星行动', 'Star Hunt')
+        : w.race
+          ? 'CPU'
+          : w.daily
+            ? t('每日挑战', 'Daily')
+            : t('第 ', 'Level ') + w.level),
     194,
     39,
   )
@@ -797,6 +847,96 @@ function poster() {
   a.click()
 }
 
+const themes = [
+  t('霓虹流星雨', 'Neon Showers'),
+  t('月光潮汐', 'Moon Tides'),
+  t('熔金星河', 'Golden Orbit'),
+]
+function huntLobby() {
+  const now = day(),
+    f = festival(now),
+    p = festivalProgress(profile, now)
+  dialog('festival', t('追星行动', 'Star Hunt'))
+  const hero = node('div', '', card, 'festival theme' + f.theme)
+  node('strong', '✦  ' + themes[f.theme], hero)
+  node(
+    'small',
+    t('第 ', 'Week ') + (f.week + 1) + t(' 周 · ', ' · ') + region(f.level),
+    hero,
+  )
+  node(
+    'small',
+    t('地图更新 ', 'Map changes ') +
+      new Date((now + f.untilMap) * 86400000).toISOString().slice(0, 10) +
+      ' UTC',
+    hero,
+  )
+  node(
+    'p',
+    t(
+      '45 秒收集 16 颗星。跟随金星，每 9 秒的最后 3 秒粉星计双倍。冲刺冷却 3 秒。',
+      'Catch 16 stars in 45s. Follow the gold star. Pink stars count twice in the last 3s of each 9s cycle. Dash recharges in 3s.',
+    ),
+  )
+  btn(
+    t('开始追星 · 45 秒', 'Start hunt · 45s'),
+    () => {
+      if (now !== day()) {
+        huntLobby()
+        return
+      }
+      start(f.level, false, 0, false, true)
+    },
+    true,
+  ).id = 'huntStart'
+  node(
+    'small',
+    p.today
+      ? t(
+          '今日首胜已领，仍可刷新纪录',
+          'First win claimed. Chase a new high score!',
+        )
+      : t('今日首胜奖励 ', 'First win today ') +
+          '+' +
+          (20 + Math.min(p.streak, 4) * 10) +
+          ' XP',
+  )
+  node(
+    'small',
+    t('追星最高分 ', 'Hunt best ') + '★ ' + (profile.highs?.hunt || 0),
+  )
+  const strip = node('div', '', card, 'week')
+  for (let i = 1; i <= 7; i++)
+    node('span', i <= p.wins ? '★' : String(i), strip, i <= p.wins ? 'on' : '')
+  node(
+    'p',
+    t('连胜 ', 'Streak ') +
+      p.streak +
+      t(' 天 · 本季胜利 ', ' days · Season wins ') +
+      p.wins +
+      t(' 天', ' days'),
+  )
+  node(
+    'small',
+    (profile.comet ? '✓ ' : '') +
+      t('流星 · 连续 3 天获胜', 'Comet · Win 3 days in a row'),
+  )
+  node(
+    'small',
+    (profile.eclipse ? '✓ ' : '') +
+      t('月蚀 · 本赛季累计 7 天获胜', 'Eclipse · Win on 7 days this season'),
+  )
+  node(
+    'small',
+    t(
+      '每天只计首次胜利，UTC 零点重置。跨季保留连胜和皮肤。本季剩余 ',
+      'First win per UTC day. Streaks and skins carry over. Season days left: ',
+    ) +
+      f.remaining +
+      t(' 天', ''),
+  )
+  btn(t('返回', 'Back'), menu)
+}
 function menu() {
   ctx.clearRect(0, 0, width, height)
   $('city').style.visibility = 'hidden'
@@ -822,6 +962,13 @@ function menu() {
   btn(t('每日 60 秒', 'Daily 60s'), () => start(11, true), false, row)
   btn(t('我的星球', 'Planet'), () => planet(), false, row)
   btn(t('🏁 90 秒人机竞速 · 十张地图', '🏁 90s CPU race · 10 maps'), races)
+  const f = festival(day())
+  const invite = btn(
+    '✦ ' + t('追星行动', 'Star Hunt') + ' · ' + themes[f.theme] + ' · 45s',
+    huntLobby,
+  )
+  invite.id = 'hunt'
+  invite.className = 'festival theme' + f.theme
   growth()
   btn(
     (profile.nickname || 'MOMO') + ' · ' + t('赛季与战绩', 'Season & stats'),
@@ -912,10 +1059,18 @@ function pause() {
     'p',
     region(w.level) +
       ' · ' +
-      w.count +
+      w.progress +
       (w.race ? ' vs CPU ' + w.opponent.count : '/' + w.goal),
   )
   node('small', rules[w.biome])
+  if (w.hunt)
+    node(
+      'small',
+      t(
+        '倒计时结束时收集至少 16 颗星。',
+        'Have at least 16 stars when time runs out.',
+      ),
+    )
   for (const [i, v] of w.power.entries())
     if (v) node('small', skills[i] + ' ×' + v)
   btn(t('继续', 'Resume'), resume, true)
@@ -1007,9 +1162,15 @@ function coach(x: number, y: number) {
     )
   }
 }
-function start(level: number, daily = false, challenge = 0, race = false) {
+function start(
+  level: number,
+  daily = false,
+  challenge = 0,
+  race = false,
+  hunt = false,
+) {
   $('city').style.visibility = 'visible'
-  w = new World(level, daily ? day() : level * 6079, daily, race)
+  w = new World(level, daily || hunt ? day() : level * 6079, daily, race, hunt)
   commands = []
   tickBudget = 0
   pendingBoost = 0
@@ -1037,12 +1198,13 @@ function start(level: number, daily = false, challenge = 0, race = false) {
   resume()
   event('game_start', { map_seed: w.seed, guided: +coaching })
 
+  if (w.hunt) event('hunt_start', { theme: festival(w.seed).theme })
   recordPlay()
   pop(470)
 }
 function finish() {
   const won = w.race ? w.count > w.opponent.count : w.cleared
-  if (won && !w.race && !w.daily && w.level <= profile.level) {
+  if (won && !w.hunt && !w.race && !w.daily && w.level <= profile.level) {
     profile.stars[w.level] = true
     profile.level = Math.max(profile.level, Math.min(100, w.level + 1))
   }
@@ -1053,6 +1215,14 @@ function finish() {
     )
     profile.daily = w.seed
   }
+  const hadComet = profile.comet,
+    hadEclipse = profile.eclipse
+  const extra =
+    w.hunt && won && day() === w.seed ? rewardHunt(profile, w.seed) : 0
+  if (w.hunt)
+    event('hunt_end', { stars: w.stars, first_win: +!!extra, success: +won })
+  if (w.hunt && won) event('hunt_win')
+  if (extra) event('hunt_first_win', { streak: profile.hunt.streak })
   const points = record(profile, day(), w, won)
   if (w.daily) dailyRun = { day: w.seed, steps: commands }
   profile.plays++
@@ -1080,22 +1250,26 @@ function finish() {
   })
   dialog(
     'end',
-    w.race
+    w.hunt
       ? won
-        ? t('竞速获胜', 'Race won')
-        : w.count === w.opponent.count
-          ? t('平局', 'Draw')
-          : t('电脑获胜', 'CPU wins')
-      : won
-        ? t('星际征服者', 'World devoured')
-        : t('旅程结算', 'Round complete'),
+        ? t('追星成功', 'Star hunt won')
+        : t('追星结束', 'Hunt complete')
+      : w.race
+        ? won
+          ? t('竞速获胜', 'Race won')
+          : w.count === w.opponent.count
+            ? t('平局', 'Draw')
+            : t('电脑获胜', 'CPU wins')
+        : won
+          ? t('星际征服者', 'World devoured')
+          : t('旅程结算', 'Round complete'),
   )
   node(
     'p',
     '★ ' +
       w.score +
       '  ·  ' +
-      w.count +
+      w.progress +
       (w.race ? ' vs CPU ' + w.opponent.count : '/' + w.goal) +
       '  ·  ' +
       t('连击 ', 'Combo ') +
@@ -1104,6 +1278,22 @@ function finish() {
   node('p', '🌱 +' + gains[0] + '   ⚙️ +' + gains[1] + '   🏙 +' + gains[2])
   node('small', '+' + earned + ' XP  ·  LV ' + rank(profile.xp))
   node('small', t('赛季积分 +', 'Season points +') + points)
+  if (w.hunt) {
+    if (extra) node('p', t('今日首胜 +', 'First win +') + extra + ' XP')
+    if (day() !== w.seed)
+      node(
+        'small',
+        t(
+          '日期已更新，本局不计今日首胜',
+          'UTC day changed. Start a fresh hunt for today’s reward.',
+        ),
+      )
+    if (!hadComet && profile.comet)
+      node('p', t('解锁流星皮肤！', 'Comet unlocked!'))
+    if (!hadEclipse && profile.eclipse)
+      node('p', t('解锁月蚀皮肤！', 'Eclipse unlocked!'))
+    btn(t('赛季进度', 'Season progress'), huntLobby, true)
+  }
   if (w.mission) node('small', missionText())
   if (target) event('challenge_result', { success: +(w.score > target) })
   if (target)
@@ -1114,15 +1304,27 @@ function finish() {
         : t('挑战目标 ', 'Beat ') + target,
     )
   if (!durable) node('small', t('存档不可用', 'Storage unavailable'))
-  if (won && !w.race && !w.daily && w.level < 100 && profile.level > w.level)
+  if (
+    won &&
+    !w.hunt &&
+    !w.race &&
+    !w.daily &&
+    w.level < 100 &&
+    profile.level > w.level
+  )
     btn(t('下一关', 'Next level'), () => start(w.level + 1), true)
   btn(t('再玩一次', 'Replay'), () => {
     event('game_restart')
+    if (w.hunt) {
+      if (w.seed !== day()) huntLobby()
+      else start(w.level, false, 0, false, true)
+      return
+    }
     start(w.level, w.daily, w.daily && w.seed !== day() ? 0 : target, w.race)
   })
   btn(t('精彩回放', 'Watch highlights'), playback).id = 'highlights'
   btn(t('保存战绩海报', 'Save score poster'), poster).id = 'poster'
-  if (w.score > 0) {
+  if (w.score > 0 && !w.hunt) {
     const link = new URL(location.href)
     link.hash = ''
     link.search = ''
@@ -1388,12 +1590,14 @@ function draw(dt: number) {
       '#ff546d',
     )
   $('count').textContent =
-    '◉ ' + w.count + (w.race ? '  CPU ' + w.opponent.count : '/' + w.goal)
+    (w.hunt ? '✦ ' : '◉ ') +
+    w.progress +
+    (w.race ? '  CPU ' + w.opponent.count : '/' + w.goal)
   $('clock').textContent = '⏱ ' + Math.ceil(w.time)
   $('points').textContent = '★ ' + w.score
   const bar = $('bar') as HTMLProgressElement
   bar.max = w.race ? Math.max(1, w.count + w.opponent.count) : w.goal
-  bar.value = w.count
+  bar.value = w.progress
   $('note').textContent =
     w.elapsed < 5
       ? t('拖动移动 · 先找彩色星尘', 'Drag to move · Eat colorful gems')
@@ -1446,7 +1650,24 @@ function draw(dt: number) {
     $('note').textContent =
       t('冲刺撞击红点首领 ', 'Dash into the red boss ') + '♥'.repeat(b.hp)
   }
-  $('bank').hidden = w.race || w.daily || !w.cleared
+  if (w.hunt) {
+    comet(ctx, w, x, y, zoom, reduced.matches)
+    const cycle = w.elapsed % 9
+    $('note').textContent =
+      (w.cleared ? '✓ ' : '') +
+      (w.doubled
+        ? t('粉星双倍 ', 'Pink stars ×2 · ')
+        : t('追金星 · 双倍倒计时 ', 'Follow ★ · Double in ')) +
+      Math.ceil((w.doubled ? 9 : 6) - cycle) +
+      's'
+    circle(
+      17 + w.beacon.x * 0.064,
+      height - 83 + w.beacon.z * 0.064,
+      3,
+      w.doubled ? '#ff80d7' : '#ffe667',
+    )
+  }
+  $('bank').hidden = w.hunt || w.race || w.daily || !w.cleared
   $('dash').textContent =
     w.cool > 0 ? '⚡ ' + Math.ceil(w.cool) : t('⚡ 冲刺', '⚡ Dash')
 }
@@ -1485,6 +1706,8 @@ function sample() {
     chain,
     zoom,
     stageMark,
+    stars: w.stars,
+    beacon: { ...w.beacon },
     best: w.best,
     dashBites: w.dashBites,
     bonus: w.bonus,
@@ -1562,7 +1785,8 @@ function frame(now: number) {
     moved = true
     event('active_move', { seconds: Math.round(w.elapsed), guided: +coaching })
   }
-  const oldBonus = w.bonus
+  const oldStars = w.stars,
+    oldBonus = w.bonus
   const hp = w.boss.hp,
     before = w.count,
     oldScore = w.score
@@ -1581,6 +1805,7 @@ function frame(now: number) {
       if (commands.length === 1800) w.time = 0
     }
   } else w.step(dt, x / len, z / len)
+  if (w.stars > oldStars) pop(w.doubled ? 960 : 730, 'evolve')
   if (w.bonus && !oldBonus) {
     event('mission_complete', { mission_type: w.mission?.type })
     pop(760, 'evolve')
@@ -1674,7 +1899,7 @@ field.onlostpointercapture = (e) => {
 }
 $('bank').textContent = t('结算', 'Bank run')
 $('bank').onclick = () => {
-  if (state === 'run' && !w.race && !w.daily && w.cleared) finish()
+  if (state === 'run' && !w.hunt && !w.race && !w.daily && w.cleared) finish()
 }
 $('dash').onclick = () => {
   if (leaveReplay) {
@@ -1775,12 +2000,14 @@ if (
   )
   btn(t('开始竞速', 'Start race'), () => start(level, false, 0, true), true)
   btn(t('主页', 'Home'), menu)
-} else menu()
+} else if (params.get('event') === 'hunt') huntLobby()
+else menu()
 requestAnimationFrame(frame)
 
 window.addEventListener('storage', (e) => {
   if (e.key === 'wg_cosmos-v1' && e.newValue) {
     Object.assign(profile, read('cosmos-v1', {}))
+    if (state === 'festival') huntLobby()
     if (state === 'tasks') tasks()
     if (state === 'menu') menu()
     if (state === 'planet') planet()

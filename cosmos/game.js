@@ -137,6 +137,51 @@
     }
     c.restore();
   }
+  function comet(c, w2, x, y, zoom2, reduced2) {
+    const u = (w2.beacon.x - w2.x) * zoom2, v = (w2.beacon.z - w2.z) * zoom2 * 0.8;
+    const scale = Math.min(
+      1,
+      Math.max(20, x - 27) / Math.max(1, Math.abs(u)),
+      Math.max(24, y - (v < 0 ? 125 : 92)) / Math.max(1, Math.abs(v))
+    );
+    const color = w2.doubled ? "#ff80d7" : "#ffde59";
+    c.save();
+    c.translate(x + scale * u, y + scale * v);
+    c.shadowColor = color;
+    c.shadowBlur = 10;
+    c.fillStyle = "#17163a";
+    c.strokeStyle = color;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(0, 0, 19, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.shadowBlur = 0;
+    c.save();
+    c.rotate(reduced2 ? 0 : Math.sin(w2.elapsed * 5) * 0.18);
+    c.beginPath();
+    for (let j = 0; j < 10; j++) {
+      const a = Math.PI * j / 5, r = j % 2 ? 7 : 15;
+      c.lineTo(Math.sin(a) * r, -Math.cos(a) * r);
+    }
+    c.closePath();
+    c.fillStyle = color;
+    c.fill();
+    c.restore();
+    if (scale < 1) {
+      c.rotate(Math.atan2(v, u));
+      c.beginPath();
+      c.moveTo(21, -7);
+      c.lineTo(31, 0);
+      c.lineTo(21, 7);
+      c.lineWidth = 4;
+      c.strokeStyle = "#17163a";
+      c.stroke();
+      c.fillStyle = color;
+      c.fill();
+    }
+    c.restore();
+  }
 
   // cosmos/season.ts
   var seasonId = (day2) => Math.floor((day2 + 3) / 28);
@@ -155,7 +200,7 @@
     s.top = Math.max(s.top, w2.score);
     p.aurora ||= s.points >= 600;
     p.solar ||= !!p.stars[100];
-    const mode = w2.daily ? "daily" : w2.race ? "race" : "tour";
+    const mode = w2.hunt ? "hunt" : w2.daily ? "daily" : w2.race ? "race" : "tour";
     p.history = [
       { day: day2, level: w2.level, score: w2.score, mode, won },
       ...p.history || []
@@ -168,13 +213,49 @@
     const three = (v, max) => Array.isArray(v) && v.length === 3 && v.every((x) => n(x, max));
     return p && Object.keys(p).every(
       (k) => /^[A-Za-z][A-Za-z0-9]*$/.test(k) && !["constructor", "prototype", "toString"].includes(k)
-    ) && (!p.season || ["id", "points", "rounds", "wins", "top"].every((k) => n(p.season[k]))) && (!p.highs || ["tour", "daily", "race"].every(
+    ) && (!p.season || ["id", "points", "rounds", "wins", "top"].every((k) => n(p.season[k]))) && (!p.highs || ["tour", "daily", "race", "hunt"].every(
       (k) => p.highs[k] === void 0 || n(p.highs[k])
-    )) && n(p.level, 100) && p.level >= 1 && three(p.stock, 1e9) && three(p.built, 6) && n(p.skin, 9) && n(p.xp) && n(p.plays) && typeof p.stars === "object" && p.stars !== null && !Array.isArray(p.stars) && Object.entries(p.stars).every(([k, v]) => n(+k, 100) && v === true) && (!p.history || Array.isArray(p.history) && p.history.length <= 10 && p.history.every(
-      (r) => r && n(r.day, 1e5) && n(r.level, 100) && r.level > 0 && n(r.score) && ["daily", "tour", "race"].includes(r.mode)
+    )) && n(p.level, 100) && p.level >= 1 && three(p.stock, 1e9) && three(p.built, 6) && n(p.skin, 11) && (p.skin !== 10 || p.comet === true) && (p.skin !== 11 || p.eclipse === true) && [p.comet, p.eclipse].every(
+      (v) => v === void 0 || typeof v === "boolean"
+    ) && (p.hunt === void 0 || p.hunt && n(p.hunt.last, 1e5) && n(p.hunt.streak, 1e5) && p.hunt.streak > 0 && n(p.hunt.wins, 28) && p.hunt.wins > 0) && n(p.xp) && n(p.plays) && typeof p.stars === "object" && p.stars !== null && !Array.isArray(p.stars) && Object.entries(p.stars).every(([k, v]) => n(+k, 100) && v === true) && (!p.history || Array.isArray(p.history) && p.history.length <= 10 && p.history.every(
+      (r) => r && n(r.day, 1e5) && n(r.level, 100) && r.level > 0 && n(r.score) && ["daily", "tour", "race", "hunt"].includes(r.mode)
     )) && (!p.tasks || n(p.tasks.date) && ["values", "claimed"].every(
       (k) => Array.isArray(p.tasks[k]) && p.tasks[k].length === 4
     ) && p.tasks.values.every((v) => n(v)) && p.tasks.claimed.every((v) => typeof v === "boolean")) && (!p.nickname || typeof p.nickname === "string" && p.nickname.length <= 24);
+  }
+  function festival(day2) {
+    const id = seasonId(day2), offset = (day2 + 3) % 28, week = Math.floor(offset / 7), theme = id % 3;
+    return {
+      id,
+      theme,
+      week,
+      level: [
+        [11, 21, 71, 91],
+        [31, 51, 81, 11],
+        [61, 41, 21, 71]
+      ][theme][week],
+      remaining: 28 - offset,
+      untilMap: 7 - offset % 7
+    };
+  }
+  function festivalProgress(p, day2) {
+    const run = p.hunt;
+    return {
+      wins: run && seasonId(run.last) === seasonId(day2) ? run.wins : 0,
+      streak: run && run.last >= day2 - 1 && run.last <= day2 ? run.streak : 0,
+      today: run?.last === day2
+    };
+  }
+  function rewardHunt(p, day2) {
+    if (p.hunt?.last >= day2) return 0;
+    const prev = festivalProgress(p, day2);
+    const streak = prev.streak + 1, wins = prev.wins + 1;
+    p.hunt = { last: day2, streak, wins };
+    const extra = 20 + Math.min(streak - 1, 4) * 10;
+    p.xp += extra;
+    if (streak >= 3) p.comet = true;
+    if (wins >= 7) p.eclipse = true;
+    return extra;
   }
 
   // cosmos/globe.ts
@@ -345,7 +426,9 @@
       p.record >= 3,
       built === 18,
       !!p.aurora,
-      !!p.solar
+      !!p.solar,
+      !!p.comet,
+      !!p.eclipse
     ];
   }
 
@@ -370,10 +453,27 @@
     last = -10;
     dash = 0;
     cool = 0;
+    hunt = false;
+    stars = 0;
+    beacon = { x: 504, z: 504 };
+    get doubled() {
+      return this.hunt && this.elapsed % 9 >= 6;
+    }
+    get progress() {
+      return this.hunt ? this.stars : this.count;
+    }
+    nextBeacon() {
+      const a = this.draws() * Math.PI * 2, d = 100 + this.draws() * 55;
+      const turn = (p, offset) => p + offset < 30 || p + offset > 994 ? p - offset : p + offset;
+      this.beacon = {
+        x: turn(this.x, Math.cos(a) * d),
+        z: turn(this.z, Math.sin(a) * d)
+      };
+    }
     dashBites = 0;
     bonus = 0;
     get mission() {
-      if (this.daily || this.race) return null;
+      if (this.daily || this.race || this.hunt) return null;
       const index = (this.level - 1) % 3;
       const type = ["combo", "dash", "buildings"][index];
       const goal = [10 + this.biome * 3, 6 + this.biome * 2, 10 + this.biome * 5][index];
@@ -407,13 +507,13 @@
     };
     boss = { x: 512, z: 512, hp: 3, phase: 0 };
     get finale() {
-      return !this.daily && !this.race && this.level >= 60 && this.level % 10 === 0;
+      return !this.hunt && !this.daily && !this.race && this.level >= 60 && this.level % 10 === 0;
     }
     get fighting() {
       return this.finale && this.count >= this.goal && this.boss.hp > 0;
     }
     get cleared() {
-      return this.count >= this.goal && !this.fighting;
+      return this.progress >= this.goal && !this.fighting;
     }
     impact = 0;
     heat = 0;
@@ -423,7 +523,8 @@
     get erupting() {
       return this.biome === 4 && this.elapsed % 10 >= 6;
     }
-    constructor(level2, seed, daily2 = false, race2 = false) {
+    constructor(level2, seed, daily2 = false, race2 = false, hunt = false) {
+      this.hunt = hunt;
       this.race = race2;
       this.biome = Math.floor((level2 - 1) / 10);
       this.level = level2;
@@ -432,8 +533,9 @@
       this.daily = daily2;
       const random = rng(seed);
       this.draws = rng(seed + 71);
-      this.time = race2 ? 90 : daily2 ? 60 : 180;
-      this.goal = daily2 ? 220 : level2 <= 20 ? 160 + level2 * 28 : this.biome >= 8 ? 730 + (this.biome - 8) * 55 + (level2 - 1) % 10 * 8 : 510 + this.biome * 32 + (level2 - 1) % 10 * 15;
+      this.time = hunt ? 45 : race2 ? 90 : daily2 ? 60 : 180;
+      this.goal = hunt ? 16 : daily2 ? 220 : level2 <= 20 ? 160 + level2 * 28 : this.biome >= 8 ? 730 + (this.biome - 8) * 55 + (level2 - 1) % 10 * 8 : 510 + this.biome * 32 + (level2 - 1) % 10 * 15;
+      if (hunt) this.nextBeacon();
       this.night = this.biome === 1 || this.biome >= 8;
       for (let a = 0; a < 32; a++)
         for (let b = 0; b < 32; b++) {
@@ -451,7 +553,7 @@
     boost() {
       if (this.cool <= 0) {
         this.dash = 1.25;
-        this.cool = this.fighting ? 1.8 : 7 - this.power[5];
+        this.cool = this.hunt ? 3 : this.fighting ? 1.8 : 7 - this.power[5];
       }
     }
     choose(i) {
@@ -513,6 +615,12 @@
       this.vz += (dz2 * speed + current + orbit * (this.x - 512) - this.vz) * Math.min(1, dt * traction);
       this.x = limit(this.x + this.vx * dt, 5, 1019);
       this.z = limit(this.z + this.vz * dt, 5, 1019);
+      if (this.hunt && Math.hypot(this.x - this.beacon.x, this.z - this.beacon.z) <= this.radius + 14) {
+        const value = this.doubled ? 2 : 1;
+        this.stars += value;
+        this.score += 250 * value;
+        this.nextBeacon();
+      }
       if (this.elapsed - this.last > 2) this.chain = 0;
       const reach = (pulse ? 26 : 0) + (this.biome === 6 && this.elapsed % 8 < 3 ? 20 : 0) + this.radius + 7 + this.power[0] * 8 + (this.dash > 0 ? 10 : 0);
       for (const o of this.objects) {
@@ -535,7 +643,7 @@
         this.inventory[o.k < 2 ? 0 : o.k === 2 ? 1 : 2]++;
         this.score += 10 * (o.k + 1) + Math.min(20, this.chain - 1) * (1 + this.power[4]);
         this.radius = Math.min(
-          78,
+          this.hunt ? 22 : 78,
           this.radius + (0.26 + o.k * 0.048) * (1 + this.power[6] * 0.28)
         );
       }
@@ -563,7 +671,7 @@
         }
       }
       if (this.race) this.chase(dt);
-      if (this.count >= [8, 32, 80, 165, 300, 500, 750][this.rank] && !this.done) {
+      if (!this.hunt && this.count >= [8, 32, 80, 165, 300, 500, 750][this.rank] && !this.done) {
         this.rank++;
         const pool = this.power.map((_, i) => i);
         if (this.power[5] >= 5) pool.splice(5, 1);
@@ -1039,7 +1147,9 @@
     16738734,
     12033791,
     5570545,
-    16756273
+    16756273,
+    6549247,
+    16746186
   ];
   var params = new URLSearchParams(location.search);
   var source = params.get("via") || "";
@@ -1077,7 +1187,7 @@
       site_lang: en ? "en" : "zh",
       portal_lang: ["de", "es", "fr"].includes(from || "") ? from : en ? "en" : "zh",
       level: w?.level,
-      mode: w?.race ? "race" : w?.daily ? "daily" : "tour",
+      mode: w?.hunt ? "hunt" : w?.race ? "race" : w?.daily ? "daily" : "tour",
       ...extra
     });
   }
@@ -1262,6 +1372,7 @@
       t("\u672C\u5B63\u80DC\u573A ", "Season wins ") + s.wins + "/" + s.rounds + " \xB7 \u2605 " + s.top
     );
     const modes = {
+      hunt: t("\u8FFD\u661F", "Star hunt"),
       tour: t("\u65C5\u7A0B", "Tour"),
       daily: t("\u6BCF\u65E5", "Daily"),
       race: t("\u7ADE\u901F", "Race")
@@ -1439,7 +1550,7 @@
       line
     ).id = "tasks";
     btn(
-      "\u2726 " + t("\u56FE\u9274", "Skins") + " " + available(profile).filter(Boolean).length + "/10",
+      "\u2726 " + t("\u56FE\u9274", "Skins") + " " + available(profile).filter(Boolean).length + "/" + rings.length,
       skins,
       false,
       line
@@ -1521,7 +1632,9 @@
       "Bloom",
       "Nova",
       "Aurora",
-      "Solar"
+      "Solar",
+      "Comet",
+      "Eclipse"
     ] : [
       "\u521D\u59CB",
       "\u732B\u8033",
@@ -1532,7 +1645,9 @@
       "\u7E41\u82B1",
       "\u65B0\u661F",
       "\u6781\u5149",
-      "\u6052\u661F"
+      "\u6052\u661F",
+      "\u6D41\u661F",
+      "\u6708\u8680"
     ];
     const requirements = [0, 1, 5, 12, 2, 5, 3, 18];
     const shelf = node("div", "", card, "closet");
@@ -1573,7 +1688,7 @@
       c.stroke();
       node("strong", names[i], b);
       b.disabled = !ok;
-      const need = i === 8 ? t("\u8D5B\u5B63 600 \u5206", "600 season pts") : i === 9 ? t("\u901A\u5173 100 \u5173", "Beat level 100") : i === 6 ? t("\u8FDE\u7B7E 3 \u5929", "3-day streak") : i === 4 || i === 5 ? "LV " + requirements[i] : t("\u5EFA\u9020 ", "Build ") + requirements[i];
+      const need = i === 10 ? t("\u8FFD\u661F\u8FDE\u80DC 3 \u5929", "Win hunts 3 days in a row") : i === 11 ? t("\u672C\u5B63\u8FFD\u661F\u80DC\u5229 7 \u5929", "Win hunts on 7 days this season") : i === 8 ? t("\u8D5B\u5B63 600 \u5206", "600 season pts") : i === 9 ? t("\u901A\u5173 100 \u5173", "Beat level 100") : i === 6 ? t("\u8FDE\u7B7E 3 \u5929", "3-day streak") : i === 4 || i === 5 ? "LV " + requirements[i] : t("\u5EFA\u9020 ", "Build ") + requirements[i];
       node(
         "small",
         profile.skin === i ? t("\u5DF2\u7A7F\u6234", "Equipped") : ok ? t("\u7A7F\u6234", "Equip") : need,
@@ -1602,7 +1717,38 @@
       c.lineTo(r * 0.6, -r * 0.8);
       c.fill();
     }
-    if (i >= 3) {
+    if (i === 10 || i === 11) {
+      c.rotate(i === 10 ? -0.6 : 0.42);
+      for (const sign of [-1, 1]) {
+        c.save();
+        c.scale(sign, 1);
+        if (i === 10) {
+          for (let j = 0; j < 3; j++) {
+            c.fillStyle = ["#55edff", "#91baff", "#f5ffff"][j];
+            c.beginPath();
+            c.moveTo(0.8 * r, (0.36 - j * 0.31) * r);
+            c.quadraticCurveTo(
+              1.3 * r,
+              (0.28 - j * 0.38) * r,
+              (1.58 + j * 0.14) * r,
+              (-0.08 - j * 0.45) * r
+            );
+            c.lineTo(0.82 * r, (0.58 - j * 0.3) * r);
+            c.fill();
+          }
+        } else {
+          c.beginPath();
+          c.arc(0, 0, 1.36 * r, -1.2, 1.2);
+          c.quadraticCurveTo(r * 1.67, 0, 0.49 * r, -1.27 * r);
+          c.fill();
+          c.fillStyle = "#ffeda9";
+          c.beginPath();
+          c.arc(1.54 * r, 0, 0.12 * r, 0, 7);
+          c.fill();
+        }
+        c.restore();
+      }
+    } else if (i >= 3) {
       const n = [4, 9, 6, 10, 8, 12, 16][i - 3];
       c.rotate(time * (i === 3 ? 2 : 0.65));
       for (let j = 0; j < n; j++) {
@@ -1642,7 +1788,7 @@
     }
     label("POCKET COSMOS", 115, 62, "#93ffe2");
     label(
-      region(w.level) + "   \xB7   " + (w.race ? "CPU" : w.daily ? t("\u6BCF\u65E5\u6311\u6218", "Daily") : t("\u7B2C ", "Level ") + w.level),
+      region(w.level) + "   \xB7   " + (w.hunt ? t("\u8FFD\u661F\u884C\u52A8", "Star Hunt") : w.race ? "CPU" : w.daily ? t("\u6BCF\u65E5\u6311\u6218", "Daily") : t("\u7B2C ", "Level ") + w.level),
       194,
       39
     );
@@ -1685,6 +1831,79 @@
     a.href = image.toDataURL();
     a.click();
   }
+  var themes = [
+    t("\u9713\u8679\u6D41\u661F\u96E8", "Neon Showers"),
+    t("\u6708\u5149\u6F6E\u6C50", "Moon Tides"),
+    t("\u7194\u91D1\u661F\u6CB3", "Golden Orbit")
+  ];
+  function huntLobby() {
+    const now = day(), f = festival(now), p = festivalProgress(profile, now);
+    dialog("festival", t("\u8FFD\u661F\u884C\u52A8", "Star Hunt"));
+    const hero = node("div", "", card, "festival theme" + f.theme);
+    node("strong", "\u2726  " + themes[f.theme], hero);
+    node(
+      "small",
+      t("\u7B2C ", "Week ") + (f.week + 1) + t(" \u5468 \xB7 ", " \xB7 ") + region(f.level),
+      hero
+    );
+    node(
+      "small",
+      t("\u5730\u56FE\u66F4\u65B0 ", "Map changes ") + new Date((now + f.untilMap) * 864e5).toISOString().slice(0, 10) + " UTC",
+      hero
+    );
+    node(
+      "p",
+      t(
+        "45 \u79D2\u6536\u96C6 16 \u9897\u661F\u3002\u8DDF\u968F\u91D1\u661F\uFF0C\u6BCF 9 \u79D2\u7684\u6700\u540E 3 \u79D2\u7C89\u661F\u8BA1\u53CC\u500D\u3002\u51B2\u523A\u51B7\u5374 3 \u79D2\u3002",
+        "Catch 16 stars in 45s. Follow the gold star. Pink stars count twice in the last 3s of each 9s cycle. Dash recharges in 3s."
+      )
+    );
+    btn(
+      t("\u5F00\u59CB\u8FFD\u661F \xB7 45 \u79D2", "Start hunt \xB7 45s"),
+      () => {
+        if (now !== day()) {
+          huntLobby();
+          return;
+        }
+        start(f.level, false, 0, false, true);
+      },
+      true
+    ).id = "huntStart";
+    node(
+      "small",
+      p.today ? t(
+        "\u4ECA\u65E5\u9996\u80DC\u5DF2\u9886\uFF0C\u4ECD\u53EF\u5237\u65B0\u7EAA\u5F55",
+        "First win claimed. Chase a new high score!"
+      ) : t("\u4ECA\u65E5\u9996\u80DC\u5956\u52B1 ", "First win today ") + "+" + (20 + Math.min(p.streak, 4) * 10) + " XP"
+    );
+    node(
+      "small",
+      t("\u8FFD\u661F\u6700\u9AD8\u5206 ", "Hunt best ") + "\u2605 " + (profile.highs?.hunt || 0)
+    );
+    const strip = node("div", "", card, "week");
+    for (let i = 1; i <= 7; i++)
+      node("span", i <= p.wins ? "\u2605" : String(i), strip, i <= p.wins ? "on" : "");
+    node(
+      "p",
+      t("\u8FDE\u80DC ", "Streak ") + p.streak + t(" \u5929 \xB7 \u672C\u5B63\u80DC\u5229 ", " days \xB7 Season wins ") + p.wins + t(" \u5929", " days")
+    );
+    node(
+      "small",
+      (profile.comet ? "\u2713 " : "") + t("\u6D41\u661F \xB7 \u8FDE\u7EED 3 \u5929\u83B7\u80DC", "Comet \xB7 Win 3 days in a row")
+    );
+    node(
+      "small",
+      (profile.eclipse ? "\u2713 " : "") + t("\u6708\u8680 \xB7 \u672C\u8D5B\u5B63\u7D2F\u8BA1 7 \u5929\u83B7\u80DC", "Eclipse \xB7 Win on 7 days this season")
+    );
+    node(
+      "small",
+      t(
+        "\u6BCF\u5929\u53EA\u8BA1\u9996\u6B21\u80DC\u5229\uFF0CUTC \u96F6\u70B9\u91CD\u7F6E\u3002\u8DE8\u5B63\u4FDD\u7559\u8FDE\u80DC\u548C\u76AE\u80A4\u3002\u672C\u5B63\u5269\u4F59 ",
+        "First win per UTC day. Streaks and skins carry over. Season days left: "
+      ) + f.remaining + t(" \u5929", "")
+    );
+    btn(t("\u8FD4\u56DE", "Back"), menu);
+  }
   function menu() {
     ctx.clearRect(0, 0, width, height);
     $("city").style.visibility = "hidden";
@@ -1710,6 +1929,13 @@
     btn(t("\u6BCF\u65E5 60 \u79D2", "Daily 60s"), () => start(11, true), false, row);
     btn(t("\u6211\u7684\u661F\u7403", "Planet"), () => planet(), false, row);
     btn(t("\u{1F3C1} 90 \u79D2\u4EBA\u673A\u7ADE\u901F \xB7 \u5341\u5F20\u5730\u56FE", "\u{1F3C1} 90s CPU race \xB7 10 maps"), races);
+    const f = festival(day());
+    const invite = btn(
+      "\u2726 " + t("\u8FFD\u661F\u884C\u52A8", "Star Hunt") + " \xB7 " + themes[f.theme] + " \xB7 45s",
+      huntLobby
+    );
+    invite.id = "hunt";
+    invite.className = "festival theme" + f.theme;
     growth();
     btn(
       (profile.nickname || "MOMO") + " \xB7 " + t("\u8D5B\u5B63\u4E0E\u6218\u7EE9", "Season & stats"),
@@ -1790,9 +2016,17 @@
     dialog("pause", t("\u6682\u505C", "Paused"));
     node(
       "p",
-      region(w.level) + " \xB7 " + w.count + (w.race ? " vs CPU " + w.opponent.count : "/" + w.goal)
+      region(w.level) + " \xB7 " + w.progress + (w.race ? " vs CPU " + w.opponent.count : "/" + w.goal)
     );
     node("small", rules[w.biome]);
+    if (w.hunt)
+      node(
+        "small",
+        t(
+          "\u5012\u8BA1\u65F6\u7ED3\u675F\u65F6\u6536\u96C6\u81F3\u5C11 16 \u9897\u661F\u3002",
+          "Have at least 16 stars when time runs out."
+        )
+      );
     for (const [i, v] of w.power.entries())
       if (v) node("small", skills[i] + " \xD7" + v);
     btn(t("\u7EE7\u7EED", "Resume"), resume, true);
@@ -1857,9 +2091,9 @@
       );
     }
   }
-  function start(level2, daily2 = false, challenge = 0, race2 = false) {
+  function start(level2, daily2 = false, challenge = 0, race2 = false, hunt = false) {
     $("city").style.visibility = "visible";
-    w = new World(level2, daily2 ? day() : level2 * 6079, daily2, race2);
+    w = new World(level2, daily2 || hunt ? day() : level2 * 6079, daily2, race2, hunt);
     commands = [];
     tickBudget = 0;
     pendingBoost = 0;
@@ -1881,12 +2115,13 @@
     );
     resume();
     event("game_start", { map_seed: w.seed, guided: +coaching });
+    if (w.hunt) event("hunt_start", { theme: festival(w.seed).theme });
     recordPlay();
     pop(470);
   }
   function finish() {
     const won = w.race ? w.count > w.opponent.count : w.cleared;
-    if (won && !w.race && !w.daily && w.level <= profile.level) {
+    if (won && !w.hunt && !w.race && !w.daily && w.level <= profile.level) {
       profile.stars[w.level] = true;
       profile.level = Math.max(profile.level, Math.min(100, w.level + 1));
     }
@@ -1897,6 +2132,12 @@
       );
       profile.daily = w.seed;
     }
+    const hadComet = profile.comet, hadEclipse = profile.eclipse;
+    const extra = w.hunt && won && day() === w.seed ? rewardHunt(profile, w.seed) : 0;
+    if (w.hunt)
+      event("hunt_end", { stars: w.stars, first_win: +!!extra, success: +won });
+    if (w.hunt && won) event("hunt_win");
+    if (extra) event("hunt_first_win", { streak: profile.hunt.streak });
     const points = record(profile, day(), w, won);
     if (w.daily) dailyRun = { day: w.seed, steps: commands };
     profile.plays++;
@@ -1922,15 +2163,31 @@
     });
     dialog(
       "end",
-      w.race ? won ? t("\u7ADE\u901F\u83B7\u80DC", "Race won") : w.count === w.opponent.count ? t("\u5E73\u5C40", "Draw") : t("\u7535\u8111\u83B7\u80DC", "CPU wins") : won ? t("\u661F\u9645\u5F81\u670D\u8005", "World devoured") : t("\u65C5\u7A0B\u7ED3\u7B97", "Round complete")
+      w.hunt ? won ? t("\u8FFD\u661F\u6210\u529F", "Star hunt won") : t("\u8FFD\u661F\u7ED3\u675F", "Hunt complete") : w.race ? won ? t("\u7ADE\u901F\u83B7\u80DC", "Race won") : w.count === w.opponent.count ? t("\u5E73\u5C40", "Draw") : t("\u7535\u8111\u83B7\u80DC", "CPU wins") : won ? t("\u661F\u9645\u5F81\u670D\u8005", "World devoured") : t("\u65C5\u7A0B\u7ED3\u7B97", "Round complete")
     );
     node(
       "p",
-      "\u2605 " + w.score + "  \xB7  " + w.count + (w.race ? " vs CPU " + w.opponent.count : "/" + w.goal) + "  \xB7  " + t("\u8FDE\u51FB ", "Combo ") + w.best
+      "\u2605 " + w.score + "  \xB7  " + w.progress + (w.race ? " vs CPU " + w.opponent.count : "/" + w.goal) + "  \xB7  " + t("\u8FDE\u51FB ", "Combo ") + w.best
     );
     node("p", "\u{1F331} +" + gains[0] + "   \u2699\uFE0F +" + gains[1] + "   \u{1F3D9} +" + gains[2]);
     node("small", "+" + earned + " XP  \xB7  LV " + rank(profile.xp));
     node("small", t("\u8D5B\u5B63\u79EF\u5206 +", "Season points +") + points);
+    if (w.hunt) {
+      if (extra) node("p", t("\u4ECA\u65E5\u9996\u80DC +", "First win +") + extra + " XP");
+      if (day() !== w.seed)
+        node(
+          "small",
+          t(
+            "\u65E5\u671F\u5DF2\u66F4\u65B0\uFF0C\u672C\u5C40\u4E0D\u8BA1\u4ECA\u65E5\u9996\u80DC",
+            "UTC day changed. Start a fresh hunt for today\u2019s reward."
+          )
+        );
+      if (!hadComet && profile.comet)
+        node("p", t("\u89E3\u9501\u6D41\u661F\u76AE\u80A4\uFF01", "Comet unlocked!"));
+      if (!hadEclipse && profile.eclipse)
+        node("p", t("\u89E3\u9501\u6708\u8680\u76AE\u80A4\uFF01", "Eclipse unlocked!"));
+      btn(t("\u8D5B\u5B63\u8FDB\u5EA6", "Season progress"), huntLobby, true);
+    }
     if (w.mission) node("small", missionText());
     if (target) event("challenge_result", { success: +(w.score > target) });
     if (target)
@@ -1939,15 +2196,20 @@
         w.score > target ? t("\u6311\u6218\u6210\u529F", "Challenge won") : t("\u6311\u6218\u76EE\u6807 ", "Beat ") + target
       );
     if (!durable) node("small", t("\u5B58\u6863\u4E0D\u53EF\u7528", "Storage unavailable"));
-    if (won && !w.race && !w.daily && w.level < 100 && profile.level > w.level)
+    if (won && !w.hunt && !w.race && !w.daily && w.level < 100 && profile.level > w.level)
       btn(t("\u4E0B\u4E00\u5173", "Next level"), () => start(w.level + 1), true);
     btn(t("\u518D\u73A9\u4E00\u6B21", "Replay"), () => {
       event("game_restart");
+      if (w.hunt) {
+        if (w.seed !== day()) huntLobby();
+        else start(w.level, false, 0, false, true);
+        return;
+      }
       start(w.level, w.daily, w.daily && w.seed !== day() ? 0 : target, w.race);
     });
     btn(t("\u7CBE\u5F69\u56DE\u653E", "Watch highlights"), playback).id = "highlights";
     btn(t("\u4FDD\u5B58\u6218\u7EE9\u6D77\u62A5", "Save score poster"), poster).id = "poster";
-    if (w.score > 0) {
+    if (w.score > 0 && !w.hunt) {
       const link = new URL(location.href);
       link.hash = "";
       link.search = "";
@@ -2197,12 +2459,12 @@
         4,
         "#ff546d"
       );
-    $("count").textContent = "\u25C9 " + w.count + (w.race ? "  CPU " + w.opponent.count : "/" + w.goal);
+    $("count").textContent = (w.hunt ? "\u2726 " : "\u25C9 ") + w.progress + (w.race ? "  CPU " + w.opponent.count : "/" + w.goal);
     $("clock").textContent = "\u23F1 " + Math.ceil(w.time);
     $("points").textContent = "\u2605 " + w.score;
     const bar = $("bar");
     bar.max = w.race ? Math.max(1, w.count + w.opponent.count) : w.goal;
-    bar.value = w.count;
+    bar.value = w.progress;
     $("note").textContent = w.elapsed < 5 ? t("\u62D6\u52A8\u79FB\u52A8 \xB7 \u5148\u627E\u5F69\u8272\u661F\u5C18", "Drag to move \xB7 Eat colorful gems") : w.chain >= 3 ? "\u{1F525} \xD7" + w.chain + "    " + ["\u{1F333}", "\u{1F699}", "\u{1F3E0}", "\u{1F3E2}", "\u{1F30C}"][stageMark] : w.cleared ? t("\u76EE\u6807\u8FBE\u6210 \xB7 \u7EE7\u7EED\u51B2\u5206", "Goal reached \xB7 Keep scoring") : t("\u4E0B\u4E00\u76EE\u6807 ", "Next ") + ["\u{1F333}", "\u{1F699}", "\u{1F3E0}", "\u{1F3E2}", "\u{1F30C}"][[8, 13, 23, 40, Infinity].findIndex(
       (k) => k > w.radius + w.power[3] * 4
     )];
@@ -2234,7 +2496,18 @@
       circle(17 + b.x * 0.064, height - 83 + b.z * 0.064, 5, "#ff6247");
       $("note").textContent = t("\u51B2\u523A\u649E\u51FB\u7EA2\u70B9\u9996\u9886 ", "Dash into the red boss ") + "\u2665".repeat(b.hp);
     }
-    $("bank").hidden = w.race || w.daily || !w.cleared;
+    if (w.hunt) {
+      comet(ctx, w, x, y, zoom, reduced.matches);
+      const cycle = w.elapsed % 9;
+      $("note").textContent = (w.cleared ? "\u2713 " : "") + (w.doubled ? t("\u7C89\u661F\u53CC\u500D ", "Pink stars \xD72 \xB7 ") : t("\u8FFD\u91D1\u661F \xB7 \u53CC\u500D\u5012\u8BA1\u65F6 ", "Follow \u2605 \xB7 Double in ")) + Math.ceil((w.doubled ? 9 : 6) - cycle) + "s";
+      circle(
+        17 + w.beacon.x * 0.064,
+        height - 83 + w.beacon.z * 0.064,
+        3,
+        w.doubled ? "#ff80d7" : "#ffe667"
+      );
+    }
+    $("bank").hidden = w.hunt || w.race || w.daily || !w.cleared;
     $("dash").textContent = w.cool > 0 ? "\u26A1 " + Math.ceil(w.cool) : t("\u26A1 \u51B2\u523A", "\u26A1 Dash");
   }
   function sample() {
@@ -2271,6 +2544,8 @@
       chain,
       zoom,
       stageMark,
+      stars: w.stars,
+      beacon: { ...w.beacon },
       best: w.best,
       dashBites: w.dashBites,
       bonus: w.bonus,
@@ -2343,7 +2618,7 @@
       moved = true;
       event("active_move", { seconds: Math.round(w.elapsed), guided: +coaching });
     }
-    const oldBonus = w.bonus;
+    const oldStars = w.stars, oldBonus = w.bonus;
     const hp = w.boss.hp, before = w.count, oldScore = w.score;
     if (w.daily) {
       tickBudget += dt;
@@ -2358,6 +2633,7 @@
         if (commands.length === 1800) w.time = 0;
       }
     } else w.step(dt, x / len, z / len);
+    if (w.stars > oldStars) pop(w.doubled ? 960 : 730, "evolve");
     if (w.bonus && !oldBonus) {
       event("mission_complete", { mission_type: w.mission?.type });
       pop(760, "evolve");
@@ -2438,7 +2714,7 @@
   };
   $("bank").textContent = t("\u7ED3\u7B97", "Bank run");
   $("bank").onclick = () => {
-    if (state === "run" && !w.race && !w.daily && w.cleared) finish();
+    if (state === "run" && !w.hunt && !w.race && !w.daily && w.cleared) finish();
   };
   $("dash").onclick = () => {
     if (leaveReplay) {
@@ -2514,11 +2790,13 @@
     );
     btn(t("\u5F00\u59CB\u7ADE\u901F", "Start race"), () => start(level, false, 0, true), true);
     btn(t("\u4E3B\u9875", "Home"), menu);
-  } else menu();
+  } else if (params.get("event") === "hunt") huntLobby();
+  else menu();
   requestAnimationFrame(frame);
   window.addEventListener("storage", (e) => {
     if (e.key === "wg_cosmos-v1" && e.newValue) {
       Object.assign(profile, read("cosmos-v1", {}));
+      if (state === "festival") huntLobby();
       if (state === "tasks") tasks();
       if (state === "menu") menu();
       if (state === "planet") planet();

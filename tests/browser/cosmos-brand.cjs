@@ -74,6 +74,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8794/'
     await p.click('#demo')
     assert.match(await p.innerText('#cards'), /18[.]2%/)
     assert.match(await p.innerText('#cards'), /6.2%/)
+    assert.match(await p.innerText('#cards'), /85[.]7%/)
     await p.selectOption('[aria-label="渠道"]', 'friend')
     assert.match(await p.innerText('#cards'), /75[.]0%/)
     await p.selectOption('[aria-label="渠道"]', 'shorts')

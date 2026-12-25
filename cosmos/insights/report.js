@@ -17,6 +17,10 @@ const events = [
   'challenge_share',
   'challenge_view',
   'challenge_accept',
+  'hunt_start',
+  'hunt_end',
+  'hunt_win',
+  'hunt_first_win',
 ]
 const fields = [
   'country',
@@ -69,6 +73,10 @@ function sample() {
     )
   }
   lines.push(
+    'United States,en,cosmos,,hunt_start,42,shorts',
+    'United States,en,cosmos,,hunt_end,36,shorts',
+    'United States,en,cosmos,,hunt_win,24,shorts',
+    'United States,en,cosmos,,hunt_first_win,18,shorts',
     'Canada,en,cosmos,,challenge_view,12,friend',
     'Canada,en,cosmos,,challenge_accept,9,friend',
   )
@@ -149,6 +157,12 @@ function metrics(rows) {
     n(14),
     n(15),
     pct(n(15), n(14)),
+    n(16),
+    n(17),
+    pct(n(17), n(16)),
+    n(18),
+    pct(n(18), n(17)),
+    n(19),
   ]
 }
 const names = [
@@ -171,6 +185,12 @@ const names = [
   '挑战打开',
   '接受挑战',
   '接受率',
+  '追星开局',
+  '追星结算',
+  '追星完局率',
+  '追星获胜',
+  '追星胜率',
+  '追星首胜',
 ]
 function add(parent, tag, text) {
   const el = document.createElement(tag)

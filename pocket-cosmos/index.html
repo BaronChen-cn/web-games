@@ -20,6 +20,7 @@
 <h1>吞噬<em>宇宙</em></h1>
 <p>拖动墨墨，从一粒星尘吃到整座城市。穿越十个世界，免费挑战 100 关。</p>
 <a class="play" href="/cosmos/?via=brand">▶　免费开玩</a><a href="/guide/cosmos/">玩法攻略 ↗</a>
+<br><a class="atlasLink" id="huntLink" href="/cosmos/?event=hunt&amp;via=brand">✦　追星行动 · 45 秒挑战，收集稀有皮肤 →</a>
 <br><a class="atlasLink" href="worlds/">100 关地图与首领攻略 →</a>
 </div>
 <figure><video aria-label="游戏预告" controls playsinline preload="none" poster="/cosmos/media/poster-zh.jpg" src="/cosmos/media/preview-zh.mp4"></video>
@@ -34,6 +35,9 @@ play.href='/cosmos/?via='+channel
 document.querySelector('#language').href+='?via='+channel
 const track=name=>gtag('event',name,{game_id:'cosmos',site_lang:'zh',channel})
 track('brand_view')
-play.addEventListener('click',()=>track('brand_play'),{once:true})
+const hunt=document.querySelector('#huntLink')
+hunt.href='/cosmos/?event=hunt&via='+channel
+let clicked=false
+for(const link of [play,hunt])link.addEventListener('click',()=>{if(!clicked)track('brand_play');clicked=true})
 document.querySelector('video').addEventListener('playing',()=>track('trailer_play'),{once:true})
 </script></body></html>

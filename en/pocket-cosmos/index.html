@@ -20,6 +20,7 @@
 <h1>Pocket<br><em>Cosmos</em></h1>
 <p>Drag Momo from specks of stardust to entire city blocks. Take on 100 free levels across 10 worlds.</p>
 <a class="play" href="/en/cosmos/?via=brand">▶　Play free</a><a href="/en/guide/cosmos/">How to play ↗</a>
+<br><a class="atlasLink" id="huntLink" href="/en/cosmos/?event=hunt&amp;via=brand">✦　Star Hunt · 45s challenge for rare skins →</a>
 <br><a class="atlasLink" href="worlds/">All 100 levels & boss guide →</a>
 </div>
 <figure><video aria-label="Gameplay trailer" controls playsinline preload="none" poster="/cosmos/media/poster-en.jpg" src="/cosmos/media/preview-en.mp4"></video>
@@ -34,6 +35,9 @@ play.href='/en/cosmos/?via='+channel
 document.querySelector('#language').href+='?via='+channel
 const track=name=>gtag('event',name,{game_id:'cosmos',site_lang:'en',channel})
 track('brand_view')
-play.addEventListener('click',()=>track('brand_play'),{once:true})
+const hunt=document.querySelector('#huntLink')
+hunt.href='/en/cosmos/?event=hunt&via='+channel
+let clicked=false
+for(const link of [play,hunt])link.addEventListener('click',()=>{if(!clicked)track('brand_play');clicked=true})
 document.querySelector('video').addEventListener('playing',()=>track('trailer_play'),{once:true})
 </script></body></html>

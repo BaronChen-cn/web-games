@@ -47,3 +47,9 @@ canvas.planet{width:min(100%,310px);height:auto;margin:auto;cursor:grab;filter:d
 #stats{color:#ffdc85;background:#332852}
 #mission:not(:empty){margin:5px auto;width:fit-content;font-size:13px;color:#ffeb98;background:#151331ed;border:1px solid #f2ca7555;border-radius:16px;padding:5px 12px;font-variant-numeric:tabular-nums}
 @media(max-height:510px){#mission:not(:empty){position:absolute;left:50%;bottom:10px;transform:translateX(-50%);max-width:48%;text-align:center;padding:3px 6px;font-size:11px}}
+.festival{--tint:#8052dd;--shine:#8af5ff;background:radial-gradient(ellipse at 90% 0%,var(--tint),transparent 76%),#192351;border:1px solid var(--shine);color:#fff;border-radius:18px;padding:14px 8px}
+.festival.theme1{--tint:#287aab;--shine:#b6fcff}
+.festival.theme2{--tint:#a95433;--shine:#ffdc82}
+.festival strong{color:var(--shine);font-size:23px}
+.festival small{color:#fff}
+#hunt:hover{filter:brightness(1.24)}

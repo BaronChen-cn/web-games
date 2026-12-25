@@ -166,3 +166,59 @@ export function guardian(
   }
   c.restore()
 }
+
+// Keep the target inside the safe area. A chevron points past the edge when clipped.
+export function comet(
+  c: CanvasRenderingContext2D,
+  w: World,
+  x: number,
+  y: number,
+  zoom: number,
+  reduced: boolean,
+) {
+  const u = (w.beacon.x - w.x) * zoom,
+    v = (w.beacon.z - w.z) * zoom * 0.8
+  const scale = Math.min(
+    1,
+    Math.max(20, x - 27) / Math.max(1, Math.abs(u)),
+    Math.max(24, y - (v < 0 ? 125 : 92)) / Math.max(1, Math.abs(v)),
+  )
+  const color = w.doubled ? '#ff80d7' : '#ffde59'
+  c.save()
+  c.translate(x + scale * u, y + scale * v)
+  c.shadowColor = color
+  c.shadowBlur = 10
+  c.fillStyle = '#17163a'
+  c.strokeStyle = color
+  c.lineWidth = 2
+  c.beginPath()
+  c.arc(0, 0, 19, 0, Math.PI * 2)
+  c.fill()
+  c.stroke()
+  c.shadowBlur = 0
+  c.save()
+  c.rotate(reduced ? 0 : Math.sin(w.elapsed * 5) * 0.18)
+  c.beginPath()
+  for (let j = 0; j < 10; j++) {
+    const a = (Math.PI * j) / 5,
+      r = j % 2 ? 7 : 15
+    c.lineTo(Math.sin(a) * r, -Math.cos(a) * r)
+  }
+  c.closePath()
+  c.fillStyle = color
+  c.fill()
+  c.restore()
+  if (scale < 1) {
+    c.rotate(Math.atan2(v, u))
+    c.beginPath()
+    c.moveTo(21, -7)
+    c.lineTo(31, 0)
+    c.lineTo(21, 7)
+    c.lineWidth = 4
+    c.strokeStyle = '#17163a'
+    c.stroke()
+    c.fillStyle = color
+    c.fill()
+  }
+  c.restore()
+}

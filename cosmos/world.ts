@@ -28,10 +28,30 @@ export class World {
   last = -10
   dash = 0
   cool = 0
+  hunt = false
+  stars = 0
+  beacon = { x: 504, z: 504 }
+  get doubled() {
+    return this.hunt && this.elapsed % 9 >= 6
+  }
+  get progress() {
+    return this.hunt ? this.stars : this.count
+  }
+  nextBeacon() {
+    // Reflect the route at the edges so every pickup requires movement.
+    const a = this.draws() * Math.PI * 2,
+      d = 100 + this.draws() * 55
+    const turn = (p: number, offset: number) =>
+      p + offset < 30 || p + offset > 994 ? p - offset : p + offset
+    this.beacon = {
+      x: turn(this.x, Math.cos(a) * d),
+      z: turn(this.z, Math.sin(a) * d),
+    }
+  }
   dashBites = 0
   bonus = 0
   get mission() {
-    if (this.daily || this.race) return null
+    if (this.daily || this.race || this.hunt) return null
     const index = (this.level - 1) % 3
     const type = ['combo', 'dash', 'buildings'][index]
     const goal = [10 + this.biome * 3, 6 + this.biome * 2, 10 + this.biome * 5][
@@ -68,14 +88,18 @@ export class World {
   boss = { x: 512, z: 512, hp: 3, phase: 0 }
   get finale() {
     return (
-      !this.daily && !this.race && this.level >= 60 && this.level % 10 === 0
+      !this.hunt &&
+      !this.daily &&
+      !this.race &&
+      this.level >= 60 &&
+      this.level % 10 === 0
     )
   }
   get fighting() {
     return this.finale && this.count >= this.goal && this.boss.hp > 0
   }
   get cleared() {
-    return this.count >= this.goal && !this.fighting
+    return this.progress >= this.goal && !this.fighting
   }
   impact = 0
   heat = 0
@@ -87,7 +111,14 @@ export class World {
   get erupting() {
     return this.biome === 4 && this.elapsed % 10 >= 6
   }
-  constructor(level: number, seed: number, daily = false, race = false) {
+  constructor(
+    level: number,
+    seed: number,
+    daily = false,
+    race = false,
+    hunt = false,
+  ) {
+    this.hunt = hunt
     this.race = race
     this.biome = Math.floor((level - 1) / 10)
     this.level = level
@@ -96,14 +127,17 @@ export class World {
     this.daily = daily
     const random = rng(seed)
     this.draws = rng(seed + 71)
-    this.time = race ? 90 : daily ? 60 : 180
-    this.goal = daily
-      ? 220
-      : level <= 20
-        ? 160 + level * 28
-        : this.biome >= 8
-          ? 730 + (this.biome - 8) * 55 + ((level - 1) % 10) * 8
-          : 510 + this.biome * 32 + ((level - 1) % 10) * 15
+    this.time = hunt ? 45 : race ? 90 : daily ? 60 : 180
+    this.goal = hunt
+      ? 16
+      : daily
+        ? 220
+        : level <= 20
+          ? 160 + level * 28
+          : this.biome >= 8
+            ? 730 + (this.biome - 8) * 55 + ((level - 1) % 10) * 8
+            : 510 + this.biome * 32 + ((level - 1) % 10) * 15
+    if (hunt) this.nextBeacon()
     this.night = this.biome === 1 || this.biome >= 8
     for (let a = 0; a < 32; a++)
       for (let b = 0; b < 32; b++) {
@@ -138,7 +172,7 @@ export class World {
   boost() {
     if (this.cool <= 0) {
       this.dash = 1.25
-      this.cool = this.fighting ? 1.8 : 7 - this.power[5]
+      this.cool = this.hunt ? 3 : this.fighting ? 1.8 : 7 - this.power[5]
     }
   }
   choose(i: number) {
@@ -223,6 +257,16 @@ export class World {
       Math.min(1, dt * traction)
     this.x = limit(this.x + this.vx * dt, 5, 1019)
     this.z = limit(this.z + this.vz * dt, 5, 1019)
+    if (
+      this.hunt &&
+      Math.hypot(this.x - this.beacon.x, this.z - this.beacon.z) <=
+        this.radius + 14
+    ) {
+      const value = this.doubled ? 2 : 1
+      this.stars += value
+      this.score += 250 * value
+      this.nextBeacon()
+    }
     if (this.elapsed - this.last > 2) this.chain = 0
     const reach =
       (pulse ? 26 : 0) +
@@ -252,7 +296,7 @@ export class World {
       this.score +=
         10 * (o.k + 1) + Math.min(20, this.chain - 1) * (1 + this.power[4])
       this.radius = Math.min(
-        78,
+        this.hunt ? 22 : 78,
         this.radius + (0.26 + o.k * 0.048) * (1 + this.power[6] * 0.28),
       )
     }
@@ -284,6 +328,7 @@ export class World {
     }
     if (this.race) this.chase(dt)
     if (
+      !this.hunt &&
       this.count >= [8, 32, 80, 165, 300, 500, 750][this.rank] &&
       !this.done
     ) {

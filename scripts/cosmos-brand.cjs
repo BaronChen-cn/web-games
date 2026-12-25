@@ -40,6 +40,7 @@ ${analytics}
 <h1>${t('吞噬<em>宇宙</em>', 'Pocket<br><em>Cosmos</em>')}</h1>
 <p>${desc}</p>
 <a class="play" href="/${base}cosmos/?via=brand">▶　${t('免费开玩', 'Play free')}</a><a href="/${base}guide/cosmos/">${t('玩法攻略', 'How to play')} ↗</a>
+<br><a class="atlasLink" id="huntLink" href="/${base}cosmos/?event=hunt&amp;via=brand">✦　${t('追星行动 · 45 秒挑战，收集稀有皮肤', 'Star Hunt · 45s challenge for rare skins')} →</a>
 <br><a class="atlasLink" href="worlds/">${t('100 关地图与首领攻略', 'All 100 levels & boss guide')} →</a>
 </div>
 <figure><video aria-label="${t('游戏预告', 'Gameplay trailer')}" controls playsinline preload="none" poster="${media}poster-${lang}.jpg" src="${media}preview-${lang}.mp4"></video>
@@ -54,7 +55,10 @@ play.href='/${base}cosmos/?via='+channel
 document.querySelector('#language').href+='?via='+channel
 const track=name=>gtag('event',name,{game_id:'cosmos',site_lang:'${lang}',channel})
 track('brand_view')
-play.addEventListener('click',()=>track('brand_play'),{once:true})
+const hunt=document.querySelector('#huntLink')
+hunt.href='/${base}cosmos/?event=hunt&via='+channel
+let clicked=false
+for(const link of [play,hunt])link.addEventListener('click',()=>{if(!clicked)track('brand_play');clicked=true})
 document.querySelector('video').addEventListener('playing',()=>track('trailer_play'),{once:true})
 </script></body></html>
 `,

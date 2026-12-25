@@ -52,5 +52,7 @@ export function available(p: any) {
     built === 18,
     !!p.aurora,
     !!p.solar,
+    !!p.comet,
+    !!p.eclipse,
   ]
 }
