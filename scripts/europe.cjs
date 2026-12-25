@@ -10,7 +10,7 @@ const rows=[
 for(const [j,[lang,title,search,play,fav,all,recent,empty]] of rows.entries()){
  fs.mkdirSync(lang,{recursive:true})
  const cards=names.map((n,i)=>`<article data-id="${ids[i]}"><a href="../en/${ids[i]}/?from=${lang}"><img loading="lazy" src="../covers/${ids[i]}.webp" alt=""><strong>${n[j]}</strong><small>${play} ↗</small></a><button aria-label="${fav}">☆</button></article>`).join('\n')
- fs.writeFileSync(lang+'/index.html',`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>75 ${title} | Mini Games</title>
+ fs.writeFileSync(lang+'/index.html',`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${ids.length} ${title} | Mini Games</title>
 <link rel="canonical" href="https://play.mini-games.win/${lang}/">
 <link href="../shared/europe.css" rel="stylesheet">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X9Q3GDPLZC"></script>

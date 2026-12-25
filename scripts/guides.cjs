@@ -3,6 +3,7 @@ const games=vm.runInNewContext(fs.readFileSync('index.html','utf8').match(/const
 const english=Object.fromEntries(fs.readFileSync('shared/english.txt','utf8').trim().split('\n').map(s=>{const [id,...rest]=s.split('|');return [id,rest]}))
 const url='https://play.mini-games.win/'
 const tips={
+cosmos:['按住并拖动来控制方向，也可按方向键移动、空格冲刺。先沿街收集星尘，再吞噬树木、车辆和建筑。每次进化三选一。达到目标后可提前结算，也可留下冲分。用材料在我的星球建造森林、卫星和城市。每日地图按 UTC 日期更新。','Hold and drag to steer, or use arrow keys and Space to dash. Sweep up gems first, then trees, cars and buildings. Pick one of three upgrades when evolution pauses the clock. After reaching your goal, bank the run or chase a higher score. Build forests, satellites and cities on your planet. The daily map changes at midnight UTC.'],
 gravity:['浅色屋顶代表可吞噬的建筑。观察左下角雷达，点冲刺赶在对手前到达。','Follow pale rooftops and radar dots. Dash to reach a cluster ahead of the rival.'],
 meadow:['优先凑齐第三张，连续三步内再次配对可叠加奖励。每次提示或撤销扣十分。','Match again within three moves to grow a streak. Each hint or undo costs ten points.'],
 farm:['先种两块小麦交首单。浇水一次能缩短三成生长时间。','Plant two wheat plots first. Water once to cut growth time by 30%. Check Market for recipes and income.'],

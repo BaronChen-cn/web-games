@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<!-- locale -->
+<link rel="alternate" hreflang="zh-CN" href="https://play.mini-games.win/cosmos/">
+<link rel="alternate" hreflang="en" href="https://play.mini-games.win/en/cosmos/">
+<link rel="stylesheet" href="../shared/locale.css">
+
+<script src="../shared/locale.js" data-page="cosmos" data-other="../en/cosmos/index.html"></script>
+<!-- /locale -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>吞噬宇宙在线玩 · 迷你游戏合集</title>
+<meta name="description" content="拖动墨墨吞噬小镇，选择进化技能，收集物质建设自己的星球。">
+<link rel="canonical" href="https://play.mini-games.win/cosmos/">
+<link rel="stylesheet" href="../shared/cosmos.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-X9Q3GDPLZC"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X9Q3GDPLZC')</script>
+</head>
+<body data-id="cosmos">
+<main>
+<header><a id="back" href="../index.html">‹</a><h1>吞噬宇宙</h1><nav><button id="sound">♫</button><button id="pause">Ⅱ</button></nav></header>
+<section id="space"><canvas id="city"></canvas><canvas id="field" tabindex="0" aria-label="拖动或使用方向键移动，空格冲刺"></canvas>
+<div id="hud" hidden><div id="meters"><b id="count"></b><b id="clock"></b><b id="points"></b></div><progress id="bar"></progress><p id="note"></p><button id="bank" hidden></button><button id="dash"></button></div>
+<div id="panel"></div></section>
+</main>
+<script defer src="../shared/vendor/three.min.js"></script>
+<script defer src="game.js?v=orbit1"></script>
+</body></html>

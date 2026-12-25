@@ -598,7 +598,8 @@ const labels={
  "超级玛丽": "Super Mario",
  "Wordle 猜词": "Wordle",
  "记忆翻牌": "Memory",
- "迷宫": "Maze"
+ "迷宫": "Maze",
+ "吞噬宇宙": "Pocket Cosmos"
 }
 window.arcadeTranslate=value=>{
  if(typeof value!=='string'||!/[一-鿿]/.test(value))return value

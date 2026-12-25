@@ -19,10 +19,10 @@ function refresh(){
  else if(filter==='我的收藏')list=list.filter(g=>favorites.has(slug(g)))
  else if(filter==='本机常玩')list=list.filter(g=>plays[slug(g)]).sort((a,b)=>plays[slug(b)]-plays[slug(a)])
  else if(filter==='体验勋章')list=list.filter(g=>badges[slug(g)])
- else if(filter==='新游')list=list.filter(g=>GAMES.indexOf(g)<GAMES.length-60)
+ else if(filter==='新游')list=list.filter(g=>slug(g)==='cosmos'||GAMES.indexOf(g)<GAMES.length-61)
  else if(filter!=='全部')list=list.filter(g=>g.tags.includes(filter))
  else if(!q){
-  const offset=Math.floor(Date.now()/86400000)%(GAMES.length-60)
+  const offset=Math.floor(Date.now()/86400000)%(GAMES.length-61)
   list.unshift(...list.splice(offset,1))
  }
  find('filters').querySelectorAll('button').forEach(b=>b.classList.toggle('chosen',filter===b.dataset.category))

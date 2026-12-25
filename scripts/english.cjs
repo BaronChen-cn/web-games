@@ -16,7 +16,7 @@ const games=catalog.map(g=>{
  if(/\p{Script=Han}/u.test(g.name))labels[g.name]=name
  return {...g,name,nameEn:name,desc}
 })
-const desc='Play 75 free browser games on mobile and desktop. Discover puzzles, arcade games, racing and two-player challenges.'
+const desc='Play '+games.length+' free browser games on mobile and desktop. Play Pocket Cosmos, explore puzzles and try two-player challenges.'
 const attrs=(page,lang)=>{
  const folder=page==='home'||page==='privacy'?'':'../'
  const path=page==='home'?'':page==='privacy'?'privacy.html':page+'/'
@@ -32,7 +32,7 @@ ${lang?'<script src="'+base+'shared/translate.js"></script>':''}
 }
 const strip=s=>s.replace(/\n?<!-- locale -->[\s\S]*?<!-- \/locale -->/g,'')
 let site=read('sitemap.xml').split('<!-- English -->')[0].replace('</urlset>','').trimEnd()+'\n<!-- English -->\n'
-for(const game of [{path:'index.html',name:'75 Free Online Games',desc},...games,{path:'privacy.html',name:'Privacy Policy',desc:'Your privacy and local game data.'}]){
+for(const game of [{path:'index.html',name:games.length+' Free Online Games',desc},...games,{path:'privacy.html',name:'Privacy Policy',desc:'Your privacy and local game data.'}]){
  const path=game.path,id=path==='index.html'?'home':path==='privacy.html'?'privacy':path.split('/')[0]
  const original=strip(read(path))
  const folder=id==='home'||id==='privacy'?'':'../'
@@ -64,6 +64,7 @@ ${scripts.join('\n')}
 .collections a{flex:1 0 auto;text-align:center;font:650 14px system-ui;background:#153243;color:#9af4dd;border:1px solid #34576b;padding:11px 8px;border-radius:13px;text-decoration:none}
 .collections a:hover{background:#224b60}
 </style></head>`)
+  html=html.replace('url("covers/cosmos.webp")','url("../covers/cosmos.webp")').replace('★ POCKET COSMOS','★ FEATURED GAME').replace('<strong>吞噬宇宙</strong>','<strong>Pocket Cosmos</strong>').replace('从一粒星尘到整座城市','From stardust to skyscrapers').replace('立即开玩　▶','Play now ▶')
   const collections=topics.map(t=>'<a href="/en/'+t.slug+'/">'+t.label.replace('&','&amp;')+'</a>').join('')
   html=html.replace('<div id="spot">','<nav class="collections" aria-label="Game collections">'+collections+'</nav>\n  <div id="spot">')
   html=html.replace(/const GAMES = \[[\s\S]+?\n\];/,'const GAMES = '+JSON.stringify(games,null,2)+';').replace('共 <strong','<strong').replace('款游戏','games').replace('游戏中心','Mini Games').replace('迷你游戏合集','Mini Games').replace('href="/privacy.html"','href="privacy.html"').replace('搜索游戏名、英文名或标签','Search games and genres')

@@ -251,6 +251,7 @@
 <url><loc>https://play.mini-games.win/moto/</loc></url>
 <url><loc>https://play.mini-games.win/ludo/</loc></url>
 <url><loc>https://play.mini-games.win/landlord/</loc></url>
+<url><loc>https://play.mini-games.win/cosmos/</loc></url>
 <!-- English -->
   <url><loc>https://play.mini-games.win/en/</loc></url>
   <url><loc>https://play.mini-games.win/en/meadow/</loc></url>
@@ -328,6 +329,7 @@
   <url><loc>https://play.mini-games.win/en/wordle/</loc></url>
   <url><loc>https://play.mini-games.win/en/memory/</loc></url>
   <url><loc>https://play.mini-games.win/en/maze/</loc></url>
+  <url><loc>https://play.mini-games.win/en/cosmos/</loc></url>
   <url><loc>https://play.mini-games.win/en/privacy.html</loc></url>
 <url><loc>https://play.mini-games.win/es/</loc></url>
 <url><loc>https://play.mini-games.win/de/</loc></url>
@@ -484,6 +486,8 @@
 <url><loc>https://play.mini-games.win/en/guide/memory/</loc></url>
 <url><loc>https://play.mini-games.win/guide/maze/</loc></url>
 <url><loc>https://play.mini-games.win/en/guide/maze/</loc></url>
+<url><loc>https://play.mini-games.win/guide/cosmos/</loc></url>
+<url><loc>https://play.mini-games.win/en/guide/cosmos/</loc></url>
 <url><loc>https://play.mini-games.win/en/puzzle-games/</loc></url>
 <url><loc>https://play.mini-games.win/en/cooking-and-management-games/</loc></url>
 </urlset>
