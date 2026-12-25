@@ -1,4 +1,143 @@
 (() => {
+  // cosmos/effects.ts
+  var cached;
+  function effect(a, kind, f, at = a.currentTime) {
+    function voice(from, to, duration, volume, noise = false) {
+      const amp = a.createGain();
+      amp.gain.setValueAtTime(1e-4, at);
+      amp.gain.exponentialRampToValueAtTime(volume, at + 9e-3);
+      amp.gain.exponentialRampToValueAtTime(1e-4, at + duration);
+      amp.connect(a.destination);
+      if (noise) {
+        if (!cached || cached.sampleRate !== a.sampleRate) {
+          cached = a.createBuffer(1, Math.floor(a.sampleRate * 0.7), a.sampleRate);
+          const data = cached.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        }
+        const src = a.createBufferSource(), filter = a.createBiquadFilter();
+        src.buffer = cached;
+        filter.type = "bandpass";
+        filter.Q.value = 0.8;
+        filter.frequency.setValueAtTime(from, at);
+        filter.frequency.exponentialRampToValueAtTime(to, at + duration);
+        src.connect(filter);
+        filter.connect(amp);
+        src.start(at);
+        src.stop(at + duration);
+      } else {
+        const osc = a.createOscillator();
+        osc.frequency.setValueAtTime(from, at);
+        osc.frequency.exponentialRampToValueAtTime(to, at + duration);
+        osc.connect(amp);
+        osc.start(at);
+        osc.stop(at + duration);
+      }
+    }
+    if (kind === "dash") {
+      voice(3400, 160, 0.44, 0.28, true);
+      voice(105, 400, 0.18, 0.07);
+    } else if (kind === "crush" || kind === "boss") {
+      voice(165, 34, 0.32, 0.19);
+      voice(kind === "boss" ? 4300 : 1700, 90, 0.5, 0.32, true);
+    } else if (kind === "evolve") {
+      voice(290, 1550, 0.35, 0.09);
+      voice(280, 3600, 0.47, 0.14, true);
+    } else if (kind === "wood") {
+      voice(900, 230, 0.16, 0.14, true);
+      voice(290, 100, 0.1, 0.095);
+    } else if (kind === "metal") {
+      voice(1480, 810, 0.16, 0.04);
+      voice(460, 120, 0.16, 0.07);
+    } else voice(f, f * 0.42, 0.135, 0.08);
+  }
+  function aura(c, w2, r, color, reduced2) {
+    const t2 = reduced2 ? 0 : w2.elapsed;
+    c.save();
+    c.scale(1, 0.8);
+    const speed = Math.hypot(w2.vx, w2.vz);
+    if (speed > 20 && !reduced2) {
+      c.rotate(Math.atan2(w2.vz, w2.vx));
+      const span = r * (w2.dash > 0 ? 3.1 : 1.55);
+      for (let j = -3; j <= 3; j++) {
+        const y = r * j * 0.26;
+        const tail = c.createLinearGradient(-r * 0.55, y, -r - span, y);
+        tail.addColorStop(0, color);
+        tail.addColorStop(1, color + "00");
+        c.strokeStyle = tail;
+        c.lineWidth = Math.max(1, r * 0.08);
+        c.beginPath();
+        c.moveTo(-r * 0.55, y);
+        c.lineTo(-r - span * (0.85 + 0.15 * Math.sin(t2 * 19 + j * 3)), y * 1.25);
+        c.stroke();
+      }
+      c.rotate(-Math.atan2(w2.vz, w2.vx));
+    }
+    for (let i = 0; i < 16; i++) {
+      const u = (i * 0.618 + t2 * 0.83) % 1, a = i * 2.4 + u * 2 + t2;
+      const d = r * (1.1 + (1 - u) ** 2 * 1.55);
+      c.fillStyle = i % 3 ? color : "#fff";
+      c.globalAlpha = Math.sin(u * Math.PI) * 0.92;
+      c.beginPath();
+      c.arc(d * Math.cos(a), d * Math.sin(a), Math.max(1, r * 0.043), 0, 7);
+      c.fill();
+    }
+    c.restore();
+  }
+  function guardian(c, x, y, r, w2, reduced2) {
+    const phase = reduced2 ? 0 : w2.boss.phase;
+    c.save();
+    c.translate(x, y);
+    const glow = c.createRadialGradient(0, 0, r * 0.62, 0, 0, r * 1.56);
+    glow.addColorStop(0, "#ff554ddd");
+    glow.addColorStop(1, "#ff2e6200");
+    c.fillStyle = glow;
+    c.fillRect(-2 * r, -2 * r, 4 * r, 4 * r);
+    for (let i = 0; i < 12; i++) {
+      c.save();
+      c.rotate(phase * 0.75 + i * Math.PI / 6);
+      const l = 1.33 + 0.12 * Math.sin(phase * 5 + i);
+      c.beginPath();
+      c.moveTo(-r * 0.27, -r * 0.9);
+      c.lineTo(0, -r * l);
+      c.lineTo(r * 0.27, -r * 0.9);
+      c.fillStyle = i % 2 ? "#ffd875" : "#ff6966";
+      c.fill();
+      c.restore();
+    }
+    const face = c.createRadialGradient(-0.3 * r, -0.5 * r, 0, 0, 0, r);
+    face.addColorStop(0, "#f26b77");
+    face.addColorStop(0.62, "#a32462");
+    face.addColorStop(1, "#42133f");
+    c.fillStyle = face;
+    c.beginPath();
+    c.arc(0, 0, r, 0, 7);
+    c.fill();
+    for (const i of [-1, 1]) {
+      c.save();
+      c.translate(i * r * 0.38, -r * 0.06);
+      c.rotate(-i * 0.34);
+      c.fillStyle = "#fff9c3";
+      c.beginPath();
+      c.ellipse(0, 0, r * 0.23, r * 0.15, 0, 0, 7);
+      c.fill();
+      c.fillStyle = "#401430";
+      c.beginPath();
+      c.arc(-i * r * 0.06, 0, r * 0.09, 0, 7);
+      c.fill();
+      c.restore();
+    }
+    c.strokeStyle = "#ffedb2";
+    c.lineWidth = r * 0.09;
+    c.beginPath();
+    c.arc(0, r * 0.64, r * 0.32, 3.5, 5.9);
+    c.stroke();
+    for (let j = 0; j < w2.boss.hp; j++) {
+      c.fillStyle = "#ffe6b7";
+      c.fillRect((j - w2.boss.hp * 0.5) * r * 0.32, -r * 1.65, r * 0.26, r * 0.1);
+    }
+    c.restore();
+  }
+
   // cosmos/season.ts
   var seasonId = (day2) => Math.floor((day2 + 3) / 28);
   function season(p, day2) {
@@ -434,7 +573,8 @@
     const groups = [
       new T.BoxGeometry(),
       new T.IcosahedronGeometry(0.5),
-      new T.CylinderGeometry(0.5, 0.5, 1, 48)
+      new T.CylinderGeometry(0.5, 0.5, 1, 36),
+      new T.ConeGeometry(0.7, 1, 4, 1, false, Math.PI / 4)
     ].map((geom, i) => {
       const mesh = new T.InstancedMesh(
         geom,
@@ -512,8 +652,8 @@
           2
         );
       if (k === 0) {
-        block(0, 3, 0, 6, 6, 6, c, 1);
-        block(0, 6, 0, 3, 2, 3, 16775078, 1);
+        block(0, 4 + Math.sin(w2.elapsed * 3 + o.hue), 0, 7, 9, 7, c, 1);
+        block(-1, 6 + Math.sin(w2.elapsed * 3 + o.hue), 1, 3, 3, 3, 16775078, 1);
       }
       if (w2.biome >= 8 && k === 2) {
         block(0, 6, 0, 8, 7, 19, 14015743, 1);
@@ -586,13 +726,16 @@
         block(0, 4, 0, 18, 6, 10, c);
         block(0, 8, 0, 10, 5, 9, 2901610);
         block(0, 11, 0, 11, 1, 10, c);
+        block(8, 5, 4, 3, 2, 3, 16774588);
+        block(-8, 5, 4, 3, 2, 3, 14169165);
+        block(0, 8, 4.6, 1, 5, 1, c);
         for (const i of [-6, 6]) block(i, 2, 5, 4, 4, 2, 2303031);
       }
       if (k === 3) {
         block(0, 8, 0, 21, 16, 18, 16771261);
-        block(0, 18, 0, 24, 5, 21, w2.biome === 3 ? 16056319 : c);
-        block(-5, 21, 0, 9, 2, 17, w2.biome === 3 ? 12708607 : 16763276);
-        block(4, 22, 0, 5, 5, 6, c);
+        block(0, 21, 0, 26, 12, 23, w2.biome === 3 ? 16056319 : c, 3);
+        block(4, 9, 9.7, 0.7, 5, 1, 16777215);
+        block(6, 21, -3, 4, 10, 4, 11561314);
         block(-4, 5, 9, 5, 10, 1, 7492712);
         block(4, 9, 9, 6, 5, 1, 6929631);
       }
@@ -683,7 +826,11 @@
           );
         }
       } else if (k === 4) {
-        block(0, 25, 0, 24, 50, 24, w2.night ? 5525634 : 6847918);
+        block(0, 25, 0, 24, 50, 24, w2.night ? 4605817 : 6322075);
+        for (const j of [-6, 0, 6])
+          block(j, 25, 12.6, 1, 50, 1, w2.night ? 3747933 : 5662858);
+        block(-6, 58, 0, 1.4, 13, 1.4, 12112366);
+        block(-6, 65, 0, 3, 3, 3, 16733542, 1);
         block(0, 51, 0, 25, 3, 25, c);
         block(3, 55, 0, 10, 6, 12, 13491961);
         for (let j = 7; j < 50; j += 9)
@@ -764,6 +911,12 @@
               5646162
             ][w2.biome]
           );
+          if (w2.biome === 0 || w2.biome === 1) {
+            for (const shift of [-5, -2, 1, 4]) {
+              part(x + shift, -0.7, z - 64, 1.7, 0.3, 10, 14477548);
+              part(x - 64, -0.7, z + shift, 10, 0.3, 1.7, 14477548);
+            }
+          }
           const stripe = [
             16767894,
             16738033,
@@ -776,8 +929,16 @@
             9813247,
             16764023
           ][w2.biome];
-          part(x + (w2.biome === 2 ? w2.flow : 0), -0.8, z - 64, 24, 0.2, 1, stripe);
-          part(x - 64, -0.8, z, 1, 0.2, 24, stripe);
+          part(
+            x + (w2.biome === 2 ? w2.flow : w2.biome <= 1 ? 30 : 0),
+            -0.8,
+            z - 64,
+            24,
+            0.2,
+            1,
+            stripe
+          );
+          part(x - 64, -0.8, z + (w2.biome <= 1 ? 30 : 0), 1, 0.2, 24, stripe);
         }
       sun.position.x = -5 + Math.sin(w2.elapsed * 0.3) * 2;
       sun.intensity = w2.night ? 1.3 : w2.erupting ? 2.7 : 2.15;
@@ -858,10 +1019,36 @@
     16756273
   ];
   var params = new URLSearchParams(location.search);
+  var source = params.get("via") || "";
+  var channel = [
+    "brand",
+    "shorts",
+    "tiktok",
+    "instagram",
+    "reddit",
+    "bilibili"
+  ].includes(source) ? source : "direct";
+  function recordPlay() {
+    const key = "cosmos_play_cohort", today = day(), first = read(key, null);
+    if (!first) {
+      if (save(key, { day: today, lang: en ? "en" : "zh", channel, last: today }))
+        event("cosmos_first_play", { cohort_day: today });
+      return;
+    }
+    const age = today - first.day;
+    if ((age === 1 || age === 7) && today > first.last && save(key, { ...first, last: today })) {
+      event("cosmos_d" + age, {
+        site_lang: first.lang,
+        channel: first.channel,
+        cohort_day: first.day
+      });
+    }
+  }
   function event(name, extra = {}) {
     const from = params.get("from");
     window.gtag?.("event", name, {
       game_id: "cosmos",
+      channel,
       site_lang: en ? "en" : "zh",
       portal_lang: ["de", "es", "fr"].includes(from || "") ? from : en ? "en" : "zh",
       level: w?.level,
@@ -905,21 +1092,15 @@
       muted ? t("\u5F00\u542F\u97F3\u6548", "Enable sound") : t("\u5173\u95ED\u97F3\u6548", "Mute")
     );
   }
-  function pop(f) {
+  var lastFx = -1;
+  function pop(f, kind = "gem") {
     if (muted || !window.AudioContext) return;
     audio ??= new AudioContext();
-    const osc = audio.createOscillator(), gain = audio.createGain();
-    osc.frequency.value = f;
-    osc.frequency.exponentialRampToValueAtTime(
-      f * 0.48,
-      audio.currentTime + 0.095
-    );
-    osc.connect(gain);
-    gain.connect(audio.destination);
-    gain.gain.value = 0.06;
-    gain.gain.exponentialRampToValueAtTime(1e-4, audio.currentTime + 0.12);
-    osc.start();
-    osc.stop(audio.currentTime + 0.13);
+    if (audio.state === "suspended") void audio.resume();
+    if (kind !== "boss" && audio.currentTime - lastFx < 0.065 && ["gem", "wood", "metal", "crush"].includes(kind))
+      return;
+    lastFx = audio.currentTime;
+    effect(audio, kind, f);
   }
   $("sound").onclick = () => {
     muted = !muted;
@@ -1514,6 +1695,9 @@
     const link = node("a", t("\u73A9\u6CD5\u653B\u7565", "How to play"));
     link.href = "../guide/cosmos/index.html";
     link.style.cssText = "display:inline-block;padding:4px 12px;margin-top:12px;font-size:13px";
+    const trailer = node("a", t("\u89C2\u770B\u9884\u544A", "Watch trailer"));
+    trailer.href = "../pocket-cosmos/index.html";
+    trailer.style.cssText = link.style.cssText;
   }
   function levels() {
     dialog("levels", t("\u661F\u9645\u65C5\u7A0B", "Star tour"));
@@ -1620,6 +1804,7 @@
     );
     resume();
     event("game_start", { map_seed: w.seed });
+    recordPlay();
     pop(470);
   }
   function finish() {
@@ -1808,17 +1993,26 @@
       ctx.restore();
     }
     ctx.translate(x, y);
-    ctx.scale(1, 0.8);
+    aura(ctx, w, r, color, reduced.matches);
+    const squeeze = reduced.matches ? 0 : Math.min(0.13, burst * 0.22);
+    ctx.scale(1 + squeeze, 0.8 * (1 - squeeze));
     ctx.shadowColor = color;
     ctx.shadowBlur = 14;
     circle(0, 0, r * 1.1, color);
     ctx.shadowBlur = 0;
-    circle(0, 0, r, "#130c2e");
+    const core = ctx.createRadialGradient(-r * 0.25, -r * 0.52, 0, 0, 0, r);
+    core.addColorStop(0, "#6742a2");
+    core.addColorStop(0.53, "#271956");
+    core.addColorStop(1, "#0b0826");
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, 7);
+    ctx.fill();
     for (let i = 0; i < 3; i++) {
       ctx.strokeStyle = "#fff";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      const a = w.elapsed * 3 + i * 2.09;
+      const a = (reduced.matches ? 0 : w.elapsed * 3) + i * 2.09;
       ctx.arc(0, 0, r * 1.16, a, a + 1);
       ctx.stroke();
     }
@@ -1831,14 +2025,16 @@
         ctx.lineTo(r * 0.5 * i, 0);
         ctx.stroke();
       } else {
-        circle(r * 0.33 * i, -0.1 * r, r * 0.145, "white");
+        circle(r * 0.33 * i, -0.1 * r, r * 0.185, "white");
         circle(
           r * 0.33 * i + w.vx * 5e-4 * r,
           -0.09 * r + w.vz * 5e-4 * r,
-          r * 0.076,
+          r * 0.105,
           "#1a143b"
         );
       }
+      if (w.dash <= 0)
+        circle(r * 0.33 * i - 0.045 * r, -0.145 * r, r * 0.04, "white");
       circle(r * 0.52 * i, r * 0.18, r * 0.08, "#ff7e97");
     }
     ctx.beginPath();
@@ -1932,19 +2128,7 @@
     if (w.biome === 9 && w.elapsed % 10 >= 6) $("note").textContent = rules[9];
     if (w.fighting) {
       const b = w.boss, u = x + (b.x - w.x) * zoom, v = y + (b.z - w.z) * zoom * 0.8, size = 50 * zoom;
-      circle(u, v, size * 1.1, "#ffb164");
-      circle(u, v, size, "#7f245c");
-      for (let i = 0; i < 9; i++) {
-        const a = b.phase + i * Math.PI * 2 / 9;
-        circle(
-          u + Math.cos(a) * size,
-          v + Math.sin(a) * size,
-          0.21 * size,
-          "#ffc976"
-        );
-      }
-      for (const sign of [-1, 1])
-        circle(u + size * 0.36 * sign, v, 0.16 * size, "white");
+      guardian(ctx, u, v, size, w, reduced.matches);
       circle(17 + b.x * 0.064, height - 83 + b.z * 0.064, 5, "#ff6247");
       $("note").textContent = t("\u51B2\u523A\u649E\u51FB\u7EA2\u70B9\u9996\u9886 ", "Dash into the red boss ") + "\u2665".repeat(b.hp);
     }
@@ -2038,6 +2222,7 @@
   var pendingBoost = 0;
   var pendingSkill = -1;
   function boost() {
+    if (w.cool <= 0) pop(150, "dash");
     if (w.daily) pendingBoost = 1;
     else w.boost();
   }
@@ -2048,7 +2233,7 @@
     previous = now;
     const key = (a, b) => +(keys.has(a) || keys.has(b));
     const x = dx + key("ArrowRight", "KeyD") - key("ArrowLeft", "KeyA"), z = dz + key("ArrowDown", "KeyS") - key("ArrowUp", "KeyW"), len = Math.max(1, Math.hypot(x, z));
-    const before = w.count, oldScore = w.score;
+    const hp = w.boss.hp, before = w.count, oldScore = w.score;
     if (w.daily) {
       tickBudget += dt;
       while (tickBudget >= 1 / 30 && !w.done && !w.choices.length) {
@@ -2062,6 +2247,7 @@
         if (commands.length === 1800) w.time = 0;
       }
     } else w.step(dt, x / len, z / len);
+    if (w.boss.hp < hp) pop(110, "boss");
     const kick = reduced.matches ? 0 : w.impact * 11;
     $("space").style.transform = kick ? "translate(" + kick * Math.sin(now * 0.08) + "px," + kick * Math.cos(now * 0.06) + "px)" : "";
     if (w.count > before) {
@@ -2074,7 +2260,11 @@
         event("size_up", { tier: stageMark, seconds: Math.round(w.elapsed) });
       }
       if (!before) event("first_swallow", { seconds: w.elapsed });
-      pop(330 + Math.min(15, w.chain) * 27);
+      const item = w.objects.find((o) => o.sink > 0 && o.sink < 2e-3 && !o.rival);
+      pop(
+        330 + Math.min(15, w.chain) * 27,
+        ["gem", "wood", "metal", "crush", "crush"][item?.k ?? 0]
+      );
     }
     draw(dt);
     if (!reel.length || w.elapsed - reel[reel.length - 1].elapsed >= 0.06 || w.done) {
@@ -2093,7 +2283,7 @@
           if (w.daily) pendingSkill = i;
           w.choose(i);
           event("skill_pick", { skill: i, seconds: Math.round(w.elapsed) });
-          pop(940);
+          pop(940, "evolve");
           resume();
         });
     }

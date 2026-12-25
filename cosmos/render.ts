@@ -14,7 +14,8 @@ export function city(canvas: HTMLCanvasElement) {
   const groups = [
     new T.BoxGeometry(),
     new T.IcosahedronGeometry(0.5),
-    new T.CylinderGeometry(0.5, 0.5, 1, 48),
+    new T.CylinderGeometry(0.5, 0.5, 1, 36),
+    new T.ConeGeometry(0.7, 1, 4, 1, false, Math.PI / 4),
   ].map((geom, i) => {
     const mesh = new T.InstancedMesh(
       geom,
@@ -107,8 +108,8 @@ export function city(canvas: HTMLCanvasElement) {
         2,
       )
     if (k === 0) {
-      block(0, 3, 0, 6, 6, 6, c, 1)
-      block(0, 6, 0, 3, 2, 3, 0xfff7a6, 1)
+      block(0, 4 + Math.sin(w.elapsed * 3 + o.hue), 0, 7, 9, 7, c, 1)
+      block(-1, 6 + Math.sin(w.elapsed * 3 + o.hue), 1, 3, 3, 3, 0xfff7a6, 1)
     }
     if (w.biome >= 8 && k === 2) {
       block(0, 6, 0, 8, 7, 19, 0xd5dcff, 1)
@@ -165,13 +166,16 @@ export function city(canvas: HTMLCanvasElement) {
       block(0, 4, 0, 18, 6, 10, c)
       block(0, 8, 0, 10, 5, 9, 0x2c466a)
       block(0, 11, 0, 11, 1, 10, c)
+      block(8, 5, 4, 3, 2, 3, 0xfff5bc)
+      block(-8, 5, 4, 3, 2, 3, 0xd8344d)
+      block(0, 8, 4.6, 1, 5, 1, c)
       for (const i of [-6, 6]) block(i, 2, 5, 4, 4, 2, 0x232437)
     }
     if (k === 3) {
       block(0, 8, 0, 21, 16, 18, 0xffe8bd)
-      block(0, 18, 0, 24, 5, 21, w.biome === 3 ? 0xf4ffff : c)
-      block(-5, 21, 0, 9, 2, 17, w.biome === 3 ? 0xc1eaff : 0xffc98c)
-      block(4, 22, 0, 5, 5, 6, c)
+      block(0, 21, 0, 26, 12, 23, w.biome === 3 ? 0xf4ffff : c, 3)
+      block(4, 9, 9.7, 0.7, 5, 1, 0xffffff)
+      block(6, 21, -3, 4, 10, 4, 0xb06962)
       block(-4, 5, 9, 5, 10, 1, 0x725468)
       block(4, 9, 9, 6, 5, 1, 0x69bcdf)
     }
@@ -262,7 +266,11 @@ export function city(canvas: HTMLCanvasElement) {
         )
       }
     } else if (k === 4) {
-      block(0, 25, 0, 24, 50, 24, w.night ? 0x545082 : 0x687dae)
+      block(0, 25, 0, 24, 50, 24, w.night ? 0x464779 : 0x60779b)
+      for (const j of [-6, 0, 6])
+        block(j, 25, 12.6, 1, 50, 1, w.night ? 0x39305d : 0x56688a)
+      block(-6, 58, 0, 1.4, 13, 1.4, 0xb8d1ee)
+      block(-6, 65, 0, 3, 3, 3, 0xff5566, 1)
       block(0, 51, 0, 25, 3, 25, c)
       block(3, 55, 0, 10, 6, 12, 0xcddef9)
       for (let j = 7; j < 50; j += 9)
@@ -350,12 +358,26 @@ export function city(canvas: HTMLCanvasElement) {
             0x90b952, 0x343069, 0x363468, 0x562752,
           ][w.biome],
         )
+        if (w.biome === 0 || w.biome === 1) {
+          for (const shift of [-5, -2, 1, 4]) {
+            part(x + shift, -0.7, z - 64, 1.7, 0.3, 10, 0xdce8ec)
+            part(x - 64, -0.7, z + shift, 10, 0.3, 1.7, 0xdce8ec)
+          }
+        }
         const stripe = [
           0xffdb96, 0xff66f1, 0x94faff, 0xfaffff, 0xffb137, 0x8dffff, 0xffebb1,
           0x32faff, 0x95bcff, 0xffcc77,
         ][w.biome]
-        part(x + (w.biome === 2 ? w.flow : 0), -0.8, z - 64, 24, 0.2, 1, stripe)
-        part(x - 64, -0.8, z, 1, 0.2, 24, stripe)
+        part(
+          x + (w.biome === 2 ? w.flow : w.biome <= 1 ? 30 : 0),
+          -0.8,
+          z - 64,
+          24,
+          0.2,
+          1,
+          stripe,
+        )
+        part(x - 64, -0.8, z + (w.biome <= 1 ? 30 : 0), 1, 0.2, 24, stripe)
       }
     sun.position.x = -5 + Math.sin(w.elapsed * 0.3) * 2
     sun.intensity = w.night ? 1.3 : w.erupting ? 2.7 : 2.15

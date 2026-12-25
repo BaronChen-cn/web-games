@@ -1,3 +1,4 @@
+import { aura, effect, guardian } from './effects'
 import { season, record, valid } from './season'
 import { globe } from './globe'
 import {
@@ -62,10 +63,44 @@ const rings = [
   0xb79eff, 0x54fff1, 0xffae31,
 ]
 const params = new URLSearchParams(location.search)
+const source = params.get('via') || ''
+const channel = [
+  'brand',
+  'shorts',
+  'tiktok',
+  'instagram',
+  'reddit',
+  'bilibili',
+].includes(source)
+  ? source
+  : 'direct'
+function recordPlay() {
+  const key = 'cosmos_play_cohort',
+    today = day(),
+    first = read(key, null)
+  if (!first) {
+    if (save(key, { day: today, lang: en ? 'en' : 'zh', channel, last: today }))
+      event('cosmos_first_play', { cohort_day: today })
+    return
+  }
+  const age = today - first.day
+  if (
+    (age === 1 || age === 7) &&
+    today > first.last &&
+    save(key, { ...first, last: today })
+  ) {
+    event('cosmos_d' + age, {
+      site_lang: first.lang,
+      channel: first.channel,
+      cohort_day: first.day,
+    })
+  }
+}
 function event(name: string, extra = {}) {
   const from = params.get('from')
   ;(window as any).gtag?.('event', name, {
     game_id: 'cosmos',
+    channel,
     site_lang: en ? 'en' : 'zh',
     portal_lang: ['de', 'es', 'fr'].includes(from || '')
       ? from
@@ -113,22 +148,19 @@ function sound() {
     muted ? t('开启音效', 'Enable sound') : t('关闭音效', 'Mute'),
   )
 }
-function pop(f: number) {
+let lastFx = -1
+function pop(f: number, kind = 'gem') {
   if (muted || !window.AudioContext) return
   audio ??= new AudioContext()
-  const osc = audio.createOscillator(),
-    gain = audio.createGain()
-  osc.frequency.value = f
-  osc.frequency.exponentialRampToValueAtTime(
-    f * 0.48,
-    audio.currentTime + 0.095,
+  if (audio.state === 'suspended') void audio.resume()
+  if (
+    kind !== 'boss' &&
+    audio.currentTime - lastFx < 0.065 &&
+    ['gem', 'wood', 'metal', 'crush'].includes(kind)
   )
-  osc.connect(gain)
-  gain.connect(audio.destination)
-  gain.gain.value = 0.06
-  gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.12)
-  osc.start()
-  osc.stop(audio.currentTime + 0.13)
+    return
+  lastFx = audio.currentTime
+  effect(audio, kind, f)
 }
 $('sound').onclick = () => {
   muted = !muted
@@ -799,6 +831,9 @@ function menu() {
   link.href = '../guide/cosmos/index.html'
   link.style.cssText =
     'display:inline-block;padding:4px 12px;margin-top:12px;font-size:13px'
+  const trailer = node('a', t('观看预告', 'Watch trailer')) as HTMLAnchorElement
+  trailer.href = '../pocket-cosmos/index.html'
+  trailer.style.cssText = link.style.cssText
 }
 function levels() {
   dialog('levels', t('星际旅程', 'Star tour'))
@@ -917,6 +952,7 @@ function start(level: number, daily = false, challenge = 0, race = false) {
   )
   resume()
   event('game_start', { map_seed: w.seed })
+  recordPlay()
   pop(470)
 }
 function finish() {
@@ -1133,17 +1169,27 @@ function draw(dt: number) {
     ctx.restore()
   }
   ctx.translate(x, y)
-  ctx.scale(1, 0.8)
+  aura(ctx, w, r, color, reduced.matches)
+  const squeeze = reduced.matches ? 0 : Math.min(0.13, burst * 0.22)
+  ctx.scale(1 + squeeze, 0.8 * (1 - squeeze))
+
   ctx.shadowColor = color
   ctx.shadowBlur = 14
   circle(0, 0, r * 1.1, color)
   ctx.shadowBlur = 0
-  circle(0, 0, r, '#130c2e')
+  const core = ctx.createRadialGradient(-r * 0.25, -r * 0.52, 0, 0, 0, r)
+  core.addColorStop(0, '#6742a2')
+  core.addColorStop(0.53, '#271956')
+  core.addColorStop(1, '#0b0826')
+  ctx.fillStyle = core
+  ctx.beginPath()
+  ctx.arc(0, 0, r, 0, 7)
+  ctx.fill()
   for (let i = 0; i < 3; i++) {
     ctx.strokeStyle = '#fff'
     ctx.lineWidth = 2
     ctx.beginPath()
-    const a = w.elapsed * 3 + i * 2.09
+    const a = (reduced.matches ? 0 : w.elapsed * 3) + i * 2.09
     ctx.arc(0, 0, r * 1.16, a, a + 1)
     ctx.stroke()
   }
@@ -1156,14 +1202,16 @@ function draw(dt: number) {
       ctx.lineTo(r * 0.5 * i, 0)
       ctx.stroke()
     } else {
-      circle(r * 0.33 * i, -0.1 * r, r * 0.145, 'white')
+      circle(r * 0.33 * i, -0.1 * r, r * 0.185, 'white')
       circle(
         r * 0.33 * i + w.vx * 0.0005 * r,
         -0.09 * r + w.vz * 0.0005 * r,
-        r * 0.076,
+        r * 0.105,
         '#1a143b',
       )
     }
+    if (w.dash <= 0)
+      circle(r * 0.33 * i - 0.045 * r, -0.145 * r, r * 0.04, 'white')
     circle(r * 0.52 * i, r * 0.18, r * 0.08, '#ff7e97')
   }
   ctx.beginPath()
@@ -1273,19 +1321,7 @@ function draw(dt: number) {
       u = x + (b.x - w.x) * zoom,
       v = y + (b.z - w.z) * zoom * 0.8,
       size = 50 * zoom
-    circle(u, v, size * 1.1, '#ffb164')
-    circle(u, v, size, '#7f245c')
-    for (let i = 0; i < 9; i++) {
-      const a = b.phase + (i * Math.PI * 2) / 9
-      circle(
-        u + Math.cos(a) * size,
-        v + Math.sin(a) * size,
-        0.21 * size,
-        '#ffc976',
-      )
-    }
-    for (const sign of [-1, 1])
-      circle(u + size * 0.36 * sign, v, 0.16 * size, 'white')
+    guardian(ctx, u, v, size, w, reduced.matches)
     circle(17 + b.x * 0.064, height - 83 + b.z * 0.064, 5, '#ff6247')
     $('note').textContent =
       t('冲刺撞击红点首领 ', 'Dash into the red boss ') + '♥'.repeat(b.hp)
@@ -1385,6 +1421,7 @@ let commands: number[][] = [],
   pendingBoost = 0,
   pendingSkill = -1
 function boost() {
+  if (w.cool <= 0) pop(150, 'dash')
   if (w.daily) pendingBoost = 1
   else w.boost()
 }
@@ -1397,7 +1434,8 @@ function frame(now: number) {
   const x = dx + key('ArrowRight', 'KeyD') - key('ArrowLeft', 'KeyA'),
     z = dz + key('ArrowDown', 'KeyS') - key('ArrowUp', 'KeyW'),
     len = Math.max(1, Math.hypot(x, z))
-  const before = w.count,
+  const hp = w.boss.hp,
+    before = w.count,
     oldScore = w.score
   if (w.daily) {
     tickBudget += dt
@@ -1414,6 +1452,7 @@ function frame(now: number) {
       if (commands.length === 1800) w.time = 0
     }
   } else w.step(dt, x / len, z / len)
+  if (w.boss.hp < hp) pop(110, 'boss')
   const kick = reduced.matches ? 0 : w.impact * 11
   $('space').style.transform = kick
     ? 'translate(' +
@@ -1432,7 +1471,11 @@ function frame(now: number) {
       event('size_up', { tier: stageMark, seconds: Math.round(w.elapsed) })
     }
     if (!before) event('first_swallow', { seconds: w.elapsed })
-    pop(330 + Math.min(15, w.chain) * 27)
+    const item = w.objects.find((o) => o.sink > 0 && o.sink < 0.002 && !o.rival)
+    pop(
+      330 + Math.min(15, w.chain) * 27,
+      ['gem', 'wood', 'metal', 'crush', 'crush'][item?.k ?? 0],
+    )
   }
   draw(dt)
   if (
@@ -1458,7 +1501,7 @@ function frame(now: number) {
         if (w.daily) pendingSkill = i
         w.choose(i)
         event('skill_pick', { skill: i, seconds: Math.round(w.elapsed) })
-        pop(940)
+        pop(940, 'evolve')
         resume()
       })
   }

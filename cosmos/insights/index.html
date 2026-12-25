@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'none'"
+    />
+    <title>吞噬宇宙 · 市场与留存</title>
+    <style>
+      body {
+        background: #0b1026;
+        color: #e7edff;
+        font: 16px/1.65 system-ui;
+        margin: 4vh auto;
+        padding: 0 5%;
+        max-width: 1060px;
+      }
+      strong,
+      b,
+      a {
+        color: #7bf3da;
+      }
+      h1 {
+        margin: 6px 0;
+      }
+      p,
+      small {
+        color: #b1bcde;
+      }
+      button,
+      select,
+      label.file {
+        display: inline-block;
+        color: #fff;
+        background: #25345b;
+        border: 1px solid #486193;
+        border-radius: 12px;
+        padding: 11px 15px;
+        margin: 4px;
+        font: inherit;
+        cursor: pointer;
+      }
+      .file:focus-within {
+        outline: 2px solid white;
+      }
+      .file input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+      }
+      label.file {
+        background: #7bf3da;
+        color: #081833;
+        font-weight: bold;
+        margin-left: 0;
+      }
+      #status {
+        color: #ffd089;
+      }
+      #cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+        gap: 12px;
+        margin: 20px 0;
+      }
+      article,
+      details {
+        padding: 18px;
+        background: #161e39;
+        border-radius: 15px;
+      }
+      b {
+        font-size: 28px;
+        display: block;
+      }
+      summary {
+        cursor: pointer;
+      }
+      .scroll {
+        overflow: auto;
+        margin-bottom: 24px;
+      }
+      table {
+        width: 100%;
+        text-align: right;
+        border-collapse: collapse;
+        white-space: nowrap;
+      }
+      td,
+      th {
+        padding: 10px;
+        border-bottom: 1px solid #344065;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <strong>POCKET COSMOS　/　INSIGHTS</strong>
+    <h1>市场与留存</h1>
+    <p>仅在本页分析汇总 CSV，不上传、不保存。刷新即可清空。</p>
+    <label class="file"
+      >导入 CSV<input type="file" accept=".csv,text/csv"
+    /></label>
+    <button id="demo">体验模拟数据</button
+    ><button id="sample">下载示例 CSV</button>
+    <p role="status" id="status">等待导入，尚未连接真实数据。</p>
+    <main hidden>
+      <div id="filters"></div>
+      <div id="cards"></div>
+      <h2>市场表现</h2>
+      <div class="scroll" id="markets"></div>
+      <h2>首次开局日期 · UTC</h2>
+      <div class="scroll" id="dates"></div>
+    </main>
+    <details open>
+      <summary>采集与统计口径</summary>
+      <p>
+        在 GA4 注册事件维度
+        game_id、site_lang、channel、cohort_day，按国家、这四个维度和事件名导出事件次数。按示例表头整理，保留所有日期，包含首次开局到回访日。channel
+        缺失时按 unknown 汇总。请勿上传用户级数据。
+      </p>
+      <p>
+        投放链接示例
+        <a href="/en/pocket-cosmos/?via=shorts">英文短片入口</a>。via 支持
+        shorts、instagram、tiktok、reddit、bilibili。未标记的品牌页计为
+        brand，普通游戏入口计为 direct。
+      </p>
+      <p>
+        品牌访问、播放和试玩点击分别统计 brand_view、trailer_play 和
+        brand_play。开局、首次吞噬和结算为 game_start、first_swallow、game_end
+        事件次数，包含重开。点击率为试玩点击除以品牌访问。
+      </p>
+      <p>
+        自本版起，cosmos_first_play
+        按浏览器本地记录首次开局。cosmos_d1、cosmos_d7 仅统计首次开局后第 1、7
+        个 UTC 日再次开局，沿用首次语言和渠道。cohort_day 为从 1970-01-01
+        起的天数。只计算观察日已结束的批次，按回访总数除以对应首玩总数。破折号表示无有效分母。
+      </p>
+      <p>
+        国家按事件发生地，跨国、换设备、清理存储或漏报会影响结果。请核实导出范围完整，避免把缺失回访当作零。标记“检查数据”的分组存在回访多于首玩的情况。
+      </p>
+    </details>
+    <script src="report.js"></script>
+  </body>
+</html>

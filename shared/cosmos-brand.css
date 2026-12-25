@@ -1,0 +1,134 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: auto;
+  max-width: 1170px;
+  padding: 0 5%;
+  background:
+    radial-gradient(ellipse at 70% 23%, #432a7c, transparent 46%),
+    radial-gradient(circle at 4% 48%, #12304a, transparent 35%), #090c21;
+  color: #fff;
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+}
+header,
+footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 26px 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+section {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 30px;
+  padding: 32px 0 60px;
+}
+strong,
+em,
+figcaption {
+  color: #78fadc;
+  font-style: normal;
+  letter-spacing: 2px;
+}
+h1 {
+  font-size: clamp(56px, 8vw, 108px);
+  line-height: 0.97;
+  letter-spacing: -0.06em;
+  margin: 22px 0;
+}
+h1 em {
+  letter-spacing: inherit;
+}
+p {
+  color: #d6dbf6;
+  max-width: 400px;
+  font-size: 20px;
+}
+.play {
+  display: inline-block;
+  padding: 16px 24px;
+  border-radius: 18px;
+  background: #78fadc;
+  color: #0e1731;
+  box-shadow: 0 5px #37abac;
+  margin: 12px 20px 12px 0;
+  font-weight: 800;
+}
+figure {
+  margin: 0;
+  text-align: center;
+  width: min(306px, 85vw);
+  flex: none;
+}
+video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9/16;
+  object-fit: cover;
+  border-radius: 30px;
+  outline: 5px solid #ffffff30;
+  box-shadow: 0 22px 90px #04031d99;
+}
+figcaption {
+  font-size: 14px;
+  margin-top: 18px;
+  letter-spacing: 0;
+}
+.worlds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 16px;
+}
+article {
+  color: #ccd3ef;
+  font-size: 15px;
+}
+img {
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  display: block;
+}
+h2 {
+  margin: 12px 0 4px;
+  font-size: 19px;
+  color: white;
+}
+footer {
+  margin-top: 40px;
+  border-top: 1px solid #ffffff36;
+  color: #abb5d4;
+}
+@media (max-width: 760px) {
+  section {
+    flex-direction: column;
+    text-align: center;
+    padding-top: 12px;
+  }
+  h1 {
+    font-size: 64px;
+  }
+  p {
+    font-size: 17px;
+  }
+  .worlds {
+    grid-template-columns: 1fr 1fr;
+  }
+  .play {
+    padding: 14px 18px;
+  }
+}

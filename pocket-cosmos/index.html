@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>吞噬宇宙 · 预告片与免费试玩</title>
+<meta name="description" content="拖动墨墨，从一粒星尘吃到整座城市。穿越十个世界，免费挑战 100 关。">
+<link rel="canonical" href="https://play.mini-games.win/pocket-cosmos/">
+<link rel="alternate" hreflang="en" href="https://play.mini-games.win/en/pocket-cosmos/">
+<link rel="alternate" hreflang="zh-CN" href="https://play.mini-games.win/pocket-cosmos/">
+<meta property="og:image" content="https://play.mini-games.win/covers/cosmos.webp">
+<meta property="og:title" content="吞噬宇宙"><meta property="og:description" content="拖动墨墨，从一粒星尘吃到整座城市。穿越十个世界，免费挑战 100 关。">
+<meta property="og:url" content="https://play.mini-games.win/pocket-cosmos/">
+<link rel="stylesheet" href="/shared/cosmos-brand.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"吞噬宇宙","description":"拖动墨墨，从一粒星尘吃到整座城市。穿越十个世界，免费挑战 100 关。","url":"https://play.mini-games.win/cosmos/","gamePlatform":"Web browser","isAccessibleForFree":true,"image":"https://play.mini-games.win/covers/cosmos.webp"}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-X9Q3GDPLZC"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X9Q3GDPLZC')</script>
+</head><body>
+<header><a href="/">✦　MINI GAMES</a><a id="language" href="/en/pocket-cosmos/">English</a></header>
+<main>
+<section><div><strong>★　POCKET COSMOS</strong>
+<h1>吞噬<em>宇宙</em></h1>
+<p>拖动墨墨，从一粒星尘吃到整座城市。穿越十个世界，免费挑战 100 关。</p>
+<a class="play" href="/cosmos/?via=brand">▶　免费开玩</a><a href="/guide/cosmos/">玩法攻略 ↗</a>
+</div>
+<figure><video aria-label="游戏预告" controls playsinline preload="none" poster="/cosmos/media/poster-zh.jpg" src="/cosmos/media/trailer-zh.mp4"></video>
+<figcaption><a href="/cosmos/media/trailer-zh.mp4" download>↓　下载竖屏预告 · 15s</a></figcaption></figure></section>
+<div class="worlds"><article><img alt="" width="540" height="360" src="/cosmos/media/world0.webp"><h2>沿街觅食</h2>沿街寻找星尘，积攒体型。</article><article><img alt="" width="540" height="360" src="/cosmos/media/world1.webp"><h2>吞噬城市</h2>从树木和小车吃到高楼。</article><article><img alt="" width="540" height="360" src="/cosmos/media/world2.webp"><h2>沙漠进化</h2>每次进化从三种能力里选一项。</article><article><img alt="" width="540" height="360" src="/cosmos/media/world3.webp"><h2>星际冲刺</h2>看准目标，按空格或点冲刺。</article><article><img alt="" width="540" height="360" src="/cosmos/media/world4.webp"><h2>每日竞速</h2>在每天更新的地图里挑战 60 秒纪录。</article></div>
+</main><footer>POCKET COSMOS<a href="/privacy.html">隐私政策</a></footer>
+<script>
+const via=new URLSearchParams(location.search).get('via')
+const channel=['shorts','tiktok','instagram','reddit','bilibili'].includes(via)?via:'brand'
+const play=document.querySelector('.play')
+play.href='/cosmos/?via='+channel
+document.querySelector('#language').href+='?via='+channel
+const track=name=>gtag('event',name,{game_id:'cosmos',site_lang:'zh',channel})
+track('brand_view')
+play.addEventListener('click',()=>track('brand_play'),{once:true})
+document.querySelector('video').addEventListener('playing',()=>track('trailer_play'),{once:true})
+</script></body></html>

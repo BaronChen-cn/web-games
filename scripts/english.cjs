@@ -59,6 +59,7 @@ ${scripts.join('\n')}
  })
  html=html.replace(/(src|href)="(\.\.\/shared\/|shared\/)/g,'$1="../$2').replace(/src="([\w-]+\.js(?:\?v=[\w-]+)?)"/g,'src="../../'+id+'/$1"')
  if(id==='home'){
+  html=html.replace('观看吞噬宇宙预告片 · 15 秒','Watch the Pocket Cosmos trailer · 15s')
   html=html.replace('</head>',`<style>
 .collections{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .collections a{flex:1 0 auto;text-align:center;font:650 14px system-ui;background:#153243;color:#9af4dd;border:1px solid #34576b;padding:11px 8px;border-radius:13px;text-decoration:none}
