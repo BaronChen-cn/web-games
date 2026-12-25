@@ -50,5 +50,7 @@ export function available(p: any) {
     rank(p.xp) >= 5,
     p.record >= 3,
     built === 18,
+    !!p.aurora,
+    !!p.solar,
   ]
 }

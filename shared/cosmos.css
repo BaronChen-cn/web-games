@@ -42,3 +42,6 @@ canvas.planet{width:min(100%,310px);height:auto;margin:auto;cursor:grab;filter:d
 .closet button{padding:7px 0;margin:0}
 .card button small{margin:2px 0}
 .card button:disabled{opacity:.69}
+.card input{display:block;width:100%;border-radius:12px;padding:12px;font:inherit;color:#fff;background:#111732;border:1px solid #646499;margin:8px 0;user-select:text}
+.card progress{width:100%;accent-color:#75ffca}
+#stats{color:#ffdc85;background:#332852}

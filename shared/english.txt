@@ -73,4 +73,4 @@ mario|Super Mario|Collect coins, jump over gaps and reach the end of each stage.
 wordle|Wordle|Guess the hidden word in six tries. Use the colored tiles to narrow your choices.
 memory|Memory|Turn over two cards at a time and remember where matching pairs are hidden.
 maze|Maze|Swipe or use the arrow keys to reach the exit in as few moves as possible.
-cosmos|Pocket Cosmos|Drag or use arrow keys to devour a city. Choose evolutions and turn the resources you collect into a tiny planet.
+cosmos|Pocket Cosmos|Drag or use arrow keys to swallow cities and stars. Explore 100 levels, build a planet and collect seasonal skins.

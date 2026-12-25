@@ -19,7 +19,7 @@ export function city(canvas: HTMLCanvasElement) {
     const mesh = new T.InstancedMesh(
       geom,
       new T.MeshLambertMaterial(),
-      i === 0 ? 10000 : 2600,
+      i === 0 ? 10000 : 3600,
     )
     mesh.frustumCulled = false
     scene.add(mesh)
@@ -102,13 +102,31 @@ export function city(canvas: HTMLCanvasElement) {
         span * 0.83,
         [
           0x509e8d, 0x282444, 0xd1aa6e, 0x87b9dc, 0x39304d, 0x126480, 0x558155,
-          0x292049,
+          0x292049, 0x171741, 0x400e43,
         ][w.biome],
         2,
       )
     if (k === 0) {
       block(0, 3, 0, 6, 6, 6, c, 1)
       block(0, 6, 0, 3, 2, 3, 0xfff7a6, 1)
+    }
+    if (w.biome >= 8 && k === 2) {
+      block(0, 6, 0, 8, 7, 19, 0xd5dcff, 1)
+      block(0, 10, -2, 6, 5, 9, c, 1)
+      for (const sign of [-1, 1]) {
+        block(sign * 6, 5, 3, 7, 3, 9, c)
+        block(sign * 4, 6, 10, 3, 3, 6, 0x74ffff)
+      }
+      return
+    }
+    if (w.biome >= 8 && k === 3) {
+      block(0, 8, 0, 11, 16, 11, 0xbecdef, 2)
+      block(0, 17, 0, 8, 6, 8, c, 1)
+      for (const sign of [-1, 1]) {
+        block(sign * 10, 9, 0, 10, 2, 16, 0x6975ff)
+        for (const j of [-5, 0, 5]) block(sign * 10, 10, j, 10, 1, 1, 0xbbeeff)
+      }
+      return
     }
     if (k === 1) {
       block(0, 5, 0, 3, 10, 3, 0x995b45)
@@ -125,7 +143,7 @@ export function city(canvas: HTMLCanvasElement) {
           16,
           [
             0x2aaf76, 0x51d5c9, 0x2aaf76, 0x559cc4, 0xe37336, 0xff8ca0,
-            0x318641, 0x7b5bff,
+            0x318641, 0x7b5bff, 0x77caff, 0xfc6b58,
           ][w.biome],
           1,
         )
@@ -138,7 +156,7 @@ export function city(canvas: HTMLCanvasElement) {
         10,
         [
           0x9ee65d, 0x9795ff, 0x95dd66, 0xf7ffff, 0xffaa33, 0xffcc8b, 0xb8e158,
-          0x38ebff,
+          0x38ebff, 0xac92ff, 0xffdc61,
         ][w.biome],
         1,
       )
@@ -225,6 +243,24 @@ export function city(canvas: HTMLCanvasElement) {
       for (let i = 0; i < 4; i++)
         block(0, 12 + i * 12, 0, 24 - i * 2, 3, 24 - i * 2, 0x63ffff, 2)
       block(0, 60 + Math.sin(w.elapsed * 2), 0, 13, 18, 13, 0xff68cf, 1)
+    } else if (k === 4 && w.biome >= 8) {
+      const solar = w.biome === 9
+      const y = 21 + Math.sin(w.elapsed * 1.8 + o.hue) * 3
+      block(0, y, 0, 26, 26, 26, solar ? 0xff8533 : c, 1)
+      block(0, y, 0, 36, 2, 36, solar ? 0xffdd77 : 0x9aefff, 2)
+      for (let j = 0; j < 3; j++) {
+        const a = w.elapsed * 1.6 + j * 2.094
+        block(
+          Math.cos(a) * 16,
+          y + Math.sin(a) * 8,
+          Math.sin(a) * 14,
+          5,
+          5,
+          5,
+          solar ? 0xffdd65 : 0xeacbff,
+          1,
+        )
+      }
     } else if (k === 4) {
       block(0, 25, 0, 24, 50, 24, w.night ? 0x545082 : 0x687dae)
       block(0, 51, 0, 25, 3, 25, c)
@@ -233,6 +269,9 @@ export function city(canvas: HTMLCanvasElement) {
         block(0, j, 12, 18, 4, 1, w.night ? 0xffcb76 : 0xc7f6ff)
     }
   }
+  let px = Math.min(devicePixelRatio, 1.5),
+    slow = 0,
+    last = 0
   return (
     w: World,
     width: number,
@@ -241,7 +280,14 @@ export function city(canvas: HTMLCanvasElement) {
     ring: number,
   ) => {
     if (renderer.getContext().isContextLost()) throw Error('WebGL lost')
-    const px = Math.min(devicePixelRatio, 1.5)
+    const now = performance.now()
+    slow =
+      now - last > 38 && now - last < 200 ? slow + 1 : Math.max(0, slow - 1)
+    last = now
+    if (slow >= 20) {
+      px = Math.max(0.8, px - 0.25)
+      slow = 0
+    }
     if (
       canvas.width !== Math.floor(width * px) ||
       canvas.height !== Math.floor(height * px)
@@ -273,12 +319,25 @@ export function city(canvas: HTMLCanvasElement) {
         0x094571,
         0xb89951,
         0x5134c7,
+        0x151237,
+        0x340e40,
       ][w.biome],
     )
     for (let i = 0; i < 8; i++)
       for (let j = 0; j < 8; j++) {
         const x = 64 + i * 128,
           z = 64 + j * 128
+        if (w.biome >= 8) {
+          for (let n = 0; n < 9; n++) {
+            const u = x + ((j * 29 + n * 53) % 124) - 62,
+              v = z + ((i * 73 + n * 31) % 124) - 62
+            if (Math.abs(u - w.x) > a + 20 || Math.abs(v - w.z) > b * 1.25 + 20)
+              continue
+            const sz = 1.1 + Math.sin(n + w.elapsed * 2 + i) * 0.65
+            part(u, -0.6, v, sz, 0.25, sz, n % 3 ? 0xc6ccff : 0xffd984)
+          }
+          continue
+        }
         part(
           x,
           -0.5,
@@ -288,12 +347,12 @@ export function city(canvas: HTMLCanvasElement) {
           114,
           [
             0x87d6a6, 0x514879, 0xffdd90, 0xd9f1ff, 0x67526d, 0x218cad,
-            0x90b952, 0x343069,
+            0x90b952, 0x343069, 0x363468, 0x562752,
           ][w.biome],
         )
         const stripe = [
           0xffdb96, 0xff66f1, 0x94faff, 0xfaffff, 0xffb137, 0x8dffff, 0xffebb1,
-          0x32faff,
+          0x32faff, 0x95bcff, 0xffcc77,
         ][w.biome]
         part(x + (w.biome === 2 ? w.flow : 0), -0.8, z - 64, 24, 0.2, 1, stripe)
         part(x - 64, -0.8, z, 1, 0.2, 24, stripe)
@@ -311,6 +370,9 @@ export function city(canvas: HTMLCanvasElement) {
       )
         model(o, w)
     for (const m of groups) {
+      if (!m.count) continue
+      m.instanceMatrix.addUpdateRange(0, m.count * 16)
+      m.instanceColor?.addUpdateRange(0, m.count * 3)
       m.instanceMatrix.needsUpdate = true
       if (m.instanceColor) m.instanceColor.needsUpdate = true
     }

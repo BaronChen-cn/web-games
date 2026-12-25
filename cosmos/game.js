@@ -1,4 +1,43 @@
 (() => {
+  // cosmos/season.ts
+  var seasonId = (day2) => Math.floor((day2 + 3) / 28);
+  function season(p, day2) {
+    const id = seasonId(day2);
+    if (p.season?.id !== id)
+      p.season = { id, points: 0, rounds: 0, wins: 0, top: 0 };
+    return p.season;
+  }
+  function record(p, day2, w2, won) {
+    const s = season(p, day2);
+    const earned = Math.min(100, Math.floor(w2.count / 5)) + (won ? 50 : 0) + (w2.daily || w2.race ? 25 : 0);
+    s.points += earned;
+    s.rounds++;
+    s.wins += +won;
+    s.top = Math.max(s.top, w2.score);
+    p.aurora ||= s.points >= 600;
+    p.solar ||= !!p.stars[100];
+    const mode = w2.daily ? "daily" : w2.race ? "race" : "tour";
+    p.history = [
+      { day: day2, level: w2.level, score: w2.score, mode, won },
+      ...p.history || []
+    ].slice(0, 10);
+    p.highs = { ...p.highs, [mode]: Math.max(p.highs?.[mode] || 0, w2.score) };
+    return earned;
+  }
+  function valid(p) {
+    const n = (v, max = 1e9) => Number.isSafeInteger(v) && v >= 0 && v <= max;
+    const three = (v, max) => Array.isArray(v) && v.length === 3 && v.every((x) => n(x, max));
+    return p && Object.keys(p).every(
+      (k) => /^[A-Za-z][A-Za-z0-9]*$/.test(k) && !["constructor", "prototype", "toString"].includes(k)
+    ) && (!p.season || ["id", "points", "rounds", "wins", "top"].every((k) => n(p.season[k]))) && (!p.highs || ["tour", "daily", "race"].every(
+      (k) => p.highs[k] === void 0 || n(p.highs[k])
+    )) && n(p.level, 100) && p.level >= 1 && three(p.stock, 1e9) && three(p.built, 6) && n(p.skin, 9) && n(p.xp) && n(p.plays) && typeof p.stars === "object" && p.stars !== null && !Array.isArray(p.stars) && Object.entries(p.stars).every(([k, v]) => n(+k, 100) && v === true) && (!p.history || Array.isArray(p.history) && p.history.length <= 10 && p.history.every(
+      (r) => r && n(r.day, 1e5) && n(r.level, 100) && r.level > 0 && n(r.score) && ["daily", "tour", "race"].includes(r.mode)
+    )) && (!p.tasks || n(p.tasks.date) && ["values", "claimed"].every(
+      (k) => Array.isArray(p.tasks[k]) && p.tasks[k].length === 4
+    ) && p.tasks.values.every((v) => n(v)) && p.tasks.claimed.every((v) => typeof v === "boolean")) && (!p.nickname || typeof p.nickname === "string" && p.nickname.length <= 24);
+  }
+
   // cosmos/globe.ts
   var yaw = 0;
   var pitch = 0.2;
@@ -165,7 +204,9 @@
       rank(p.xp) >= 2,
       rank(p.xp) >= 5,
       p.record >= 3,
-      built === 18
+      built === 18,
+      !!p.aurora,
+      !!p.solar
     ];
   }
 
@@ -232,13 +273,14 @@
       this.race = race2;
       this.biome = Math.floor((level2 - 1) / 10);
       this.level = level2;
+      if (level2 === 100 && !race2) this.boss.hp = 5;
       this.seed = seed;
       this.daily = daily2;
       const random = rng(seed);
       this.draws = rng(seed + 71);
       this.time = race2 ? 90 : daily2 ? 60 : 180;
-      this.goal = daily2 ? 220 : level2 <= 20 ? 160 + level2 * 28 : 510 + this.biome * 32 + (level2 - 1) % 10 * 15;
-      this.night = this.biome === 1;
+      this.goal = daily2 ? 220 : level2 <= 20 ? 160 + level2 * 28 : this.biome >= 8 ? 730 + (this.biome - 8) * 55 + (level2 - 1) % 10 * 8 : 510 + this.biome * 32 + (level2 - 1) % 10 * 15;
+      this.night = this.biome === 1 || this.biome >= 8;
       for (let a = 0; a < 32; a++)
         for (let b = 0; b < 32; b++) {
           const x = a * 32 + 16 + random() * 10 - 5, z = b * 32 + 16 + random() * 10 - 5;
@@ -310,13 +352,15 @@
       const traction = this.biome === 3 && this.dash <= 0 ? 3.6 : 12;
       const current = this.biome === 5 ? Math.sin(this.elapsed * 0.9) * 48 : 0;
       const boostLane = this.biome === 7 && (this.x % 128 < 10 || this.z % 128 < 10);
-      const speed = (boostLane ? 1.55 : 1) * (this.heat > 0 && this.dash <= 0 ? 0.55 : 1) * (82 + this.radius * 0.8 + this.power[1] * 16) * (this.dash > 0 ? 1.85 : 1);
-      this.vx += (dx2 * speed + this.flow - this.vx) * Math.min(1, dt * traction);
-      this.vz += (dz2 * speed + current - this.vz) * Math.min(1, dt * traction);
+      const orbit = this.biome === 8 && this.dash <= 0 ? 0.085 : 0;
+      const pulse = this.biome === 9 && this.elapsed % 10 >= 6;
+      const speed = (pulse ? 1.25 : 1) * (boostLane ? 1.55 : 1) * (this.heat > 0 && this.dash <= 0 ? 0.55 : 1) * (82 + this.radius * 0.8 + this.power[1] * 16) * (this.dash > 0 ? 1.85 : 1);
+      this.vx += (dx2 * speed + this.flow - orbit * (this.z - 512) - this.vx) * Math.min(1, dt * traction);
+      this.vz += (dz2 * speed + current + orbit * (this.x - 512) - this.vz) * Math.min(1, dt * traction);
       this.x = limit(this.x + this.vx * dt, 5, 1019);
       this.z = limit(this.z + this.vz * dt, 5, 1019);
       if (this.elapsed - this.last > 2) this.chain = 0;
-      const reach = (this.biome === 6 && this.elapsed % 8 < 3 ? 20 : 0) + this.radius + 7 + this.power[0] * 8 + (this.dash > 0 ? 10 : 0);
+      const reach = (pulse ? 26 : 0) + (this.biome === 6 && this.elapsed % 8 < 3 ? 20 : 0) + this.radius + 7 + this.power[0] * 8 + (this.dash > 0 ? 10 : 0);
       for (const o of this.objects) {
         if (o.sink) {
           if (o.sink < 1)
@@ -344,7 +388,7 @@
         const b = this.boss;
         if (!b.phase) {
           this.cool = 0;
-          this.time = Math.max(this.time, 25);
+          this.time = Math.max(this.time, this.level === 100 ? 35 : 25);
         }
         b.phase += dt;
         b.x = 512 + Math.cos(b.phase * 0.42) * 185;
@@ -395,7 +439,7 @@
       const mesh = new T.InstancedMesh(
         geom,
         new T.MeshLambertMaterial(),
-        i === 0 ? 1e4 : 2600
+        i === 0 ? 1e4 : 3600
       );
       mesh.frustumCulled = false;
       scene.add(mesh);
@@ -461,13 +505,33 @@
             3747917,
             1205376,
             5603669,
-            2695241
+            2695241,
+            1513281,
+            4197955
           ][w2.biome],
           2
         );
       if (k === 0) {
         block(0, 3, 0, 6, 6, 6, c, 1);
         block(0, 6, 0, 3, 2, 3, 16775078, 1);
+      }
+      if (w2.biome >= 8 && k === 2) {
+        block(0, 6, 0, 8, 7, 19, 14015743, 1);
+        block(0, 10, -2, 6, 5, 9, c, 1);
+        for (const sign of [-1, 1]) {
+          block(sign * 6, 5, 3, 7, 3, 9, c);
+          block(sign * 4, 6, 10, 3, 3, 6, 7667711);
+        }
+        return;
+      }
+      if (w2.biome >= 8 && k === 3) {
+        block(0, 8, 0, 11, 16, 11, 12504559, 2);
+        block(0, 17, 0, 8, 6, 8, c, 1);
+        for (const sign of [-1, 1]) {
+          block(sign * 10, 9, 0, 10, 2, 16, 6911487);
+          for (const j of [-5, 0, 5]) block(sign * 10, 10, j, 10, 1, 1, 12316415);
+        }
+        return;
       }
       if (k === 1) {
         block(0, 5, 0, 3, 10, 3, 10050373);
@@ -490,7 +554,9 @@
               14906166,
               16747680,
               3245633,
-              8084479
+              8084479,
+              7850751,
+              16542552
             ][w2.biome],
             1
           );
@@ -509,7 +575,9 @@
             16755251,
             16764043,
             12116312,
-            3730431
+            3730431,
+            11309823,
+            16768097
           ][w2.biome],
           1
         );
@@ -596,6 +664,24 @@
         for (let i = 0; i < 4; i++)
           block(0, 12 + i * 12, 0, 24 - i * 2, 3, 24 - i * 2, 6553599, 2);
         block(0, 60 + Math.sin(w2.elapsed * 2), 0, 13, 18, 13, 16738511, 1);
+      } else if (k === 4 && w2.biome >= 8) {
+        const solar = w2.biome === 9;
+        const y = 21 + Math.sin(w2.elapsed * 1.8 + o.hue) * 3;
+        block(0, y, 0, 26, 26, 26, solar ? 16745779 : c, 1);
+        block(0, y, 0, 36, 2, 36, solar ? 16768375 : 10153983, 2);
+        for (let j = 0; j < 3; j++) {
+          const a = w2.elapsed * 1.6 + j * 2.094;
+          block(
+            Math.cos(a) * 16,
+            y + Math.sin(a) * 8,
+            Math.sin(a) * 14,
+            5,
+            5,
+            5,
+            solar ? 16768357 : 15387647,
+            1
+          );
+        }
       } else if (k === 4) {
         block(0, 25, 0, 24, 50, 24, w2.night ? 5525634 : 6847918);
         block(0, 51, 0, 25, 3, 25, c);
@@ -604,9 +690,16 @@
           block(0, j, 12, 18, 4, 1, w2.night ? 16763766 : 13104895);
       }
     }
+    let px = Math.min(devicePixelRatio, 1.5), slow = 0, last = 0;
     return (w2, width2, height2, zoom2, ring) => {
       if (renderer.getContext().isContextLost()) throw Error("WebGL lost");
-      const px = Math.min(devicePixelRatio, 1.5);
+      const now = performance.now();
+      slow = now - last > 38 && now - last < 200 ? slow + 1 : Math.max(0, slow - 1);
+      last = now;
+      if (slow >= 20) {
+        px = Math.max(0.8, px - 0.25);
+        slow = 0;
+      }
       if (canvas.width !== Math.floor(width2 * px) || canvas.height !== Math.floor(height2 * px))
         renderer.setSize(width2 * px, height2 * px, false);
       const a = width2 / zoom2 / 2, b = height2 / zoom2 / 2;
@@ -633,12 +726,24 @@
           w2.erupting ? 16732456 : 8531762,
           607601,
           12097873,
-          5321927
+          5321927,
+          1380919,
+          3411520
         ][w2.biome]
       );
       for (let i = 0; i < 8; i++)
         for (let j = 0; j < 8; j++) {
           const x = 64 + i * 128, z = 64 + j * 128;
+          if (w2.biome >= 8) {
+            for (let n = 0; n < 9; n++) {
+              const u = x + (j * 29 + n * 53) % 124 - 62, v = z + (i * 73 + n * 31) % 124 - 62;
+              if (Math.abs(u - w2.x) > a + 20 || Math.abs(v - w2.z) > b * 1.25 + 20)
+                continue;
+              const sz = 1.1 + Math.sin(n + w2.elapsed * 2 + i) * 0.65;
+              part(u, -0.6, v, sz, 0.25, sz, n % 3 ? 13028607 : 16767364);
+            }
+            continue;
+          }
           part(
             x,
             -0.5,
@@ -654,7 +759,9 @@
               6771309,
               2198701,
               9484626,
-              3420265
+              3420265,
+              3552360,
+              5646162
             ][w2.biome]
           );
           const stripe = [
@@ -665,7 +772,9 @@
             16757047,
             9306111,
             16772017,
-            3341055
+            3341055,
+            9813247,
+            16764023
           ][w2.biome];
           part(x + (w2.biome === 2 ? w2.flow : 0), -0.8, z - 64, 24, 0.2, 1, stripe);
           part(x - 64, -0.8, z, 1, 0.2, 24, stripe);
@@ -679,6 +788,9 @@
         if (o.sink < 1 && (o.sink || Math.abs(o.x - w2.x) < a + 44 && Math.abs(o.z - w2.z) < b * 1.25 + 90))
           model(o, w2);
       for (const m of groups) {
+        if (!m.count) continue;
+        m.instanceMatrix.addUpdateRange(0, m.count * 16);
+        m.instanceColor?.addUpdateRange(0, m.count * 3);
         m.instanceMatrix.needsUpdate = true;
         if (m.instanceColor) m.instanceColor.needsUpdate = true;
       }
@@ -725,6 +837,7 @@
     best: 0,
     ...read("cosmos-v1", {})
   };
+  if (profile.level === 80 && profile.stars[80]) profile.level = 81;
   if (profile.level === 50 && profile.stars[50]) profile.level = 51;
   if (profile.level === 20 && profile.stars[20]) profile.level = 21;
   var reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -740,7 +853,9 @@
     16742475,
     10079487,
     16738734,
-    12033791
+    12033791,
+    5570545,
+    16756273
   ];
   var params = new URLSearchParams(location.search);
   function event(name, extra = {}) {
@@ -858,7 +973,9 @@
     t("\u706B\u5C71\u5927\u9646", "Lava Lands"),
     t("\u73CA\u745A\u6DF1\u6D77", "Coral Depths"),
     t("\u6050\u9F99\u5C71\u8C37", "Dino Valley"),
-    t("\u672A\u6765\u90FD\u5E02", "Cyber City")
+    t("\u672A\u6765\u90FD\u5E02", "Cyber City"),
+    t("\u661F\u73AF\u94F6\u6CB3", "Orbital Galaxy"),
+    t("\u6052\u661F\u4E4B\u5FC3", "Solar Core")
   ][Math.floor((level2 - 1) / 10)];
   var rules = [
     t("\u6536\u96C6\u661F\u5C18\uFF0C\u541E\u566C\u57CE\u5E02", "Collect gems and devour the city"),
@@ -868,7 +985,9 @@
     t("\u51B2\u523A\u7A7F\u8FC7\u53D1\u4EAE\u7684\u7194\u5CA9\u5E26", "Dash across glowing lava lanes"),
     t("\u5C0F\u5FC3\u4E0A\u4E0B\u6D8C\u52A8\u7684\u6D77\u6D41", "Ride the vertical currents"),
     t("\u6BCF 8 \u79D2\u89E6\u53D1 3 \u79D2\u5F3A\u5F15\u529B", "Magnet surge every 8 seconds"),
-    t("\u6CBF\u53D1\u5149\u8F66\u9053\u52A0\u901F", "Speed up on neon lanes")
+    t("\u6CBF\u53D1\u5149\u8F66\u9053\u52A0\u901F", "Speed up on neon lanes"),
+    t("\u51B2\u523A\u6446\u8131\u8F68\u9053\u5F15\u529B", "Dash to break free of orbital pull"),
+    t("\u6052\u661F\u8109\u51B2\u52A0\u901F\u5E76\u6269\u5927\u5F15\u529B", "Solar pulses boost speed and reach")
   ];
   function races() {
     dialog("races", t("\u9650\u65F6\u7ADE\u901F", "Time trial"));
@@ -879,15 +998,227 @@
         "Race the CPU for 90 seconds. Most objects swallowed wins."
       )
     );
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       const level2 = i * 10 + 1;
       const button = btn(
-        ["\u2600\uFE0F", "\u{1F303}", "\u{1F334}", "\u2744\uFE0F", "\u{1F30B}", "\u{1F420}", "\u{1F995}", "\u{1F6F8}"][i] + " " + region(level2),
+        ["\u2600\uFE0F", "\u{1F303}", "\u{1F334}", "\u2744\uFE0F", "\u{1F30B}", "\u{1F420}", "\u{1F995}", "\u{1F6F8}", "\u{1FA90}", "\u2600\uFE0F"][i] + " " + region(level2),
         () => start(level2, false, 0, true)
       );
       node("small", rules[i], button);
     }
     btn(t("\u8FD4\u56DE", "Back"), menu);
+  }
+  var online = document.body.dataset.cloud === "enabled";
+  var input = (hint, type = "text") => {
+    const box = node("input");
+    box.placeholder = hint;
+    box.type = type;
+    box.setAttribute("aria-label", hint);
+    return box;
+  };
+  function stats() {
+    dialog("stats", t("\u6211\u7684\u6218\u7EE9", "Player log"));
+    const nickname = input(t("\u6635\u79F0", "Nickname"));
+    nickname.maxLength = 16;
+    nickname.value = profile.nickname || "MOMO";
+    const feedback = node("small", t("\u4FDD\u5B58\u5728\u6B64\u6D4F\u89C8\u5668", "Stored in this browser"));
+    btn(t("\u4FDD\u5B58\u6635\u79F0", "Save nickname"), () => {
+      const value = nickname.value.trim();
+      if (!/^[\p{L}\p{N}_ -]{1,16}$/u.test(value)) {
+        feedback.textContent = t(
+          "\u8BF7\u4F7F\u7528 1\u201316 \u4E2A\u5B57\u6BCD\u3001\u6C49\u5B57\u6216\u6570\u5B57",
+          "Use 1\u201316 letters or digits"
+        );
+        return;
+      }
+      profile.nickname = value;
+      persist();
+      feedback.textContent = durable ? t("\u5DF2\u4FDD\u5B58", "Saved") : t("\u65E0\u6CD5\u5B58\u6863", "Save failed");
+    });
+    const s = season(profile, day());
+    node("p", t("\u7B2C ", "Season ") + s.id + " \xB7 " + s.points + " / 600 \u2726");
+    const bar = node("progress");
+    bar.max = 600;
+    bar.value = s.points;
+    node(
+      "small",
+      t("\u8D5B\u5B63\u7ED3\u675F ", "Ends ") + new Date(((s.id + 1) * 28 - 3) * 864e5).toISOString().slice(0, 10) + " UTC"
+    );
+    node(
+      "small",
+      t(
+        "\u6BCF\u541E 5 \u4EF6 +1\uFF08\u4E0A\u9650 100\uFF09\uFF0C\u80DC\u5229 +50\uFF0C\u6BCF\u65E5\u6216\u7ADE\u901F +25\u3002600 \u5206\u89E3\u9501\u6781\u5149\u3002",
+        "Earn 1 per 5 items (max 100), 50 per win and 25 for daily or CPU runs. Unlock Aurora at 600."
+      )
+    );
+    node(
+      "p",
+      t("\u672C\u5B63\u80DC\u573A ", "Season wins ") + s.wins + "/" + s.rounds + " \xB7 \u2605 " + s.top
+    );
+    const modes = {
+      tour: t("\u65C5\u7A0B", "Tour"),
+      daily: t("\u6BCF\u65E5", "Daily"),
+      race: t("\u7ADE\u901F", "Race")
+    };
+    node(
+      "small",
+      t("\u5404\u6A21\u5F0F\u6700\u9AD8\u5206 \xB7 ", "High scores \xB7 ") + Object.keys(modes).map((k) => modes[k] + " " + (profile.highs?.[k] || 0)).join(" \xB7 ")
+    );
+    if (online)
+      btn(
+        t("\u8D26\u53F7\u3001\u4E91\u5B58\u6863\u4E0E\u6BCF\u65E5\u699C", "Account, saves & daily board"),
+        () => cloud()
+      ).id = "cloud";
+    const tools = node("div", "", card, "orbit-tools");
+    btn(
+      t("\u5BFC\u51FA\u5B58\u6863", "Export save"),
+      () => {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(
+          new Blob([JSON.stringify(profile)], { type: "application/json" })
+        );
+        link.download = "cosmos-save.json";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 5e3);
+      },
+      false,
+      tools
+    );
+    btn(
+      t("\u5BFC\u5165\u5B58\u6863", "Import save"),
+      () => {
+        const file = document.createElement("input");
+        file.type = "file";
+        file.accept = ".json";
+        file.onchange = async () => {
+          try {
+            const data = file.files?.[0];
+            if (!data || data.size > 6e4) throw Error();
+            restore(JSON.parse(await data.text()));
+          } catch {
+            feedback.textContent = t("\u5B58\u6863\u4E0D\u53EF\u7528", "Invalid save");
+          }
+        };
+        file.click();
+      },
+      false,
+      tools
+    );
+    if (read("cosmos-previous", null))
+      btn(
+        t("\u6062\u590D\u4E0A\u6B21\u5BFC\u5165\u524D\u7684\u8FDB\u5EA6", "Undo last import"),
+        () => restore(read("cosmos-previous", null))
+      );
+    btn(t("\u8FD4\u56DE", "Back"), menu, true);
+    node("p", t("\u6700\u8FD1\u5341\u5C40", "Last ten rounds"));
+    for (const r of profile.history || []) {
+      node(
+        "small",
+        new Date(r.day * 864e5).toISOString().slice(5, 10) + " \xB7 " + modes[r.mode] + " " + r.level + " \xB7 " + r.score + (r.won ? " \u2713" : "")
+      );
+    }
+  }
+  function restore(data) {
+    if (!valid(data)) throw Error();
+    if (!confirm(
+      t(
+        "\u66FF\u6362\u672C\u673A\u8FDB\u5EA6\uFF1F\u5C06\u4FDD\u7559\u4E0A\u4E00\u6B21\u5907\u4EFD\u3002",
+        "Replace local progress? A backup will be kept."
+      )
+    ))
+      return;
+    if (!save("cosmos-previous", profile) || !save("cosmos-v1", data))
+      throw Error();
+    location.reload();
+  }
+  async function api(action, data = {}) {
+    const res = await fetch("/api/cosmos/" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) throw Error(String(res.status));
+    return res.json();
+  }
+  var dailyRun = null;
+  async function cloud() {
+    dialog("cloud", t("\u4E91\u7AEF\u4E0E\u6BCF\u65E5\u699C", "Cloud & daily board"));
+    const current = card, notice = node("small", t("\u6B63\u5728\u8FDE\u63A5", "Connecting"));
+    const back = () => btn(t("\u8FD4\u56DE", "Back"), stats, true);
+    function action(label, fn) {
+      const b = btn(label, async () => {
+        b.disabled = true;
+        try {
+          await fn();
+        } catch (e) {
+          notice.textContent = String(e).includes("409") ? t(
+            "\u7248\u672C\u51B2\u7A81\u6216\u7528\u6237\u540D\u5DF2\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0",
+            "Conflict or name taken. Refresh first."
+          ) : t(
+            "\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u8F93\u5165\u6216\u91CD\u65B0\u767B\u5F55",
+            "Check your input or sign in again"
+          );
+        } finally {
+          b.disabled = false;
+        }
+      });
+    }
+    try {
+      const user = await api("status");
+      if (card !== current) return;
+      notice.textContent = user.name + " \xB7 " + t("\u4E91\u5B58\u6863\u7248\u672C ", "Cloud revision ") + user.rev;
+      action(t("\u4E0A\u4F20\u672C\u673A\u8FDB\u5EA6", "Upload local save"), async () => {
+        if (user.rev && !confirm(t("\u8986\u76D6\u4E91\u7AEF\u5B58\u6863\uFF1F", "Overwrite cloud save?")))
+          return;
+        await api("upload", { rev: user.rev, profile });
+        await cloud();
+      });
+      if (user.rev)
+        action(
+          t("\u6062\u590D\u4E91\u7AEF\u8FDB\u5EA6", "Restore cloud save"),
+          async () => restore((await api("download")).profile)
+        );
+      if (dailyRun?.day === day())
+        action(
+          t("\u63D0\u4EA4\u4ECA\u65E5\u6210\u7EE9\u5E76\u516C\u5F00\u6635\u79F0", "Post today\u2019s run and public nickname"),
+          async () => {
+            await api("score", { ...dailyRun, nick: profile.nickname || "MOMO" });
+            dailyRun = null;
+            await cloud();
+          }
+        );
+      action(t("\u9000\u51FA\u8D26\u53F7", "Sign out"), async () => {
+        await api("logout");
+        stats();
+      });
+      back();
+      node("p", t("\u4ECA\u65E5\u5168\u7403\u699C \xB7 \u524D 20", "Daily top 20 worldwide"));
+      if (!user.board.length) node("small", t("\u6682\u65E0\u6210\u7EE9", "No entries yet"));
+      user.board.forEach(
+        (r, i) => node("p", "#" + (i + 1) + "  " + r.nick + "  \u2605 " + r.score)
+      );
+    } catch (e) {
+      if (card !== current) return;
+      if (!String(e).includes("401")) {
+        notice.textContent = t("\u670D\u52A1\u4E0D\u53EF\u7528", "Service unavailable");
+        back();
+        return;
+      }
+      notice.textContent = t(
+        "\u8D26\u53F7\u9650 4\u201324 \u4F4D\u82F1\u6587\u3001\u6570\u5B57\u6216\u4E0B\u5212\u7EBF\uFF0C\u5BC6\u7801\u81F3\u5C11 12 \u4F4D\u3002\u4EC5\u4E3B\u52A8\u4E0A\u4F20\u5B58\u6863\uFF0C\u63D0\u4EA4\u6210\u7EE9\u65F6\u53D1\u9001\u64CD\u4F5C\u8BB0\u5F55\u3002",
+        "Use 4\u201324 letters A\u2013Z, digits or underscores and a 12+ character password. Uploads are manual. Score submission sends gameplay inputs."
+      );
+      const name = input(t("\u8D26\u53F7", "Account")), password = input(t("\u5BC6\u7801", "Password"), "password");
+      for (const [route, label] of [
+        ["login", t("\u767B\u5F55", "Sign in")],
+        ["register", t("\u6CE8\u518C", "Register")]
+      ])
+        action(label, async () => {
+          await api(route, { name: name.value, password: password.value });
+          await cloud();
+        });
+      back();
+    }
   }
   function growth() {
     const q = dailyState(profile, day());
@@ -902,7 +1233,7 @@
       line
     ).id = "tasks";
     btn(
-      "\u2726 " + t("\u56FE\u9274", "Skins") + " " + available(profile).filter(Boolean).length + "/8",
+      "\u2726 " + t("\u56FE\u9274", "Skins") + " " + available(profile).filter(Boolean).length + "/10",
       skins,
       false,
       line
@@ -974,7 +1305,29 @@
   }
   function skins() {
     dialog("skins", t("\u58A8\u58A8\u56FE\u9274", "MOMO collection"));
-    const names = en ? ["Orbit", "Kitten", "Crown", "Moons", "Ember", "Frost", "Bloom", "Nova"] : ["\u521D\u59CB", "\u732B\u8033", "\u7687\u51A0", "\u536B\u661F", "\u706B\u7130", "\u51B0\u6676", "\u7E41\u82B1", "\u65B0\u661F"];
+    const names = en ? [
+      "Orbit",
+      "Kitten",
+      "Crown",
+      "Moons",
+      "Ember",
+      "Frost",
+      "Bloom",
+      "Nova",
+      "Aurora",
+      "Solar"
+    ] : [
+      "\u521D\u59CB",
+      "\u732B\u8033",
+      "\u7687\u51A0",
+      "\u536B\u661F",
+      "\u706B\u7130",
+      "\u51B0\u6676",
+      "\u7E41\u82B1",
+      "\u65B0\u661F",
+      "\u6781\u5149",
+      "\u6052\u661F"
+    ];
     const requirements = [0, 1, 5, 12, 2, 5, 3, 18];
     const shelf = node("div", "", card, "closet");
     available(profile).forEach((ok, i) => {
@@ -1014,7 +1367,7 @@
       c.stroke();
       node("strong", names[i], b);
       b.disabled = !ok;
-      const need = i === 6 ? t("\u8FDE\u7B7E 3 \u5929", "3-day streak") : i === 4 || i === 5 ? "LV " + requirements[i] : t("\u5EFA\u9020 ", "Build ") + requirements[i];
+      const need = i === 8 ? t("\u8D5B\u5B63 600 \u5206", "600 season pts") : i === 9 ? t("\u901A\u5173 100 \u5173", "Beat level 100") : i === 6 ? t("\u8FDE\u7B7E 3 \u5929", "3-day streak") : i === 4 || i === 5 ? "LV " + requirements[i] : t("\u5EFA\u9020 ", "Build ") + requirements[i];
       node(
         "small",
         profile.skin === i ? t("\u5DF2\u7A7F\u6234", "Equipped") : ok ? t("\u7A7F\u6234", "Equip") : need,
@@ -1044,7 +1397,7 @@
       c.fill();
     }
     if (i >= 3) {
-      const n = [4, 9, 6, 10, 8][i - 3];
+      const n = [4, 9, 6, 10, 8, 12, 16][i - 3];
       c.rotate(time * (i === 3 ? 2 : 0.65));
       for (let j = 0; j < n; j++) {
         c.rotate(2 * Math.PI / n);
@@ -1108,6 +1461,7 @@
     c.arc(0, 30, 28, 0, Math.PI);
     c.stroke();
     c.restore();
+    label(profile.nickname || "MOMO", 713, 38, "#9dfaed");
     label("\u2605 " + w.score, 825, 106, "#ffda82");
     label(
       t("\u541E\u566C ", "Swallowed ") + w.count + "   \xB7   " + t("\u6700\u4F73\u8FDE\u51FB ", "Best combo ") + w.best,
@@ -1149,8 +1503,12 @@
     btn(t("\u5173\u5361", "Levels"), levels, false, row);
     btn(t("\u6BCF\u65E5 60 \u79D2", "Daily 60s"), () => start(11, true), false, row);
     btn(t("\u6211\u7684\u661F\u7403", "Planet"), () => planet(), false, row);
-    btn(t("\u{1F3C1} 90 \u79D2\u4EBA\u673A\u7ADE\u901F \xB7 \u516B\u5F20\u5730\u56FE", "\u{1F3C1} 90s CPU race \xB7 8 maps"), races);
+    btn(t("\u{1F3C1} 90 \u79D2\u4EBA\u673A\u7ADE\u901F \xB7 \u5341\u5F20\u5730\u56FE", "\u{1F3C1} 90s CPU race \xB7 10 maps"), races);
     growth();
+    btn(
+      (profile.nickname || "MOMO") + " \xB7 " + t("\u8D5B\u5B63\u4E0E\u6218\u7EE9", "Season & stats"),
+      stats
+    ).id = "stats";
     if (profile.daily === day())
       node("small", t("\u4ECA\u65E5\u6700\u4F73 ", "Daily best ") + profile.best);
     const link = node("a", t("\u73A9\u6CD5\u653B\u7565", "How to play"));
@@ -1159,7 +1517,7 @@
   }
   function levels() {
     dialog("levels", t("\u661F\u9645\u65C5\u7A0B", "Star tour"));
-    for (let j = 0; j < 8; j++) {
+    for (let j = 0; j < 10; j++) {
       node("p", region(j * 10 + 1));
       const grid = node("div", "", card, "grid");
       for (let i = 1 + 10 * j; i <= 10 + j * 10; i++)
@@ -1229,17 +1587,27 @@
     btn(t("\u653E\u5F03\u672C\u5C40", "Abandon round"), menu);
   }
   $("pause").onclick = pause;
-  function start(level2, daily2 = false, challenge = 0, race2 = false) {
-    $("city").style.visibility = "visible";
-    w = new World(level2, daily2 ? day() : level2 * 6079, daily2, race2);
-    reel.length = 0;
-    target = challenge;
-    if (!render && !$("city").hidden)
+  function initView() {
+    if (!render && !$("city").hidden && window.THREE)
       try {
         render = city($("city"));
       } catch {
         $("city").hidden = true;
       }
+  }
+  document.querySelector('script[src*="three.min.js"]')?.addEventListener("load", () => {
+    if (state === "run") initView();
+  });
+  function start(level2, daily2 = false, challenge = 0, race2 = false) {
+    $("city").style.visibility = "visible";
+    w = new World(level2, daily2 ? day() : level2 * 6079, daily2, race2);
+    commands = [];
+    tickBudget = 0;
+    pendingBoost = 0;
+    pendingSkill = -1;
+    reel.length = 0;
+    target = challenge;
+    initView();
     burst = delta = stageMark = 0;
     resize();
     zoom = Math.min(width, height) / 220;
@@ -1258,7 +1626,7 @@
     const won = w.race ? w.count > w.opponent.count : w.cleared;
     if (won && !w.race && !w.daily && w.level <= profile.level) {
       profile.stars[w.level] = true;
-      profile.level = Math.max(profile.level, Math.min(80, w.level + 1));
+      profile.level = Math.max(profile.level, Math.min(100, w.level + 1));
     }
     if (w.daily) {
       profile.best = Math.max(
@@ -1267,6 +1635,8 @@
       );
       profile.daily = w.seed;
     }
+    const points = record(profile, day(), w, won);
+    if (w.daily) dailyRun = { day: w.seed, steps: commands };
     profile.plays++;
     const earned = settle(profile, day(), w.count, w.best, won);
     const gains = w.inventory.map((v) => Math.floor(v * (1 + 0.5 * w.power[7])));
@@ -1298,13 +1668,14 @@
     );
     node("p", "\u{1F331} +" + gains[0] + "   \u2699\uFE0F +" + gains[1] + "   \u{1F3D9} +" + gains[2]);
     node("small", "+" + earned + " XP  \xB7  LV " + rank(profile.xp));
+    node("small", t("\u8D5B\u5B63\u79EF\u5206 +", "Season points +") + points);
     if (target)
       node(
         "p",
         w.score > target ? t("\u6311\u6218\u6210\u529F", "Challenge won") : t("\u6311\u6218\u76EE\u6807 ", "Beat ") + target
       );
     if (!durable) node("small", t("\u5B58\u6863\u4E0D\u53EF\u7528", "Storage unavailable"));
-    if (won && !w.race && !w.daily && w.level < 80 && profile.level > w.level)
+    if (won && !w.race && !w.daily && w.level < 100 && profile.level > w.level)
       btn(t("\u4E0B\u4E00\u5173", "Next level"), () => start(w.level + 1), true);
     btn(t("\u518D\u73A9\u4E00\u6B21", "Replay"), () => {
       event("game_restart");
@@ -1367,7 +1738,9 @@
         "#583d59",
         "#16758f",
         "#719447",
-        "#42387d"
+        "#42387d",
+        "#393273",
+        "#59204e"
       ][w.biome];
       ctx.fillRect(
         x - w.x * zoom,
@@ -1384,7 +1757,9 @@
           w.erupting ? "#ff6332" : "#962f31",
           "#104867",
           "#ad8c42",
-          "#704aff"
+          "#704aff",
+          "#181535",
+          "#380f40"
         ][w.biome];
         for (let i = 0; i <= 8; i++) {
           ctx.fillRect(
@@ -1411,10 +1786,10 @@
         ctx.fillText(
           [
             "\u2B50",
-            ["\u{1F333}", "\u{1F332}", "\u{1F334}", "\u{1F384}", "\u{1F341}", "\u{1F420}", "\u{1F33F}", "\u26A1"][w.biome],
-            "\u{1F699}",
-            "\u{1F3E0}",
-            ["\u{1F3E2}", "\u{1F3E2}", "\u{1F5FC}", "\u{1F48E}", "\u{1F30B}", "\u{1FAB8}", "\u{1F995}", "\u{1F6F8}"][w.biome]
+            ["\u{1F333}", "\u{1F332}", "\u{1F334}", "\u{1F384}", "\u{1F341}", "\u{1F420}", "\u{1F33F}", "\u26A1", "\u2604\uFE0F", "\u2728"][w.biome],
+            w.biome >= 8 ? "\u{1F680}" : "\u{1F699}",
+            w.biome >= 8 ? "\u{1F6F0}\uFE0F" : "\u{1F3E0}",
+            ["\u{1F3E2}", "\u{1F3E2}", "\u{1F5FC}", "\u{1F48E}", "\u{1F30B}", "\u{1FAB8}", "\u{1F995}", "\u{1F6F8}", "\u{1FA90}", "\u2600\uFE0F"][w.biome]
           ][o.k],
           u,
           v
@@ -1554,6 +1929,7 @@
       );
     if (w.biome === 6 && w.elapsed > 6 && w.elapsed % 8 < 3)
       $("note").textContent = t("\u5F3A\u5F15\u529B\u7206\u53D1", "Magnet surge");
+    if (w.biome === 9 && w.elapsed % 10 >= 6) $("note").textContent = rules[9];
     if (w.fighting) {
       const b = w.boss, u = x + (b.x - w.x) * zoom, v = y + (b.z - w.z) * zoom * 0.8, size = 50 * zoom;
       circle(u, v, size * 1.1, "#ffb164");
@@ -1657,6 +2033,14 @@
     }
     requestAnimationFrame(play);
   }
+  var commands = [];
+  var tickBudget = 0;
+  var pendingBoost = 0;
+  var pendingSkill = -1;
+  function boost() {
+    if (w.daily) pendingBoost = 1;
+    else w.boost();
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     if (state !== "run") return;
@@ -1665,7 +2049,19 @@
     const key = (a, b) => +(keys.has(a) || keys.has(b));
     const x = dx + key("ArrowRight", "KeyD") - key("ArrowLeft", "KeyA"), z = dz + key("ArrowDown", "KeyS") - key("ArrowUp", "KeyW"), len = Math.max(1, Math.hypot(x, z));
     const before = w.count, oldScore = w.score;
-    w.step(dt, x / len, z / len);
+    if (w.daily) {
+      tickBudget += dt;
+      while (tickBudget >= 1 / 30 && !w.done && !w.choices.length) {
+        const u = Math.round(100 * x / len), v = Math.round(100 * z / len), d = Math.max(100, Math.hypot(u, v));
+        commands.push([u, v, pendingBoost, pendingSkill]);
+        if (pendingBoost) w.boost();
+        pendingBoost = 0;
+        pendingSkill = -1;
+        w.step(1 / 30, u / d, v / d);
+        tickBudget -= 1 / 30;
+        if (commands.length === 1800) w.time = 0;
+      }
+    } else w.step(dt, x / len, z / len);
     const kick = reduced.matches ? 0 : w.impact * 11;
     $("space").style.transform = kick ? "translate(" + kick * Math.sin(now * 0.08) + "px," + kick * Math.cos(now * 0.06) + "px)" : "";
     if (w.count > before) {
@@ -1694,6 +2090,7 @@
       );
       for (const i of w.choices)
         btn(skills[i], () => {
+          if (w.daily) pendingSkill = i;
           w.choose(i);
           event("skill_pick", { skill: i, seconds: Math.round(w.elapsed) });
           pop(940);
@@ -1713,10 +2110,20 @@
     const rect = field.getBoundingClientRect();
     dx = (e.clientX - rect.left - anchor[0]) / 32;
     dz = (e.clientY - rect.top - anchor[1]) / 32;
-    const len = Math.max(1, Math.hypot(dx, dz));
+    const distance = Math.hypot(dx, dz);
+    if (distance < 0.1) {
+      dx = dz = 0;
+      return;
+    }
+    if (distance > 1.7) {
+      anchor[0] += 32 * dx * (1 - 1.7 / distance);
+      anchor[1] += 32 * dz * (1 - 1.7 / distance);
+    }
+    const len = Math.max(1, distance);
     dx /= len;
     dz /= len;
   };
+  field.onpointercancel = stop;
   field.onlostpointercapture = (e) => {
     if (touch === e.pointerId) stop();
   };
@@ -1729,7 +2136,7 @@
       leaveReplay();
       return;
     }
-    if (state === "run") w.boost();
+    if (state === "run") boost();
   };
   window.onkeydown = (e) => {
     if (e.code === "Escape") {
@@ -1743,7 +2150,7 @@
     }
     if (state !== "run") return;
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
-    if (e.code === "Space") w.boost();
+    if (e.code === "Space") boost();
     keys.add(e.code);
   };
   window.onkeyup = (e) => keys.delete(e.code);
@@ -1755,7 +2162,7 @@
   var beat = Number(params.get("beat"));
   var daily = params.has("daily");
   var race = params.has("race");
-  if (Number.isInteger(level) && level >= 1 && level <= 80 && Number.isInteger(beat) && beat > 0 && beat < 1e7 && (!race || !daily && level % 10 === 1) && (!daily || Number(params.get("daily")) === day() && level === 11)) {
+  if (Number.isInteger(level) && level >= 1 && level <= 100 && Number.isInteger(beat) && beat > 0 && beat < 1e7 && (!race || !daily && level % 10 === 1) && (!daily || Number(params.get("daily")) === day() && level === 11)) {
     dialog("challenge", t("\u597D\u53CB\u6311\u6218", "Friend challenge"));
     node("p", region(level) + (race ? " \xB7 CPU" : " \xB7 " + level) + "   \u2605 " + beat);
     btn(

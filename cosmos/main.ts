@@ -1,3 +1,4 @@
+import { season, record, valid } from './season'
 import { globe } from './globe'
 import {
   rank,
@@ -48,6 +49,7 @@ const profile = {
   best: 0,
   ...read('cosmos-v1', {}),
 }
+if (profile.level === 80 && profile.stars[80]) profile.level = 81
 if (profile.level === 50 && profile.stars[50]) profile.level = 51
 if (profile.level === 20 && profile.stars[20]) profile.level = 21
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -57,7 +59,7 @@ function persist() {
 }
 const rings = [
   0x6df9ff, 0xff8dcc, 0xffd055, 0x89ff88, 0xff784b, 0x99ccff, 0xff69ae,
-  0xb79eff,
+  0xb79eff, 0x54fff1, 0xffae31,
 ]
 const params = new URLSearchParams(location.search)
 function event(name: string, extra = {}) {
@@ -182,6 +184,8 @@ const region = (level: number) =>
     t('珊瑚深海', 'Coral Depths'),
     t('恐龙山谷', 'Dino Valley'),
     t('未来都市', 'Cyber City'),
+    t('星环银河', 'Orbital Galaxy'),
+    t('恒星之心', 'Solar Core'),
   ][Math.floor((level - 1) / 10)]
 const rules = [
   t('收集星尘，吞噬城市', 'Collect gems and devour the city'),
@@ -192,6 +196,8 @@ const rules = [
   t('小心上下涌动的海流', 'Ride the vertical currents'),
   t('每 8 秒触发 3 秒强引力', 'Magnet surge every 8 seconds'),
   t('沿发光车道加速', 'Speed up on neon lanes'),
+  t('冲刺摆脱轨道引力', 'Dash to break free of orbital pull'),
+  t('恒星脉冲加速并扩大引力', 'Solar pulses boost speed and reach'),
 ]
 function races() {
   dialog('races', t('限时竞速', 'Time trial'))
@@ -202,16 +208,249 @@ function races() {
       'Race the CPU for 90 seconds. Most objects swallowed wins.',
     ),
   )
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 10; i++) {
     const level = i * 10 + 1
     const button = btn(
-      ['☀️', '🌃', '🌴', '❄️', '🌋', '🐠', '🦕', '🛸'][i] + ' ' + region(level),
+      ['☀️', '🌃', '🌴', '❄️', '🌋', '🐠', '🦕', '🛸', '🪐', '☀️'][i] +
+        ' ' +
+        region(level),
       () => start(level, false, 0, true),
     )
     node('small', rules[i], button)
   }
   btn(t('返回', 'Back'), menu)
 }
+const online = document.body.dataset.cloud === 'enabled'
+const input = (hint: string, type = 'text') => {
+  const box = node('input') as HTMLInputElement
+  box.placeholder = hint
+  box.type = type
+  box.setAttribute('aria-label', hint)
+  return box
+}
+function stats() {
+  dialog('stats', t('我的战绩', 'Player log'))
+  const nickname = input(t('昵称', 'Nickname'))
+  nickname.maxLength = 16
+  nickname.value = profile.nickname || 'MOMO'
+  const feedback = node('small', t('保存在此浏览器', 'Stored in this browser'))
+  btn(t('保存昵称', 'Save nickname'), () => {
+    const value = nickname.value.trim()
+    if (!/^[\p{L}\p{N}_ -]{1,16}$/u.test(value)) {
+      feedback.textContent = t(
+        '请使用 1–16 个字母、汉字或数字',
+        'Use 1–16 letters or digits',
+      )
+      return
+    }
+    profile.nickname = value
+    persist()
+    feedback.textContent = durable
+      ? t('已保存', 'Saved')
+      : t('无法存档', 'Save failed')
+  })
+  const s = season(profile, day())
+  node('p', t('第 ', 'Season ') + s.id + ' · ' + s.points + ' / 600 ✦')
+  const bar = node('progress') as HTMLProgressElement
+  bar.max = 600
+  bar.value = s.points
+  node(
+    'small',
+    t('赛季结束 ', 'Ends ') +
+      new Date(((s.id + 1) * 28 - 3) * 86400000).toISOString().slice(0, 10) +
+      ' UTC',
+  )
+  node(
+    'small',
+    t(
+      '每吞 5 件 +1（上限 100），胜利 +50，每日或竞速 +25。600 分解锁极光。',
+      'Earn 1 per 5 items (max 100), 50 per win and 25 for daily or CPU runs. Unlock Aurora at 600.',
+    ),
+  )
+  node(
+    'p',
+    t('本季胜场 ', 'Season wins ') + s.wins + '/' + s.rounds + ' · ★ ' + s.top,
+  )
+  const modes: any = {
+    tour: t('旅程', 'Tour'),
+    daily: t('每日', 'Daily'),
+    race: t('竞速', 'Race'),
+  }
+  node(
+    'small',
+    t('各模式最高分 · ', 'High scores · ') +
+      Object.keys(modes)
+        .map((k) => modes[k] + ' ' + (profile.highs?.[k] || 0))
+        .join(' · '),
+  )
+  if (online)
+    btn(t('账号、云存档与每日榜', 'Account, saves & daily board'), () =>
+      cloud(),
+    ).id = 'cloud'
+  const tools = node('div', '', card, 'orbit-tools')
+  btn(
+    t('导出存档', 'Export save'),
+    () => {
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(
+        new Blob([JSON.stringify(profile)], { type: 'application/json' }),
+      )
+      link.download = 'cosmos-save.json'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+    },
+    false,
+    tools,
+  )
+  btn(
+    t('导入存档', 'Import save'),
+    () => {
+      const file = document.createElement('input')
+      file.type = 'file'
+      file.accept = '.json'
+      file.onchange = async () => {
+        try {
+          const data = file.files?.[0]
+          if (!data || data.size > 60000) throw Error()
+          restore(JSON.parse(await data.text()))
+        } catch {
+          feedback.textContent = t('存档不可用', 'Invalid save')
+        }
+      }
+      file.click()
+    },
+    false,
+    tools,
+  )
+  if (read('cosmos-previous', null))
+    btn(t('恢复上次导入前的进度', 'Undo last import'), () =>
+      restore(read('cosmos-previous', null)),
+    )
+  btn(t('返回', 'Back'), menu, true)
+  node('p', t('最近十局', 'Last ten rounds'))
+  for (const r of profile.history || []) {
+    node(
+      'small',
+      new Date(r.day * 86400000).toISOString().slice(5, 10) +
+        ' · ' +
+        modes[r.mode] +
+        ' ' +
+        r.level +
+        ' · ' +
+        r.score +
+        (r.won ? ' ✓' : ''),
+    )
+  }
+}
+function restore(data: any) {
+  if (!valid(data)) throw Error()
+  if (
+    !confirm(
+      t(
+        '替换本机进度？将保留上一次备份。',
+        'Replace local progress? A backup will be kept.',
+      ),
+    )
+  )
+    return
+  if (!save('cosmos-previous', profile) || !save('cosmos-v1', data))
+    throw Error()
+  location.reload()
+}
+async function api(action: string, data = {}) {
+  const res = await fetch('/api/cosmos/' + action, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) throw Error(String(res.status))
+  return res.json()
+}
+let dailyRun: { day: number; steps: number[][] } | null = null
+async function cloud() {
+  dialog('cloud', t('云端与每日榜', 'Cloud & daily board'))
+  const current = card,
+    notice = node('small', t('正在连接', 'Connecting'))
+  const back = () => btn(t('返回', 'Back'), stats, true)
+  function action(label: string, fn: () => Promise<void>) {
+    const b = btn(label, async () => {
+      b.disabled = true
+      try {
+        await fn()
+      } catch (e) {
+        notice.textContent = String(e).includes('409')
+          ? t(
+              '版本冲突或用户名已存在，请刷新',
+              'Conflict or name taken. Refresh first.',
+            )
+          : t(
+              '操作失败，请检查输入或重新登录',
+              'Check your input or sign in again',
+            )
+      } finally {
+        b.disabled = false
+      }
+    })
+  }
+  try {
+    const user = await api('status')
+    if (card !== current) return
+    notice.textContent =
+      user.name + ' · ' + t('云存档版本 ', 'Cloud revision ') + user.rev
+    action(t('上传本机进度', 'Upload local save'), async () => {
+      if (user.rev && !confirm(t('覆盖云端存档？', 'Overwrite cloud save?')))
+        return
+      await api('upload', { rev: user.rev, profile })
+      await cloud()
+    })
+    if (user.rev)
+      action(t('恢复云端进度', 'Restore cloud save'), async () =>
+        restore((await api('download')).profile),
+      )
+    if (dailyRun?.day === day())
+      action(
+        t('提交今日成绩并公开昵称', 'Post today’s run and public nickname'),
+        async () => {
+          await api('score', { ...dailyRun, nick: profile.nickname || 'MOMO' })
+          dailyRun = null
+          await cloud()
+        },
+      )
+    action(t('退出账号', 'Sign out'), async () => {
+      await api('logout')
+      stats()
+    })
+    back()
+    node('p', t('今日全球榜 · 前 20', 'Daily top 20 worldwide'))
+    if (!user.board.length) node('small', t('暂无成绩', 'No entries yet'))
+    user.board.forEach((r: any, i: number) =>
+      node('p', '#' + (i + 1) + '  ' + r.nick + '  ★ ' + r.score),
+    )
+  } catch (e) {
+    if (card !== current) return
+    if (!String(e).includes('401')) {
+      notice.textContent = t('服务不可用', 'Service unavailable')
+      back()
+      return
+    }
+    notice.textContent = t(
+      '账号限 4–24 位英文、数字或下划线，密码至少 12 位。仅主动上传存档，提交成绩时发送操作记录。',
+      'Use 4–24 letters A–Z, digits or underscores and a 12+ character password. Uploads are manual. Score submission sends gameplay inputs.',
+    )
+    const name = input(t('账号', 'Account')),
+      password = input(t('密码', 'Password'), 'password')
+    for (const [route, label] of [
+      ['login', t('登录', 'Sign in')],
+      ['register', t('注册', 'Register')],
+    ])
+      action(label, async () => {
+        await api(route, { name: name.value, password: password.value })
+        await cloud()
+      })
+    back()
+  }
+}
+
 function growth() {
   const q = dailyState(profile, day())
   const ready = targets.filter(
@@ -229,7 +468,7 @@ function growth() {
       t('图鉴', 'Skins') +
       ' ' +
       available(profile).filter(Boolean).length +
-      '/8',
+      '/10',
     skins,
     false,
     line,
@@ -318,8 +557,30 @@ function tasks() {
 function skins() {
   dialog('skins', t('墨墨图鉴', 'MOMO collection'))
   const names = en
-    ? ['Orbit', 'Kitten', 'Crown', 'Moons', 'Ember', 'Frost', 'Bloom', 'Nova']
-    : ['初始', '猫耳', '皇冠', '卫星', '火焰', '冰晶', '繁花', '新星']
+    ? [
+        'Orbit',
+        'Kitten',
+        'Crown',
+        'Moons',
+        'Ember',
+        'Frost',
+        'Bloom',
+        'Nova',
+        'Aurora',
+        'Solar',
+      ]
+    : [
+        '初始',
+        '猫耳',
+        '皇冠',
+        '卫星',
+        '火焰',
+        '冰晶',
+        '繁花',
+        '新星',
+        '极光',
+        '恒星',
+      ]
   const requirements = [0, 1, 5, 12, 2, 5, 3, 18]
   const shelf = node('div', '', card, 'closet')
   available(profile).forEach((ok, i) => {
@@ -360,11 +621,15 @@ function skins() {
     node('strong', names[i], b)
     b.disabled = !ok
     const need =
-      i === 6
-        ? t('连签 3 天', '3-day streak')
-        : i === 4 || i === 5
-          ? 'LV ' + requirements[i]
-          : t('建造 ', 'Build ') + requirements[i]
+      i === 8
+        ? t('赛季 600 分', '600 season pts')
+        : i === 9
+          ? t('通关 100 关', 'Beat level 100')
+          : i === 6
+            ? t('连签 3 天', '3-day streak')
+            : i === 4 || i === 5
+              ? 'LV ' + requirements[i]
+              : t('建造 ', 'Build ') + requirements[i]
     node(
       'small',
       profile.skin === i
@@ -404,7 +669,7 @@ function dress(
     c.fill()
   }
   if (i >= 3) {
-    const n = [4, 9, 6, 10, 8][i - 3]
+    const n = [4, 9, 6, 10, 8, 12, 16][i - 3]
     c.rotate(time * (i === 3 ? 2 : 0.65))
     for (let j = 0; j < n; j++) {
       c.rotate((2 * Math.PI) / n)
@@ -475,6 +740,7 @@ function poster() {
   c.arc(0, 30, 28, 0, Math.PI)
   c.stroke()
   c.restore()
+  label(profile.nickname || 'MOMO', 713, 38, '#9dfaed')
   label('★ ' + w.score, 825, 106, '#ffda82')
   label(
     t('吞噬 ', 'Swallowed ') +
@@ -521,8 +787,12 @@ function menu() {
   btn(t('关卡', 'Levels'), levels, false, row)
   btn(t('每日 60 秒', 'Daily 60s'), () => start(11, true), false, row)
   btn(t('我的星球', 'Planet'), () => planet(), false, row)
-  btn(t('🏁 90 秒人机竞速 · 八张地图', '🏁 90s CPU race · 8 maps'), races)
+  btn(t('🏁 90 秒人机竞速 · 十张地图', '🏁 90s CPU race · 10 maps'), races)
   growth()
+  btn(
+    (profile.nickname || 'MOMO') + ' · ' + t('赛季与战绩', 'Season & stats'),
+    stats,
+  ).id = 'stats'
   if (profile.daily === day())
     node('small', t('今日最佳 ', 'Daily best ') + profile.best)
   const link = node('a', t('玩法攻略', 'How to play')) as HTMLAnchorElement
@@ -532,7 +802,7 @@ function menu() {
 }
 function levels() {
   dialog('levels', t('星际旅程', 'Star tour'))
-  for (let j = 0; j < 8; j++) {
+  for (let j = 0; j < 10; j++) {
     node('p', region(j * 10 + 1))
     const grid = node('div', '', card, 'grid')
     for (let i = 1 + 10 * j; i <= 10 + j * 10; i++)
@@ -612,17 +882,29 @@ function pause() {
   btn(t('放弃本局', 'Abandon round'), menu)
 }
 $('pause').onclick = pause
-function start(level: number, daily = false, challenge = 0, race = false) {
-  $('city').style.visibility = 'visible'
-  w = new World(level, daily ? day() : level * 6079, daily, race)
-  reel.length = 0
-  target = challenge
-  if (!render && !$('city').hidden)
+function initView() {
+  if (!render && !$('city').hidden && (window as any).THREE)
     try {
       render = city($('city') as HTMLCanvasElement)
     } catch {
       $('city').hidden = true
     }
+}
+document
+  .querySelector('script[src*="three.min.js"]')
+  ?.addEventListener('load', () => {
+    if (state === 'run') initView()
+  })
+function start(level: number, daily = false, challenge = 0, race = false) {
+  $('city').style.visibility = 'visible'
+  w = new World(level, daily ? day() : level * 6079, daily, race)
+  commands = []
+  tickBudget = 0
+  pendingBoost = 0
+  pendingSkill = -1
+  reel.length = 0
+  target = challenge
+  initView()
   burst = delta = stageMark = 0
   resize()
   zoom = Math.min(width, height) / 220
@@ -641,7 +923,7 @@ function finish() {
   const won = w.race ? w.count > w.opponent.count : w.cleared
   if (won && !w.race && !w.daily && w.level <= profile.level) {
     profile.stars[w.level] = true
-    profile.level = Math.max(profile.level, Math.min(80, w.level + 1))
+    profile.level = Math.max(profile.level, Math.min(100, w.level + 1))
   }
   if (w.daily) {
     profile.best = Math.max(
@@ -650,6 +932,8 @@ function finish() {
     )
     profile.daily = w.seed
   }
+  const points = record(profile, day(), w, won)
+  if (w.daily) dailyRun = { day: w.seed, steps: commands }
   profile.plays++
   const earned = settle(profile, day(), w.count, w.best, won)
   const gains = w.inventory.map((v) => Math.floor(v * (1 + 0.5 * w.power[7])))
@@ -698,6 +982,7 @@ function finish() {
   )
   node('p', '🌱 +' + gains[0] + '   ⚙️ +' + gains[1] + '   🏙 +' + gains[2])
   node('small', '+' + earned + ' XP  ·  LV ' + rank(profile.xp))
+  node('small', t('赛季积分 +', 'Season points +') + points)
   if (target)
     node(
       'p',
@@ -706,7 +991,7 @@ function finish() {
         : t('挑战目标 ', 'Beat ') + target,
     )
   if (!durable) node('small', t('存档不可用', 'Storage unavailable'))
-  if (won && !w.race && !w.daily && w.level < 80 && profile.level > w.level)
+  if (won && !w.race && !w.daily && w.level < 100 && profile.level > w.level)
     btn(t('下一关', 'Next level'), () => start(w.level + 1), true)
   btn(t('再玩一次', 'Replay'), () => {
     event('game_restart')
@@ -773,6 +1058,8 @@ function draw(dt: number) {
       '#16758f',
       '#719447',
       '#42387d',
+      '#393273',
+      '#59204e',
     ][w.biome]
     ctx.fillRect(
       x - w.x * zoom,
@@ -790,6 +1077,8 @@ function draw(dt: number) {
         '#104867',
         '#ad8c42',
         '#704aff',
+        '#181535',
+        '#380f40',
       ][w.biome]
       for (let i = 0; i <= 8; i++) {
         ctx.fillRect(
@@ -819,10 +1108,10 @@ function draw(dt: number) {
       ctx.fillText(
         [
           '⭐',
-          ['🌳', '🌲', '🌴', '🎄', '🍁', '🐠', '🌿', '⚡'][w.biome],
-          '🚙',
-          '🏠',
-          ['🏢', '🏢', '🗼', '💎', '🌋', '🪸', '🦕', '🛸'][w.biome],
+          ['🌳', '🌲', '🌴', '🎄', '🍁', '🐠', '🌿', '⚡', '☄️', '✨'][w.biome],
+          w.biome >= 8 ? '🚀' : '🚙',
+          w.biome >= 8 ? '🛰️' : '🏠',
+          ['🏢', '🏢', '🗼', '💎', '🌋', '🪸', '🦕', '🛸', '🪐', '☀️'][w.biome],
         ][o.k],
         u,
         v,
@@ -978,6 +1267,7 @@ function draw(dt: number) {
     )
   if (w.biome === 6 && w.elapsed > 6 && w.elapsed % 8 < 3)
     $('note').textContent = t('强引力爆发', 'Magnet surge')
+  if (w.biome === 9 && w.elapsed % 10 >= 6) $('note').textContent = rules[9]
   if (w.fighting) {
     const b = w.boss,
       u = x + (b.x - w.x) * zoom,
@@ -1090,6 +1380,14 @@ function playback() {
   requestAnimationFrame(play)
 }
 
+let commands: number[][] = [],
+  tickBudget = 0,
+  pendingBoost = 0,
+  pendingSkill = -1
+function boost() {
+  if (w.daily) pendingBoost = 1
+  else w.boost()
+}
 function frame(now: number) {
   requestAnimationFrame(frame)
   if (state !== 'run') return
@@ -1101,7 +1399,21 @@ function frame(now: number) {
     len = Math.max(1, Math.hypot(x, z))
   const before = w.count,
     oldScore = w.score
-  w.step(dt, x / len, z / len)
+  if (w.daily) {
+    tickBudget += dt
+    while (tickBudget >= 1 / 30 && !w.done && !w.choices.length) {
+      const u = Math.round((100 * x) / len),
+        v = Math.round((100 * z) / len),
+        d = Math.max(100, Math.hypot(u, v))
+      commands.push([u, v, pendingBoost, pendingSkill])
+      if (pendingBoost) w.boost()
+      pendingBoost = 0
+      pendingSkill = -1
+      w.step(1 / 30, u / d, v / d)
+      tickBudget -= 1 / 30
+      if (commands.length === 1800) w.time = 0
+    }
+  } else w.step(dt, x / len, z / len)
   const kick = reduced.matches ? 0 : w.impact * 11
   $('space').style.transform = kick
     ? 'translate(' +
@@ -1143,6 +1455,7 @@ function frame(now: number) {
     )
     for (const i of w.choices)
       btn(skills[i], () => {
+        if (w.daily) pendingSkill = i
         w.choose(i)
         event('skill_pick', { skill: i, seconds: Math.round(w.elapsed) })
         pop(940)
@@ -1162,10 +1475,20 @@ field.onpointermove = (e) => {
   const rect = field.getBoundingClientRect()
   dx = (e.clientX - rect.left - anchor[0]) / 32
   dz = (e.clientY - rect.top - anchor[1]) / 32
-  const len = Math.max(1, Math.hypot(dx, dz))
+  const distance = Math.hypot(dx, dz)
+  if (distance < 0.1) {
+    dx = dz = 0
+    return
+  }
+  if (distance > 1.7) {
+    anchor[0] += 32 * dx * (1 - 1.7 / distance)
+    anchor[1] += 32 * dz * (1 - 1.7 / distance)
+  }
+  const len = Math.max(1, distance)
   dx /= len
   dz /= len
 }
+field.onpointercancel = stop
 field.onlostpointercapture = (e) => {
   if (touch === e.pointerId) stop()
 }
@@ -1178,7 +1501,7 @@ $('dash').onclick = () => {
     leaveReplay()
     return
   }
-  if (state === 'run') w.boost()
+  if (state === 'run') boost()
 }
 window.onkeydown = (e) => {
   if (e.code === 'Escape') {
@@ -1192,7 +1515,7 @@ window.onkeydown = (e) => {
   }
   if (state !== 'run') return
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault()
-  if (e.code === 'Space') w.boost()
+  if (e.code === 'Space') boost()
   keys.add(e.code)
 }
 window.onkeyup = (e) => keys.delete(e.code)
@@ -1207,7 +1530,7 @@ const level = Number(params.get('stage')),
 if (
   Number.isInteger(level) &&
   level >= 1 &&
-  level <= 80 &&
+  level <= 100 &&
   Number.isInteger(beat) &&
   beat > 0 &&
   beat < 1e7 &&

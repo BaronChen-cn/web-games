@@ -74,6 +74,7 @@ export class World {
     this.race = race
     this.biome = Math.floor((level - 1) / 10)
     this.level = level
+    if (level === 100 && !race) this.boss.hp = 5
     this.seed = seed
     this.daily = daily
     const random = rng(seed)
@@ -83,8 +84,10 @@ export class World {
       ? 220
       : level <= 20
         ? 160 + level * 28
-        : 510 + this.biome * 32 + ((level - 1) % 10) * 15
-    this.night = this.biome === 1
+        : this.biome >= 8
+          ? 730 + (this.biome - 8) * 55 + ((level - 1) % 10) * 8
+          : 510 + this.biome * 32 + ((level - 1) % 10) * 15
+    this.night = this.biome === 1 || this.biome >= 8
     for (let a = 0; a < 32; a++)
       for (let b = 0; b < 32; b++) {
         const x = a * 32 + 16 + random() * 10 - 5,
@@ -187,17 +190,25 @@ export class World {
     const current = this.biome === 5 ? Math.sin(this.elapsed * 0.9) * 48 : 0
     const boostLane =
       this.biome === 7 && (this.x % 128 < 10 || this.z % 128 < 10)
+    const orbit = this.biome === 8 && this.dash <= 0 ? 0.085 : 0
+    const pulse = this.biome === 9 && this.elapsed % 10 >= 6
     const speed =
+      (pulse ? 1.25 : 1) *
       (boostLane ? 1.55 : 1) *
       (this.heat > 0 && this.dash <= 0 ? 0.55 : 1) *
       (82 + this.radius * 0.8 + this.power[1] * 16) *
       (this.dash > 0 ? 1.85 : 1)
-    this.vx += (dx * speed + this.flow - this.vx) * Math.min(1, dt * traction)
-    this.vz += (dz * speed + current - this.vz) * Math.min(1, dt * traction)
+    this.vx +=
+      (dx * speed + this.flow - orbit * (this.z - 512) - this.vx) *
+      Math.min(1, dt * traction)
+    this.vz +=
+      (dz * speed + current + orbit * (this.x - 512) - this.vz) *
+      Math.min(1, dt * traction)
     this.x = limit(this.x + this.vx * dt, 5, 1019)
     this.z = limit(this.z + this.vz * dt, 5, 1019)
     if (this.elapsed - this.last > 2) this.chain = 0
     const reach =
+      (pulse ? 26 : 0) +
       (this.biome === 6 && this.elapsed % 8 < 3 ? 20 : 0) +
       this.radius +
       7 +
@@ -231,7 +242,7 @@ export class World {
       const b = this.boss
       if (!b.phase) {
         this.cool = 0
-        this.time = Math.max(this.time, 25)
+        this.time = Math.max(this.time, this.level === 100 ? 35 : 25)
       }
       b.phase += dt
       b.x = 512 + Math.cos(b.phase * 0.42) * 185

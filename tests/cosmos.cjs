@@ -30,7 +30,7 @@ function sweep(w) {
   assert(w.count <= 1025)
   return [Math.round(first), Math.round(goal)]
 }
-const times = Array.from({ length: 80 }, (_, i) =>
+const times = Array.from({ length: 100 }, (_, i) =>
   sweep(new World(i + 1, (i + 1) * 6079)),
 )
 const daily = new World(11, 21000, true)
@@ -38,10 +38,10 @@ assert.deepEqual(daily.objects, new World(11, 21000, true).objects)
 sweep(daily)
 assert(Math.abs(daily.elapsed - 60) < 0.05)
 console.log(
-  '80 levels and daily OK. Seconds to first upgrade and goal',
+  '100 levels and daily OK. Seconds to first upgrade and goal',
   times.map((t) => t.join('/')).join(' '),
 )
-for (const level of [1, 11, 21, 31, 41, 51, 61, 71]) {
+for (const level of [1, 11, 21, 31, 41, 51, 61, 71, 81, 91]) {
   const w = new World(level, level * 6079, false, true)
   while (!w.done) {
     if (w.choices.length) {

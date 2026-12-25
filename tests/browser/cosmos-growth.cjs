@@ -38,7 +38,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8794/'
     if (process.env.SHOTS) await p.screenshot({ path: '/tmp/rewards.png' })
     await p.click('.main')
     await p.click('#skins')
-    assert.equal(await p.locator('.closet button').count(), 8)
+    assert.equal(await p.locator('.closet button').count(), 10)
     await p.locator('.closet button').nth(2).click()
     assert.equal((await get()).skin, 2)
     if (process.env.SHOTS) await p.screenshot({ path: '/tmp/skins.png' })
