@@ -53,3 +53,14 @@ canvas.planet{width:min(100%,310px);height:auto;margin:auto;cursor:grab;filter:d
 .festival strong{color:var(--shine);font-size:23px}
 .festival small{color:#fff}
 #hunt:hover{filter:brightness(1.24)}
+#expeditions,.combo{background:linear-gradient(110deg,#362770,#166571);border:1px solid #6fece0}
+.duels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.duels button{margin:0;font-size:14px;padding:8px}
+.pair{background:#10173899;text-align:left;padding:12px 18px;margin:8px auto;border-radius:14px;color:#ffe598}
+.combo small{color:#fff1a9}
+.festival.theme3{--tint:#217662;--shine:#88ffd8}
+.festival.theme4{--tint:#245db3;--shine:#fff1aa}
+.festival.theme5{--tint:#24758c;--shine:#d4ffab}
+.festival.theme6{--tint:#7349b4;--shine:#ffb7ef}
+.festival.theme7{--tint:#9f4661;--shine:#ffdb8a}
+.closet button{overflow-wrap:anywhere}

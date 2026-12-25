@@ -85,6 +85,19 @@
   }
   function guardian(c, x, y, r, w2, reduced2) {
     const phase = reduced2 ? 0 : w2.boss.phase;
+    const armor = [
+      "#ff83cd",
+      "#78e8a3",
+      "#70b3ff",
+      "#e890ff",
+      "#ffc865",
+      "#44ecff",
+      "#fff05d",
+      "#83ffbf",
+      "#ef90ff",
+      "#ff8752"
+    ][w2.bossIndex];
+    const spikes = 7 + w2.bossIndex;
     c.save();
     c.translate(x, y);
     const glow = c.createRadialGradient(0, 0, r * 0.62, 0, 0, r * 1.56);
@@ -92,20 +105,20 @@
     glow.addColorStop(1, "#ff2e6200");
     c.fillStyle = glow;
     c.fillRect(-2 * r, -2 * r, 4 * r, 4 * r);
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < spikes; i++) {
       c.save();
-      c.rotate(phase * 0.75 + i * Math.PI / 6);
+      c.rotate(phase * (w2.enraged ? 1.9 : 0.75) + i * Math.PI * 2 / spikes);
       const l = 1.33 + 0.12 * Math.sin(phase * 5 + i);
       c.beginPath();
       c.moveTo(-r * 0.27, -r * 0.9);
       c.lineTo(0, -r * l);
       c.lineTo(r * 0.27, -r * 0.9);
-      c.fillStyle = i % 2 ? "#ffd875" : "#ff6966";
+      c.fillStyle = i % 2 ? armor : w2.enraged ? "#ff3253" : "#ffe6aa";
       c.fill();
       c.restore();
     }
     const face = c.createRadialGradient(-0.3 * r, -0.5 * r, 0, 0, 0, r);
-    face.addColorStop(0, "#f26b77");
+    face.addColorStop(0, armor);
     face.addColorStop(0.62, "#a32462");
     face.addColorStop(1, "#42133f");
     c.fillStyle = face;
@@ -182,6 +195,116 @@
     }
     c.restore();
   }
+  function spectacle(c, w2, x, y, z, quiet) {
+    c.save();
+    const h = w2.hazard;
+    if (h.left > 0) {
+      const px = x + (h.x - w2.x) * z, py = y + (h.z - w2.z) * z * 0.8, r = h.r * z;
+      c.beginPath();
+      c.ellipse(px, py, r, r * 0.8, 0, 0, Math.PI * 2);
+      c.fillStyle = "rgba(239,36,78,.21)";
+      c.fill();
+      c.strokeStyle = "#ff436e";
+      c.lineWidth = 3;
+      c.stroke();
+      const radius = Math.min(1, h.left) * r;
+      c.beginPath();
+      c.ellipse(px, py, radius, radius * 0.8, 0, 0, Math.PI * 2);
+      c.strokeStyle = "#fff0a7";
+      c.lineWidth = 2;
+      c.stroke();
+      c.save();
+      c.translate(px, py);
+      c.rotate(-0.6);
+      c.fillStyle = "#ff9e48";
+      c.beginPath();
+      c.moveTo(-9, 0);
+      c.lineTo(0, -30);
+      c.lineTo(9, 0);
+      c.fill();
+      c.fillStyle = "#ffeaba";
+      c.beginPath();
+      c.arc(0, 0, 9, 0, 7);
+      c.fill();
+      c.restore();
+    }
+    if (w2.fighting) {
+      const u = (w2.boss.x - w2.x) * z, v = (w2.boss.z - w2.z) * z * 0.8;
+      const scale = Math.min(
+        1,
+        Math.max(32, x - 42) / Math.max(1, Math.abs(u)),
+        Math.max(32, y - (v < 0 ? 160 : 90)) / Math.max(1, Math.abs(v))
+      );
+      if (scale < 1) {
+        c.save();
+        c.translate(x + scale * u, y + scale * v);
+        c.rotate(Math.atan2(v, u));
+        c.fillStyle = "#ff4072";
+        c.strokeStyle = "#ffefcd";
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(18, 0);
+        c.lineTo(-11, 13);
+        c.lineTo(-6, 0);
+        c.lineTo(-11, -13);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.restore();
+      }
+    }
+    for (let i = 0; i < w2.echoes; i++) {
+      const e = w2.echo(i);
+      c.save();
+      c.translate(x + (e.x - w2.x) * z, y + (e.z - w2.z) * z * 0.8);
+      c.fillStyle = "#26204f";
+      c.strokeStyle = w2.linked(8) ? "#ffd464" : "#79fafa";
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.arc(0, 0, 11, 0, 7);
+      c.fill();
+      c.stroke();
+      c.fillStyle = "white";
+      for (const s of [-1, 1]) {
+        c.beginPath();
+        c.arc(s * 4, -1, 2, 0, 7);
+        c.fill();
+      }
+      c.restore();
+    }
+    if (!quiet) {
+      const age = w2.elapsed - w2.evolution;
+      if (age >= 0 && age < 1) {
+        c.globalAlpha = 1 - age;
+        c.strokeStyle = "#aaffef";
+        c.lineWidth = 4;
+        c.beginPath();
+        c.arc(x, y, w2.radius * z + age * 130, 0, 7);
+        c.stroke();
+        for (let i = 0; i < 22; i++) {
+          const a = i * 2.4, d = w2.radius * z + age * (90 + i % 5 * 14);
+          c.fillStyle = i % 2 ? "#fffbd7" : "#6ffadf";
+          c.fillRect(x + d * Math.cos(a), y + d * Math.sin(a), 5, 5);
+        }
+        c.globalAlpha = 1;
+      }
+      if (w2.surge >= 0 || w2.biome >= 10) {
+        c.fillStyle = ["#91ffed", "#9caeff", "#fff292"][w2.surge] || ["#afffee", "#a9baff", "#83ffcb", "#ffb6e5", "#ffc685"][w2.biome - 10];
+        for (let i = 0; i < 38; i++) {
+          const t2 = (i * 0.618 + w2.elapsed * (0.09 + i % 4 * 0.022)) % 1;
+          c.globalAlpha = Math.sin(t2 * Math.PI) * 0.55;
+          const a = i * 2.4 + t2 * 0.8;
+          c.fillRect(
+            x + Math.cos(a) * (1 - t2) * x * 1.5,
+            y + Math.sin(a) * (1 - t2) * y * 1.5,
+            2 + i % 3,
+            2 + i % 3
+          );
+        }
+      }
+    }
+    c.restore();
+  }
 
   // cosmos/season.ts
   var seasonId = (day2) => Math.floor((day2 + 3) / 28);
@@ -193,14 +316,14 @@
   }
   function record(p, day2, w2, won) {
     const s = season(p, day2);
-    const earned = Math.min(100, Math.floor(w2.count / 5)) + (won ? 50 : 0) + (w2.daily || w2.race ? 25 : 0);
+    const earned = Math.min(100, Math.floor((w2.total ?? w2.count) / 5)) + (won ? 50 : 0) + (w2.daily || w2.race ? 25 : 0);
     s.points += earned;
     s.rounds++;
     s.wins += +won;
     s.top = Math.max(s.top, w2.score);
     p.aurora ||= s.points >= 600;
     p.solar ||= !!p.stars[100];
-    const mode = w2.hunt ? "hunt" : w2.daily ? "daily" : w2.race ? "race" : "tour";
+    const mode = w2.expedition || (w2.hunt ? "hunt" : w2.daily ? "daily" : w2.race ? "race" : "tour");
     p.history = [
       { day: day2, level: w2.level, score: w2.score, mode, won },
       ...p.history || []
@@ -213,18 +336,34 @@
     const three = (v, max) => Array.isArray(v) && v.length === 3 && v.every((x) => n(x, max));
     return p && Object.keys(p).every(
       (k) => /^[A-Za-z][A-Za-z0-9]*$/.test(k) && !["constructor", "prototype", "toString"].includes(k)
-    ) && (!p.season || ["id", "points", "rounds", "wins", "top"].every((k) => n(p.season[k]))) && (!p.highs || ["tour", "daily", "race", "hunt"].every(
-      (k) => p.highs[k] === void 0 || n(p.highs[k])
-    )) && n(p.level, 100) && p.level >= 1 && three(p.stock, 1e9) && three(p.built, 6) && n(p.skin, 11) && (p.skin !== 10 || p.comet === true) && (p.skin !== 11 || p.eclipse === true) && [p.comet, p.eclipse].every(
+    ) && (!p.season || ["id", "points", "rounds", "wins", "top"].every((k) => n(p.season[k]))) && (!p.highs || [
+      "tour",
+      "daily",
+      "race",
+      "hunt",
+      "endless",
+      "survival",
+      "duel",
+      "rift"
+    ].every((k) => p.highs[k] === void 0 || n(p.highs[k]))) && n(p.level, 150) && p.level >= 1 && three(p.stock, 1e9) && three(p.built, 6) && n(p.skin, 29) && (p.voyage === void 0 || p.voyage && n(p.voyage.days, 1e5) && n(p.voyage.last, 1e5) && n(p.voyage.mask, 4095) && n(p.voyage.bestWave) && n(p.voyage.secrets, 31)) && (p.skin < 12 || (p.skin < 24 ? !!(p.voyage?.mask & 1 << p.skin - 12) : p.voyage?.days >= [1, 2, 3, 7, 14, 28][p.skin - 24])) && (p.skin !== 10 || p.comet === true) && (p.skin !== 11 || p.eclipse === true) && [p.comet, p.eclipse].every(
       (v) => v === void 0 || typeof v === "boolean"
-    ) && (p.hunt === void 0 || p.hunt && n(p.hunt.last, 1e5) && n(p.hunt.streak, 1e5) && p.hunt.streak > 0 && n(p.hunt.wins, 28) && p.hunt.wins > 0) && n(p.xp) && n(p.plays) && typeof p.stars === "object" && p.stars !== null && !Array.isArray(p.stars) && Object.entries(p.stars).every(([k, v]) => n(+k, 100) && v === true) && (!p.history || Array.isArray(p.history) && p.history.length <= 10 && p.history.every(
-      (r) => r && n(r.day, 1e5) && n(r.level, 100) && r.level > 0 && n(r.score) && ["daily", "tour", "race", "hunt"].includes(r.mode)
+    ) && (p.hunt === void 0 || p.hunt && n(p.hunt.last, 1e5) && n(p.hunt.streak, 1e5) && p.hunt.streak > 0 && n(p.hunt.wins, 28) && p.hunt.wins > 0) && n(p.xp) && n(p.plays) && typeof p.stars === "object" && p.stars !== null && !Array.isArray(p.stars) && Object.entries(p.stars).every(([k, v]) => n(+k, 150) && v === true) && (!p.history || Array.isArray(p.history) && p.history.length <= 10 && p.history.every(
+      (r) => r && n(r.day, 1e5) && n(r.level, 150) && r.level > 0 && n(r.score) && [
+        "daily",
+        "tour",
+        "race",
+        "hunt",
+        "endless",
+        "survival",
+        "duel",
+        "rift"
+      ].includes(r.mode)
     )) && (!p.tasks || n(p.tasks.date) && ["values", "claimed"].every(
       (k) => Array.isArray(p.tasks[k]) && p.tasks[k].length === 4
     ) && p.tasks.values.every((v) => n(v)) && p.tasks.claimed.every((v) => typeof v === "boolean")) && (!p.nickname || typeof p.nickname === "string" && p.nickname.length <= 24);
   }
   function festival(day2) {
-    const id = seasonId(day2), offset = (day2 + 3) % 28, week = Math.floor(offset / 7), theme = id % 3;
+    const id = seasonId(day2), offset = (day2 + 3) % 28, week = Math.floor(offset / 7), theme = id <= 743 ? id % 3 : (id - 744) % 8;
     return {
       id,
       theme,
@@ -232,7 +371,12 @@
       level: [
         [11, 21, 71, 91],
         [31, 51, 81, 11],
-        [61, 41, 21, 71]
+        [61, 41, 21, 71],
+        [101, 31, 111, 51],
+        [111, 91, 101, 71],
+        [121, 81, 51, 31],
+        [131, 21, 61, 11],
+        [141, 121, 71, 101]
       ][theme][week],
       remaining: 28 - offset,
       untilMap: 7 - offset % 7
@@ -256,6 +400,23 @@
     if (streak >= 3) p.comet = true;
     if (wins >= 7) p.eclipse = true;
     return extra;
+  }
+  function logVoyage(p, today, w2, played) {
+    const v = p.voyage ??= {
+      last: 0,
+      days: 0,
+      mask: 0,
+      bestWave: 0,
+      secrets: 0
+    };
+    if (!played) return;
+    if (today > v.last) {
+      v.days++;
+      v.last = today;
+    }
+    for (const i of w2.links) v.mask |= 1 << i;
+    if (w2.endless) v.bestWave = Math.max(v.bestWave, w2.wave);
+    if (w2.rift && w2.cleared) v.secrets |= 1 << w2.biome - 10;
   }
 
   // cosmos/globe.ts
@@ -428,7 +589,12 @@
       !!p.aurora,
       !!p.solar,
       !!p.comet,
-      !!p.eclipse
+      !!p.eclipse,
+      ...Array.from(
+        { length: 12 },
+        (_, i) => !!((p.voyage?.mask || 0) & 1 << i)
+      ),
+      ...[1, 2, 3, 7, 14, 28].map((d) => (p.voyage?.days || 0) >= d)
     ];
   }
 
@@ -438,7 +604,178 @@
   }
   var sizes = [4, 8, 13, 23, 40];
   var limit = (v, l, h) => Math.max(l, Math.min(h, v));
-  var World = class {
+  var pairs = [
+    [0, 8],
+    [1, 9],
+    [2, 10],
+    [3, 11],
+    [4, 12],
+    [5, 13],
+    [6, 14],
+    [7, 15],
+    [16, 17],
+    [18, 19],
+    [20, 21],
+    [22, 23]
+  ];
+  var World = class _World {
+    expedition = "";
+    wave = 1;
+    carried = 0;
+    hearts = 3;
+    hazard = { x: 0, z: 0, left: 0, r: 0 };
+    nextStrike = 3;
+    strikes = 0;
+    surge = -1;
+    surgeEnd = 0;
+    nextSurge = 7;
+    evolution = -10;
+    randomEvent = rng(1);
+    get advanced() {
+      return !this.daily && !this.hunt && !this.race;
+    }
+    get total() {
+      return this.carried + this.count;
+    }
+    get bossIndex() {
+      return this.level / 10 - 6;
+    }
+    get enraged() {
+      return this.fighting && this.boss.hp <= Math.ceil(this.maxHP / 2);
+    }
+    get maxHP() {
+      return this.level === 100 || this.level === 150 ? 5 : this.level > 100 ? 4 : 3;
+    }
+    get echoes() {
+      return Math.min(2, this.power[16] + this.power[17]);
+    }
+    echo(i) {
+      const a = this.elapsed * 2.6 + Math.PI * i, d = this.radius + 38;
+      return { x: this.x + Math.cos(a) * d, z: this.z + Math.sin(a) * d };
+    }
+    linked(i) {
+      return this.power[pairs[i][0]] > 0 && this.power[pairs[i][1]] > 0;
+    }
+    get links() {
+      return pairs.map((_, i) => i).filter((i) => this.linked(i));
+    }
+    get pulse() {
+      return this.elapsed % 10 >= 6;
+    }
+    get escape() {
+      return this.expedition === "survival";
+    }
+    get endless() {
+      return this.expedition === "endless";
+    }
+    get rift() {
+      return this.expedition === "rift";
+    }
+    get duel() {
+      return this.expedition === "duel";
+    }
+    configure(mode, wave = 1) {
+      this.expedition = mode;
+      this.wave = wave;
+      if (this.endless) {
+        this.time = Math.max(32, 68 - wave * 3);
+        this.goal = Math.min(580, 65 + wave * 25);
+      }
+      if (this.rift) {
+        this.time = 50;
+        this.goal = 105 + this.biome * 7;
+        const id = this.biome - 10;
+        this.objects.forEach((o, i) => {
+          const a = i * 2.39996, r = Math.sqrt(i) * 14;
+          let x = r * Math.cos(a), z = r * Math.sin(a);
+          if (id === 0) {
+            const ring = 60 + 55 * (i % 8);
+            x = ring * Math.sin(a);
+            z = ring * Math.cos(a);
+          }
+          if (id === 1) {
+            x = (i % 9 - 4) * 92;
+            z = i * 79 % 945 - 472;
+          }
+          if (id === 2) {
+            x = r * Math.cos(r / 25 + i % 3 * 2.094);
+            z = r * Math.sin(r / 25 + i % 3 * 2.094);
+          }
+          if (id === 3) {
+            x = x * 0.43 + Math.sign(x) * 175;
+            z = z * 0.43 + Math.sign(z) * 175;
+          }
+          if (id === 4) {
+            x = i * 83 % 940 - 470;
+            z = 140 * Math.sin(x / 90) + (i % 5 - 2) * 64;
+          }
+          if (i < 32) {
+            x = i * 5;
+            z = i * 5;
+          }
+          o.x = 504 + x;
+          o.z = 504 + z;
+          if (i < 90 || Math.hypot(x, z) < 100) o.k = 0;
+        });
+      }
+      if (this.escape) {
+        this.time = 75;
+        this.goal = 75;
+      }
+      if (this.duel) {
+        this.time = 45;
+        this.goal = 0;
+        this.radius = 28;
+        this.objects = [];
+      }
+      return this;
+    }
+    nextWave() {
+      if (!this.endless || !this.cleared) throw Error("Wave incomplete");
+      const level2 = 1 + 10 * (this.wave % 15);
+      const next = new _World(level2, this.seed + 257).configure(
+        "endless",
+        this.wave + 1
+      );
+      next.score = this.score + 500 * this.wave;
+      next.carried = this.total;
+      next.inventory = this.inventory.slice();
+      next.power = this.power.slice();
+      next.best = this.best;
+      return next;
+    }
+    weather(dt) {
+      if ((this.rift || this.escape || this.endless) && this.elapsed >= this.nextSurge) {
+        this.surge = Math.floor(this.randomEvent() * 3);
+        this.surgeEnd = this.elapsed + 6;
+        this.nextSurge = this.elapsed + 13 + this.randomEvent() * 4;
+      }
+      if (this.elapsed >= this.surgeEnd) this.surge = -1;
+      if (!this.escape && !this.fighting) return;
+      const h = this.hazard;
+      if (this.elapsed >= this.nextStrike) {
+        const boss = this.fighting;
+        const intensity = boss ? this.enraged ? 1 : 0 : this.elapsed / 75;
+        const kind = boss ? this.bossIndex % 5 : Math.floor(this.randomEvent() * 5);
+        h.x = this.x + (kind === 1 ? this.vx * 0.55 : 0);
+        h.z = this.z + (kind === 1 ? this.vz * 0.55 : 0);
+        h.r = [69, 56, 82, 62, 74][kind] + intensity * 12;
+        h.left = [1.5, 1.25, 1.7, 1.15, 1.4][kind] - intensity * 0.22;
+        this.nextStrike = this.elapsed + 3.7 - intensity * 1.55;
+      }
+      if (h.left > 0) {
+        h.left -= dt;
+        if (h.left <= 0 && this.dash <= 0 && Math.hypot(this.x - h.x, this.z - h.z) < h.r) {
+          this.strikes++;
+          this.impact = 0.24;
+          if (this.escape) this.hearts--;
+          else {
+            this.time = Math.max(0, this.time - 2);
+            this.heat = 0.65;
+          }
+        }
+      }
+    }
     x = 504;
     z = 504;
     vx = 0;
@@ -460,7 +797,7 @@
       return this.hunt && this.elapsed % 9 >= 6;
     }
     get progress() {
-      return this.hunt ? this.stars : this.count;
+      return this.escape ? Math.floor(this.elapsed) : this.duel ? this.maxHP - this.boss.hp : this.hunt ? this.stars : this.count;
     }
     nextBeacon() {
       const a = this.draws() * Math.PI * 2, d = 100 + this.draws() * 55;
@@ -473,7 +810,7 @@
     dashBites = 0;
     bonus = 0;
     get mission() {
-      if (this.daily || this.race || this.hunt) return null;
+      if (this.expedition || this.daily || this.race || this.hunt) return null;
       const index = (this.level - 1) % 3;
       const type = ["combo", "dash", "buildings"][index];
       const goal = [10 + this.biome * 3, 6 + this.biome * 2, 10 + this.biome * 5][index];
@@ -486,7 +823,7 @@
       };
     }
     inventory = [0, 0, 0];
-    power = Array(8).fill(0);
+    power = Array(24).fill(0);
     choices = [];
     rank = 0;
     objects = [];
@@ -513,7 +850,7 @@
       return this.finale && this.count >= this.goal && this.boss.hp > 0;
     }
     get cleared() {
-      return this.progress >= this.goal && !this.fighting;
+      return this.escape ? this.hearts > 0 && this.time <= 0 : this.progress >= this.goal && !this.fighting;
     }
     impact = 0;
     heat = 0;
@@ -528,13 +865,14 @@
       this.race = race2;
       this.biome = Math.floor((level2 - 1) / 10);
       this.level = level2;
-      if (level2 === 100 && !race2) this.boss.hp = 5;
+      if (!race2) this.boss.hp = this.maxHP;
+      this.randomEvent = rng(seed + 743);
       this.seed = seed;
       this.daily = daily2;
       const random = rng(seed);
       this.draws = rng(seed + 71);
       this.time = hunt ? 45 : race2 ? 90 : daily2 ? 60 : 180;
-      this.goal = hunt ? 16 : daily2 ? 220 : level2 <= 20 ? 160 + level2 * 28 : this.biome >= 8 ? 730 + (this.biome - 8) * 55 + (level2 - 1) % 10 * 8 : 510 + this.biome * 32 + (level2 - 1) % 10 * 15;
+      this.goal = hunt ? 16 : daily2 ? 220 : level2 > 100 ? 710 + (this.biome - 10) * 24 + (level2 - 1) % 10 * 12 : level2 <= 20 ? 160 + level2 * 28 : this.biome >= 8 ? 730 + (this.biome - 8) * 55 + (level2 - 1) % 10 * 8 : 510 + this.biome * 32 + (level2 - 1) % 10 * 15;
       if (hunt) this.nextBeacon();
       this.night = this.biome === 1 || this.biome >= 8;
       for (let a = 0; a < 32; a++)
@@ -548,18 +886,35 @@
       this.objects.push({ x: 506, z: 505, k: 0, hue: 0, sink: 0 });
     }
     get done() {
-      return this.time <= 0 || !this.fighting && this.count + this.opponent.count === this.objects.length || this.finale && this.cleared;
+      return this.time <= 0 || this.hearts <= 0 || !this.escape && !this.fighting && this.count + this.opponent.count === this.objects.length || this.finale && this.cleared;
     }
     boost() {
       if (this.cool <= 0) {
-        this.dash = 1.25;
-        this.cool = this.hunt ? 3 : this.fighting ? 1.8 : 7 - this.power[5];
+        this.dash = 1.25 + this.power[9] * 0.32 + (this.linked(1) ? 0.45 : 0);
+        this.cool = this.hunt ? 3 : this.fighting ? 1.8 : Math.max(
+          1.4,
+          7 - this.power[5] - (this.linked(5) ? 1.5 : 0) - (this.biome === 11 ? 2 : 0)
+        );
       }
     }
     choose(i) {
       if (!this.choices.includes(i)) return;
       this.power[i]++;
+      this.evolution = this.elapsed;
       if (i === 2) this.time += 10;
+      if (i === 10) this.time += 6;
+      if (i === 20) this.time += 4;
+      if (i === 21) {
+        this.score += 400;
+        this.cool = 0;
+      }
+      if (i === 13) this.cool = 0;
+      if (i === 14) this.radius = Math.min(78, this.radius + 5);
+      if ((i === 10 || i === 2) && this.linked(2)) this.time += 8;
+      if ((i === 20 || i === 21) && this.linked(10)) {
+        this.time += 5;
+        this.score += 500;
+      }
       this.choices = [];
     }
     // Both players consume the same objects. A captured item is immediately unavailable.
@@ -599,6 +954,7 @@
       if (this.choices.length || this.done) return;
       this.time = Math.max(0, this.time - dt);
       this.elapsed += dt;
+      this.weather(dt);
       this.cool -= dt;
       this.dash -= dt;
       this.impact = Math.max(0, this.impact - dt);
@@ -609,10 +965,12 @@
       const current = this.biome === 5 ? Math.sin(this.elapsed * 0.9) * 48 : 0;
       const boostLane = this.biome === 7 && (this.x % 128 < 10 || this.z % 128 < 10);
       const orbit = this.biome === 8 && this.dash <= 0 ? 0.085 : 0;
-      const pulse = this.biome === 9 && this.elapsed % 10 >= 6;
-      const speed = (pulse ? 1.25 : 1) * (boostLane ? 1.55 : 1) * (this.heat > 0 && this.dash <= 0 ? 0.55 : 1) * (82 + this.radius * 0.8 + this.power[1] * 16) * (this.dash > 0 ? 1.85 : 1);
+      const pulse = this.biome === 9 && this.pulse;
+      const speed = (this.surge === 1 ? 1.4 : 1) * (this.biome === 12 && this.pulse ? 1.55 : 1) * (pulse ? 1.25 : 1) * (boostLane ? 1.55 : 1) * (this.heat > 0 && this.dash <= 0 ? 0.55 : 1) * (82 + this.radius * 0.8 + this.power[1] * 16 + this.power[13] * 8) * (this.dash > 0 ? 1.85 : 1);
       this.vx += (dx2 * speed + this.flow - orbit * (this.z - 512) - this.vx) * Math.min(1, dt * traction);
       this.vz += (dz2 * speed + current + orbit * (this.x - 512) - this.vz) * Math.min(1, dt * traction);
+      if (this.biome === 13 && this.dash <= 0)
+        this.vx += Math.sin(this.elapsed * 1.5) * dt * 540;
       this.x = limit(this.x + this.vx * dt, 5, 1019);
       this.z = limit(this.z + this.vz * dt, 5, 1019);
       if (this.hunt && Math.hypot(this.x - this.beacon.x, this.z - this.beacon.z) <= this.radius + 14) {
@@ -621,18 +979,25 @@
         this.score += 250 * value;
         this.nextBeacon();
       }
-      if (this.elapsed - this.last > 2) this.chain = 0;
-      const reach = (pulse ? 26 : 0) + (this.biome === 6 && this.elapsed % 8 < 3 ? 20 : 0) + this.radius + 7 + this.power[0] * 8 + (this.dash > 0 ? 10 : 0);
+      if (this.elapsed - this.last > 2 + 0.55 * this.power[12] + (this.biome === 14 ? 1 : 0))
+        this.chain = 0;
+      const reach = (this.advanced && this.count >= 700 ? 26 : 0) + (this.surge === 0 ? 26 : 0) + (this.biome === 10 && this.elapsed >= 6 && this.elapsed % 6 < 2 ? 30 : 0) + (this.elapsed % 6 < 3 ? this.power[8] * 14 : 0) + (this.linked(0) ? 14 : 0) + (pulse ? 26 : 0) + (this.biome === 6 && this.elapsed % 8 < 3 ? 20 : 0) + this.radius + 7 + this.power[0] * 8 + (this.dash > 0 ? 10 : 0);
+      const echoes = Array.from({ length: this.echoes }, (_, i) => this.echo(i));
+      const echoReach = (this.linked(8) ? 26 : 12) + this.power[17] * 4;
+      const crush = this.radius + this.power[3] * 4 + (this.dash > 0 ? this.power[11] * 10 : 0) + (this.linked(3) ? 6 : 0);
+      const combo = 1 + this.power[4] + (this.linked(4) ? 2 : 0);
+      const rich = this.linked(9);
+      const jackpot = this.linked(11);
       for (const o of this.objects) {
         if (o.sink) {
           if (o.sink < 1)
             o.sink = Math.min(1, o.sink + dt * (o.k >= 3 ? 1.7 : 2.7));
           continue;
         }
-        if (Math.abs(o.x - this.x) > reach || Math.abs(o.z - this.z) > reach)
+        if (sizes[o.k] > crush) continue;
+        const inRange = Math.abs(o.x - this.x) <= reach && Math.abs(o.z - this.z) <= reach && Math.hypot(o.x - this.x, o.z - this.z) <= reach;
+        if (!inRange && (!echoes.length || !echoes.some((e) => Math.hypot(o.x - e.x, o.z - e.z) <= echoReach)))
           continue;
-        const d = Math.hypot(o.x - this.x, o.z - this.z);
-        if (d > reach || sizes[o.k] > this.radius + this.power[3] * 4) continue;
         o.sink = 1e-3;
         if (o.k >= 3) this.impact = Math.max(this.impact, o.k === 4 ? 0.22 : 0.12);
         if (this.dash > 0) this.dashBites++;
@@ -641,10 +1006,11 @@
         this.best = Math.max(this.best, this.chain);
         this.last = this.elapsed;
         this.inventory[o.k < 2 ? 0 : o.k === 2 ? 1 : 2]++;
-        this.score += 10 * (o.k + 1) + Math.min(20, this.chain - 1) * (1 + this.power[4]);
+        const bonus = (o.k === 0 ? this.power[18] * 14 : 0) + (o.k === 2 ? this.power[19] * 22 : 0) + (o.k >= 3 ? this.power[15] * 35 : 0) + (rich ? 12 : 0) + (this.dash > 0 ? this.power[22] * 18 : 0) + (this.chain % 10 === 0 ? this.power[23] * 100 : 0) + (jackpot && this.chain >= 10 ? 24 : 0);
+        this.score += (10 * (o.k + 1) + Math.min(20, this.chain - 1) * combo + bonus) * (this.surge === 2 ? 2 : 1);
         this.radius = Math.min(
           this.hunt ? 22 : 78,
-          this.radius + (0.26 + o.k * 0.048) * (1 + this.power[6] * 0.28)
+          this.radius + (0.26 + o.k * 0.048) * (1 + this.power[6] * 0.28 + (this.linked(6) ? 0.4 : 0))
         );
       }
       if (!this.bonus) {
@@ -661,8 +1027,13 @@
           this.time = Math.max(this.time, this.level === 100 ? 35 : 25);
         }
         b.phase += dt;
-        b.x = 512 + Math.cos(b.phase * 0.42) * 185;
-        b.z = 512 + Math.sin(b.phase * 0.64) * 165;
+        const path = this.bossIndex, angle = b.phase * (0.32 + 0.022 * path);
+        b.x = 512 + Math.cos(angle) * (135 + path * 6);
+        b.z = 512 + Math.sin(angle * (1 + path % 3 * 0.35)) * (125 + path * 5);
+        if (this.enraged) {
+          b.x += Math.sin(b.phase * 1.6) * 33;
+          b.z += Math.cos(b.phase * 1.3) * 32;
+        }
         if (this.dash > 0 && Math.hypot(this.x - b.x, this.z - b.z) < this.radius + 47) {
           b.hp--;
           this.dash = 0;
@@ -671,11 +1042,29 @@
         }
       }
       if (this.race) this.chase(dt);
-      if (!this.hunt && this.count >= [8, 32, 80, 165, 300, 500, 750][this.rank] && !this.done) {
+      if (!this.hunt && !this.escape && this.count >= [8, 32, 80, 165, 300, 500, 750][this.rank] && !this.done) {
         this.rank++;
-        const pool = this.power.map((_, i) => i);
-        if (this.power[5] >= 5) pool.splice(5, 1);
-        if (this.daily || this.race) pool.splice(2, 1);
+        const pool = this.power.map((_, i) => i).filter(
+          (i) => this.advanced ? i === 2 ? !this.power[i] : i < 8 ? this.power[i] < 4 : !this.power[i] : i < 8 && i !== 2 && !(i === 5 && this.power[5] >= 5)
+        );
+        if (this.advanced) {
+          const mates = pool.filter(
+            (i) => pairs.some(
+              (pair) => pair.includes(i) && pair.some((j) => j !== i && this.power[j]) && !this.power[i]
+            )
+          );
+          if (mates.length)
+            this.choices.push(
+              pool.splice(
+                pool.indexOf(mates[Math.floor(this.draws() * mates.length)]),
+                1
+              )[0]
+            );
+          if (pool.length < 3) {
+            for (const i of [0, 2, 4, 6, 7])
+              if (!pool.includes(i) && !this.choices.includes(i)) pool.push(i);
+          }
+        }
         while (this.choices.length < 3)
           this.choices.push(
             pool.splice(Math.floor(this.draws() * pool.length), 1)[0]
@@ -778,13 +1167,37 @@
             5603669,
             2695241,
             1513281,
-            4197955
+            4197955,
+            1200996,
+            1449832,
+            1063001,
+            4397408,
+            8337496
           ][w2.biome],
           2
         );
       if (k === 0) {
         block(0, 4 + Math.sin(w2.elapsed * 3 + o.hue), 0, 7, 9, 7, c, 1);
         block(-1, 6 + Math.sin(w2.elapsed * 3 + o.hue), 1, 3, 3, 3, 16775078, 1);
+      }
+      if (w2.biome >= 10 && k === 4) {
+        const variant = w2.biome - 10, gem = [8060159, 16181638, 8191931, 15237887, 16755853][variant];
+        for (let j = 0; j < variant + 3; j++) {
+          const a = j * 2 * Math.PI / (variant + 3) + w2.elapsed * 0.35;
+          block(
+            10 * Math.cos(a),
+            12 + j * 3,
+            10 * Math.sin(a),
+            9,
+            16 + 4 * variant,
+            9,
+            gem,
+            1
+          );
+        }
+        block(0, 16, 0, 15, 32, 15, 5722268, 2);
+        block(0, 38 + Math.sin(w2.elapsed * 2) * 3, 0, 17, 22, 17, gem, 1);
+        return;
       }
       if (w2.biome >= 8 && k === 2) {
         block(0, 6, 0, 8, 7, 19, 14015743, 1);
@@ -827,7 +1240,12 @@
               3245633,
               8084479,
               7850751,
-              16542552
+              16542552,
+              5561034,
+              8817919,
+              7469243,
+              16747485,
+              16757093
             ][w2.biome],
             1
           );
@@ -848,7 +1266,12 @@
             12116312,
             3730431,
             11309823,
-            16768097
+            16768097,
+            15859710,
+            16052223,
+            10223561,
+            14992127,
+            16764040
           ][w2.biome],
           1
         );
@@ -1006,7 +1429,12 @@
           12097873,
           5321927,
           1380919,
-          3411520
+          3411520,
+          1129290,
+          1382742,
+          470840,
+          3675478,
+          5709884
         ][w2.biome]
       );
       for (let i = 0; i < 8; i++)
@@ -1129,6 +1557,7 @@
     best: 0,
     ...read("cosmos-v1", {})
   };
+  if (profile.level === 100 && profile.stars[100]) profile.level = 101;
   if (profile.level === 80 && profile.stars[80]) profile.level = 81;
   if (profile.level === 50 && profile.stars[50]) profile.level = 51;
   if (profile.level === 20 && profile.stars[20]) profile.level = 21;
@@ -1149,12 +1578,33 @@
     5570545,
     16756273,
     6549247,
-    16746186
+    16746186,
+    7731629,
+    14138623,
+    4509676,
+    16743507,
+    16767621,
+    10026478,
+    11204467,
+    16553081,
+    11569151,
+    16759368,
+    8831484,
+    16207789,
+    10745343,
+    16699030,
+    9891790,
+    16752841,
+    9603583,
+    16772252
   ];
   var params = new URLSearchParams(location.search);
   var source = params.get("via") || "";
   var channel = [
     "brand",
+    "clips",
+    "guide",
+    "passport",
     "friend",
     "atlas",
     "shorts",
@@ -1187,7 +1637,7 @@
       site_lang: en ? "en" : "zh",
       portal_lang: ["de", "es", "fr"].includes(from || "") ? from : en ? "en" : "zh",
       level: w?.level,
-      mode: w?.hunt ? "hunt" : w?.race ? "race" : w?.daily ? "daily" : "tour",
+      mode: (match ? "local" : w?.expedition) || (w?.hunt ? "hunt" : w?.race ? "race" : w?.daily ? "daily" : "tour"),
       ...extra
     });
   }
@@ -1199,8 +1649,56 @@
     t("\u8FDE\u9501 \xB7 \u63D0\u9AD8\u8FDE\u51FB\u5206\u6570", "Chain \xB7 higher combo scores"),
     t("\u95EA\u73B0 \xB7 \u51B2\u523A\u51B7\u5374 \u22121 \u79D2", "Flash \xB7 dash cooldown \u22121s"),
     t("\u81A8\u80C0 \xB7 \u6210\u957F\u901F\u5EA6 +28%", "Expansion \xB7 grow 28% faster"),
-    t("\u661F\u5C18 \xB7 \u7ED3\u7B97\u8D44\u6E90 +50%", "Stardust \xB7 +50% resources")
+    t("\u661F\u5C18 \xB7 \u7ED3\u7B97\u8D44\u6E90 +50%", "Stardust \xB7 +50% resources"),
+    t("\u6F6E\u6C50 \xB7 \u6BCF 6 \u79D2\u5438\u529B +14 \u6301\u7EED 3 \u79D2", "Tide \xB7 +14 reach for 3s every 6s"),
+    t("\u957F\u8DC3 \xB7 \u51B2\u523A\u5EF6\u957F 0.32 \u79D2", "Vault \xB7 dash lasts 0.32s longer"),
+    t("\u6C99\u6F0F \xB7 \u65F6\u95F4 +6 \u79D2", "Hourglass \xB7 +6s"),
+    t("\u7834\u58C1 \xB7 \u51B2\u523A\u65F6\u541E\u566C\u4E0A\u9650 +10", "Breach \xB7 +10 size while dashing"),
+    t("\u4F59\u6E29 \xB7 \u8FDE\u51FB\u7A97\u53E3 +0.55 \u79D2", "Embers \xB7 combo window +0.55s"),
+    t("\u8F7B\u7FBD \xB7 \u91CD\u7F6E\u51B2\u523A\uFF0C\u79FB\u901F +8", "Feather \xB7 reset dash, +8 speed"),
+    t("\u5DE8\u6838 \xB7 \u4F53\u578B\u7ACB\u5373 +5", "Core \xB7 grow by 5 now"),
+    t("\u62C6\u89E3 \xB7 \u5EFA\u7B51\u989D\u5916 +35 \u5206", "Salvage \xB7 +35 per building"),
+    t("\u6708\u4F34 \xB7 \u53EC\u5524\u73AF\u7ED5\u541E\u566C\u7684\u5C0F\u536B\u661F", "Moon \xB7 summon an orbiting collector"),
+    t("\u5F15\u822A \xB7 \u53EC\u5524\u536B\u661F\uFF0C\u91C7\u96C6\u8303\u56F4 +4", "Pilot \xB7 summon a moon, +4 moon reach"),
+    t("\u6676\u77FF \xB7 \u661F\u5C18 +14 \u5206", "Quartz \xB7 +14 per gem"),
+    t("\u8F66\u961F \xB7 \u8F66\u8F86 +22 \u5206", "Convoy \xB7 +22 per car"),
+    t("\u56DE\u6EAF \xB7 \u65F6\u95F4 +4 \u79D2", "Rewind \xB7 +4s"),
+    t("\u8DC3\u8FC1 \xB7 +400 \u5206\u5E76\u91CD\u7F6E\u51B2\u523A", "Warp \xB7 +400 and reset dash"),
+    t("\u7A7F\u68AD \xB7 \u51B2\u523A\u541E\u566C +18 \u5206", "Slalom \xB7 +18 per dash bite"),
+    t("\u5341\u8FDE \xB7 \u6BCF\u5341\u8FDE\u51FB +100 \u5206", "Decade \xB7 +100 every 10 combo")
   ];
+  var links = [
+    t("\u5F15\u529B\u4E95 \xB7 \u8303\u56F4 +14", "Gravity well \xB7 +14 reach"),
+    t("\u5F57\u5C3E \xB7 \u51B2\u523A +0.45 \u79D2", "Comet trail \xB7 dash +0.45s"),
+    t("\u65F6\u5149\u73AF \xB7 \u989D\u5916 +8 \u79D2", "Time loop \xB7 another 8s"),
+    t("\u91CD\u9524 \xB7 \u541E\u566C\u4E0A\u9650 +6", "Hammer \xB7 +6 size limit"),
+    t("\u72C2\u70ED \xB7 \u8FDE\u51FB\u7CFB\u6570 +2", "Fever \xB7 +2 combo factor"),
+    t("\u5149\u901F \xB7 \u51B7\u5374 \u22121.5 \u79D2", "Lightspeed \xB7 cooldown \u22121.5s"),
+    t("\u5DE8\u5316 \xB7 \u6210\u957F\u7CFB\u6570 +40%", "Titan \xB7 growth factor +40%"),
+    t("\u56DE\u6536\u7AD9 \xB7 \u8D44\u6E90 +50%", "Recycler \xB7 +50% resources"),
+    t("\u53CC\u6708 \xB7 \u536B\u661F\u8303\u56F4 +14", "Twin moons \xB7 +14 moon reach"),
+    t("\u5546\u8DEF \xB7 \u6BCF\u4EF6 +12 \u5206", "Trade route \xB7 +12 per bite"),
+    t("\u65F6\u95F4\u56CA \xB7 +5 \u79D2\u4E0E 500 \u5206", "Capsule \xB7 +5s and 500 points"),
+    t("\u8FDE\u73AF \xB7 \u5341\u8FDE\u8D77\u6BCF\u4EF6 +24 \u5206", "Cascade \xB7 +24 per bite at combo 10+")
+  ];
+  var bosses = [
+    t("\u6DF1\u6D77\u5B88\u536B", "Reef Warden"),
+    t("\u5CA9\u7532\u9F99", "Stoneback"),
+    t("\u8109\u51B2\u673A\u7532", "Pulse Engine"),
+    t("\u661F\u73AF\u730E\u624B", "Orbit Hunter"),
+    t("\u65E5\u5195\u4E4B\u773C", "Corona"),
+    t("\u6676\u7C07\u5973\u738B", "Crystal Queen"),
+    t("\u96F7\u7FFC", "Thunderwing"),
+    t("\u6781\u5149\u9CB8", "Sky Whale"),
+    t("\u65CB\u98CE\u738B", "Cyclone"),
+    t("\u66AE\u5149\u53CC\u661F", "Twilight Twins")
+  ];
+  var trips = {
+    rift: t("\u9690\u85CF\u661F\u57DF", "Secret rift"),
+    endless: t("\u65E0\u5C3D\u8FDC\u5F81", "Endless"),
+    survival: t("\u9668\u77F3\u751F\u5B58", "Survival"),
+    duel: t("\u9996\u9886\u8BD5\u70BC", "Boss trial")
+  };
   var w;
   var state = "menu";
   var audio;
@@ -1291,7 +1789,12 @@
     t("\u6050\u9F99\u5C71\u8C37", "Dino Valley"),
     t("\u672A\u6765\u90FD\u5E02", "Cyber City"),
     t("\u661F\u73AF\u94F6\u6CB3", "Orbital Galaxy"),
-    t("\u6052\u661F\u4E4B\u5FC3", "Solar Core")
+    t("\u6052\u661F\u4E4B\u5FC3", "Solar Core"),
+    t("\u6C34\u6676\u661F\u7A9F", "Crystal Grotto"),
+    t("\u96F7\u66B4\u4E91\u6D77", "Thunder Sea"),
+    t("\u6781\u5149\u5929\u5E55", "Aurora Sky"),
+    t("\u98CE\u66B4\u4E4B\u773C", "Storm Eye"),
+    t("\u66AE\u5149\u661F\u6E2F", "Twilight Port")
   ][Math.floor((level2 - 1) / 10)];
   var rules = [
     t("\u6536\u96C6\u661F\u5C18\uFF0C\u541E\u566C\u57CE\u5E02", "Collect gems and devour the city"),
@@ -1303,7 +1806,12 @@
     t("\u6BCF 8 \u79D2\u89E6\u53D1 3 \u79D2\u5F3A\u5F15\u529B", "Magnet surge every 8 seconds"),
     t("\u6CBF\u53D1\u5149\u8F66\u9053\u52A0\u901F", "Speed up on neon lanes"),
     t("\u51B2\u523A\u6446\u8131\u8F68\u9053\u5F15\u529B", "Dash to break free of orbital pull"),
-    t("\u6052\u661F\u8109\u51B2\u52A0\u901F\u5E76\u6269\u5927\u5F15\u529B", "Solar pulses boost speed and reach")
+    t("\u6052\u661F\u8109\u51B2\u52A0\u901F\u5E76\u6269\u5927\u5F15\u529B", "Solar pulses boost speed and reach"),
+    t("\u7B2C 6 \u79D2\u8D77\uFF0C\u6BCF 6 \u79D2\u589E\u5F3A\u5F15\u529B 2 \u79D2", "Crystal pull every 6s for 2s"),
+    t("\u96F7\u66B4\u4E3A\u51B2\u523A\u7F29\u77ED 2 \u79D2\u51B7\u5374", "Lightning cuts dash cooldown by 2s"),
+    t("\u6781\u5149\u6BCF 10 \u79D2\u52A0\u901F 4 \u79D2", "Aurora boosts speed for 4s every 10s"),
+    t("\u5DE6\u53F3\u5F3A\u98CE\uFF0C\u51B2\u523A\u65F6\u4E0D\u53D7\u5F71\u54CD", "Dash through crosswinds"),
+    t("\u66AE\u5149\u4E0B\u8FDE\u51FB\u65F6\u9650\u5EF6\u957F 1 \u79D2", "Twilight extends combos by 1s")
   ];
   function races() {
     dialog("races", t("\u9650\u65F6\u7ADE\u901F", "Time trial"));
@@ -1314,10 +1822,26 @@
         "Race the CPU for 90 seconds. Most objects swallowed wins."
       )
     );
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 15; i++) {
       const level2 = i * 10 + 1;
       const button = btn(
-        ["\u2600\uFE0F", "\u{1F303}", "\u{1F334}", "\u2744\uFE0F", "\u{1F30B}", "\u{1F420}", "\u{1F995}", "\u{1F6F8}", "\u{1FA90}", "\u2600\uFE0F"][i] + " " + region(level2),
+        [
+          "\u2600\uFE0F",
+          "\u{1F303}",
+          "\u{1F334}",
+          "\u2744\uFE0F",
+          "\u{1F30B}",
+          "\u{1F420}",
+          "\u{1F995}",
+          "\u{1F6F8}",
+          "\u{1FA90}",
+          "\u2600\uFE0F",
+          "\u{1F48E}",
+          "\u{1F329}",
+          "\u{1F30C}",
+          "\u{1F300}",
+          "\u{1F306}"
+        ][i] + " " + region(level2),
         () => start(level2, false, 0, true)
       );
       node("small", rules[i], button);
@@ -1372,6 +1896,7 @@
       t("\u672C\u5B63\u80DC\u573A ", "Season wins ") + s.wins + "/" + s.rounds + " \xB7 \u2605 " + s.top
     );
     const modes = {
+      ...trips,
       hunt: t("\u8FFD\u661F", "Star hunt"),
       tour: t("\u65C5\u7A0B", "Tour"),
       daily: t("\u6BCF\u65E5", "Daily"),
@@ -1649,6 +2174,17 @@
       "\u6D41\u661F",
       "\u6708\u8680"
     ];
+    names.push(
+      ...links.map((l) => l.split(" \xB7 ")[0]),
+      ...en ? ["Mist", "Amber", "Jade", "Sakura", "Nebula", "Polaris"] : ["\u8584\u96FE", "\u7425\u73C0", "\u7FE1\u7FE0", "\u6A31\u82B1", "\u661F\u4E91", "\u5317\u6781\u661F"]
+    );
+    node(
+      "small",
+      t("\u5DF2\u6E38\u73A9 ", "Active days ") + (profile.voyage?.days || 0) + t(
+        " \u5929 \xB7 \u5B8C\u6210\u4E00\u5C40\u5E76\u4E3B\u52A8\u79FB\u52A8\u8BA1\u4E00\u5929",
+        " \xB7 Move and finish a round to count a day"
+      )
+    );
     const requirements = [0, 1, 5, 12, 2, 5, 3, 18];
     const shelf = node("div", "", card, "closet");
     available(profile).forEach((ok, i) => {
@@ -1688,7 +2224,7 @@
       c.stroke();
       node("strong", names[i], b);
       b.disabled = !ok;
-      const need = i === 10 ? t("\u8FFD\u661F\u8FDE\u80DC 3 \u5929", "Win hunts 3 days in a row") : i === 11 ? t("\u672C\u5B63\u8FFD\u661F\u80DC\u5229 7 \u5929", "Win hunts on 7 days this season") : i === 8 ? t("\u8D5B\u5B63 600 \u5206", "600 season pts") : i === 9 ? t("\u901A\u5173 100 \u5173", "Beat level 100") : i === 6 ? t("\u8FDE\u7B7E 3 \u5929", "3-day streak") : i === 4 || i === 5 ? "LV " + requirements[i] : t("\u5EFA\u9020 ", "Build ") + requirements[i];
+      const need = i >= 24 ? t("\u7D2F\u8BA1\u6E38\u73A9 ", "Play on ") + [1, 2, 3, 7, 14, 28][i - 24] + t(" \u5929", " days") : i >= 12 ? t("\u6FC0\u6D3B\u8054\u52A8 ", "Activate ") + names[i] : i === 10 ? t("\u8FFD\u661F\u8FDE\u80DC 3 \u5929", "Win hunts 3 days in a row") : i === 11 ? t("\u672C\u5B63\u8FFD\u661F\u80DC\u5229 7 \u5929", "Win hunts on 7 days this season") : i === 8 ? t("\u8D5B\u5B63 600 \u5206", "600 season pts") : i === 9 ? t("\u901A\u5173 100 \u5173", "Beat level 100") : i === 6 ? t("\u8FDE\u7B7E 3 \u5929", "3-day streak") : i === 4 || i === 5 ? "LV " + requirements[i] : t("\u5EFA\u9020 ", "Build ") + requirements[i];
       node(
         "small",
         profile.skin === i ? t("\u5DF2\u7A7F\u6234", "Equipped") : ok ? t("\u7A7F\u6234", "Equip") : need,
@@ -1717,7 +2253,29 @@
       c.lineTo(r * 0.6, -r * 0.8);
       c.fill();
     }
-    if (i === 10 || i === 11) {
+    if (i >= 12) {
+      const rays = 4 + (i - 12) % 6, style = Math.floor((i - 12) / 6);
+      c.rotate(time * (0.4 + style * 0.2));
+      for (let j = 0; j < rays; j++) {
+        c.rotate(Math.PI * 2 / rays);
+        c.fillStyle = j % 2 === 0 ? color : "#fffbd6";
+        c.beginPath();
+        if (style === 0) {
+          c.moveTo(0, -1.55 * r);
+          c.lineTo(0.18 * r, -1.17 * r);
+          c.lineTo(0, -0.98 * r);
+          c.lineTo(-0.18 * r, -1.17 * r);
+        } else if (style === 1)
+          c.ellipse(0, -1.23 * r, r * 0.26, r * 0.12, 0.65, 0, 7);
+        else {
+          for (let k = 0; k < 8; k++) {
+            const a = k * Math.PI / 4, d = (k % 2 ? 0.09 : 0.27) * r;
+            c.lineTo(Math.sin(a) * d, -1.27 * r + Math.cos(a) * d);
+          }
+        }
+        c.fill();
+      }
+    } else if (i === 10 || i === 11) {
       c.rotate(i === 10 ? -0.6 : 0.42);
       for (const sign of [-1, 1]) {
         c.save();
@@ -1788,7 +2346,7 @@
     }
     label("POCKET COSMOS", 115, 62, "#93ffe2");
     label(
-      region(w.level) + "   \xB7   " + (w.hunt ? t("\u8FFD\u661F\u884C\u52A8", "Star Hunt") : w.race ? "CPU" : w.daily ? t("\u6BCF\u65E5\u6311\u6218", "Daily") : t("\u7B2C ", "Level ") + w.level),
+      region(w.level) + "   \xB7   " + (w.expedition ? trips[w.expedition] : w.hunt ? t("\u8FFD\u661F\u884C\u52A8", "Star Hunt") : w.race ? "CPU" : w.daily ? t("\u6BCF\u65E5\u6311\u6218", "Daily") : t("\u7B2C ", "Level ") + w.level),
       194,
       39
     );
@@ -1834,8 +2392,63 @@
   var themes = [
     t("\u9713\u8679\u6D41\u661F\u96E8", "Neon Showers"),
     t("\u6708\u5149\u6F6E\u6C50", "Moon Tides"),
-    t("\u7194\u91D1\u661F\u6CB3", "Golden Orbit")
+    t("\u7194\u91D1\u661F\u6CB3", "Golden Orbit"),
+    t("\u6676\u4F53\u82B1\u56ED", "Crystal Garden"),
+    t("\u95EA\u7535\u56DE\u5ECA", "Lightning Run"),
+    t("\u6781\u5149\u56DE\u58F0", "Aurora Echo"),
+    t("\u98CE\u66B4\u8FFD\u8E2A", "Storm Chasers"),
+    t("\u66AE\u5149\u5E86\u5178", "Twilight Festival")
   ];
+  var match = null;
+  function localLobby() {
+    dialog("local", t("\u540C\u5C4F\u8F6E\u6D41\u8FFD\u661F", "Pass & play"));
+    node(
+      "p",
+      t(
+        "\u4E24\u4EBA\u8F6E\u6D41\u5728\u540C\u4E00\u53F0\u8BBE\u5907\u4E0A\u73A9 45 \u79D2\u3002\u4F7F\u7528\u540C\u4E00\u5F20\u5730\u56FE\uFF0C\u661F\u661F\u591A\u7684\u4EBA\u83B7\u80DC\u3002\u53CB\u8C0A\u8D5B\u4E0D\u5F71\u54CD\u5355\u4EBA\u5956\u52B1\u3002",
+        "Take turns on this device. Each player has 45 seconds on the same map. Most stars wins. Friendly matches do not change solo rewards."
+      )
+    );
+    btn(
+      t("\u73A9\u5BB6\u4E00\u5F00\u59CB", "Start player 1"),
+      () => {
+        const seed = day();
+        start(festival(seed).level, false, 0, false, true, "", { seed });
+      },
+      true
+    ).id = "p1";
+    btn(t("\u8FD4\u56DE", "Back"), huntLobby);
+  }
+  function passResult(game) {
+    event("game_end", {
+      score: w.score,
+      stars: w.stars,
+      seconds: Math.round(w.elapsed)
+    });
+    const a = game.first, b = w.stars;
+    if (a === void 0) {
+      dialog("pass", t("\u4EA4\u7ED9\u73A9\u5BB6\u4E8C", "Pass to player 2"));
+      node("p", t("\u73A9\u5BB6\u4E00\u83B7\u5F97 ", "Player 1 collected ") + b + " \u2605");
+      btn(
+        t("\u73A9\u5BB6\u4E8C\u5F00\u59CB", "Start player 2"),
+        () => start(w.level, false, 0, false, true, "", {
+          seed: game.seed,
+          first: b
+        }),
+        true
+      ).id = "p2";
+    } else {
+      const winner = a > b ? 1 : 2;
+      dialog(
+        "match",
+        a === b ? t("\u5E73\u5C40", "Draw") : t("\u73A9\u5BB6" + winner + "\u83B7\u80DC", "Player " + winner + " wins")
+      );
+      node("p", "P1  \u2605 " + a + "\u3000\xB7\u3000P2  \u2605 " + b).id = "matchResult";
+      btn(t("\u518D\u6BD4\u4E00\u573A", "Rematch"), localLobby, true);
+      event("local_match", { margin: Math.abs(a - b) });
+    }
+    btn(t("\u4E3B\u9875", "Home"), menu);
+  }
   function huntLobby() {
     const now = day(), f = festival(now), p = festivalProgress(profile, now);
     dialog("festival", t("\u8FFD\u661F\u884C\u52A8", "Star Hunt"));
@@ -1869,6 +2482,7 @@
       },
       true
     ).id = "huntStart";
+    btn(t("\u53CC\u4EBA\u8F6E\u6D41\u6311\u6218", "Pass & play"), localLobby).id = "passPlay";
     node(
       "small",
       p.today ? t(
@@ -1904,7 +2518,86 @@
     );
     btn(t("\u8FD4\u56DE", "Back"), menu);
   }
+  function arcade() {
+    dialog("arcade", t("\u661F\u9645\u63A2\u9669", "Expeditions"));
+    node(
+      "p",
+      t(
+        "\u6BCF\u6CE2\u8FBE\u6807\u81EA\u52A8\u6362\u56FE\u3002\u4FDD\u7559\u6280\u80FD\uFF0C\u5012\u8BA1\u65F6\u9010\u6CE2\u7F29\u77ED\u3002\u968F\u65F6\u7ED3\u7B97\u3002",
+        "Clear the target to warp. Keep your skills as the clock shrinks. Bank at any time."
+      )
+    );
+    btn(
+      "\u221E  " + trips.endless,
+      () => start(1, false, 0, false, false, "endless"),
+      true
+    ).id = "endless";
+    node(
+      "p",
+      t(
+        "\u575A\u6301 75 \u79D2\uFF0C\u907F\u5F00\u7EA2\u5708\u3002\u51B2\u523A\u514D\u4F24\uFF0C\u4E09\u6B21\u547D\u4E2D\u7ED3\u675F\u3002",
+        "Survive 75s. Leave the red circles or dash at impact. Three hits end the run."
+      )
+    );
+    btn(
+      "\u2604  " + trips.survival,
+      () => start(71, false, 0, false, false, "survival")
+    ).id = "survival";
+    node(
+      "p",
+      trips.duel + " \xB7 " + t("\u51B2\u523A\u649E\u51FB\uFF0C\u7EA2\u5708\u547D\u4E2D\u6263 2 \u79D2", "Ram with Dash. Red hits cost 2s.")
+    );
+    const grid = node("div", "", card, "duels");
+    bosses.forEach(
+      (name, i) => btn(
+        name,
+        () => start(60 + i * 10, false, 0, false, false, "duel"),
+        false,
+        grid
+      )
+    );
+    btn(t("\u6280\u80FD\u624B\u518C", "Skill book"), book);
+    btn(t("\u9690\u85CF\u661F\u57DF \xB7 5 \u5F20\u5730\u56FE", "Secret rifts \xB7 5 maps"), rifts).id = "rifts";
+    btn(t("\u8FD4\u56DE", "Back"), menu);
+  }
+  function rifts() {
+    dialog("rifts", trips.rift);
+    node(
+      "p",
+      t(
+        "\u4E3B\u52A8\u79FB\u52A8\u5E76\u5B8C\u6210\u6E38\u620F\uFF0C\u6309\u7D2F\u8BA1\u6E38\u73A9\u5929\u6570\u89E3\u9501\u3002\u6BCF\u5F20\u5730\u56FE 50 \u79D2\u8D77\uFF0C\u53EF\u901A\u8FC7\u6280\u80FD\u52A0\u65F6\u3002",
+        "Move and finish rounds to earn active days. Each map starts with 50 seconds. Skills can extend it."
+      )
+    );
+    const labels = en ? ["Eight rings", "Rail yard", "Triple spiral", "Four islands", "Sine wave"] : ["\u516B\u91CD\u73AF", "\u5E73\u884C\u822A\u9053", "\u4E09\u81C2\u661F\u65CB", "\u56DB\u65B9\u7FA4\u5C9B", "\u6F6E\u6C50\u66F2\u7EBF"];
+    [1, 2, 3, 7, 14].forEach((d, i) => {
+      const ok = (profile.voyage?.days || 0) >= d;
+      btn(
+        (ok ? profile.voyage.secrets & 1 << i ? "\u2713 " : "\u25B6 " : "\u{1F512} ") + labels[i] + " \xB7 " + d + t(" \u5929", " days"),
+        () => start(101 + i * 10, false, 0, false, false, "rift")
+      ).disabled = !ok;
+    });
+    btn(t("\u8FD4\u56DE", "Back"), arcade);
+  }
+  function book() {
+    dialog("book", t("\u6280\u80FD\u8054\u52A8", "Skill combos"));
+    node(
+      "p",
+      t(
+        "\u95EF\u5173\u6216\u65E0\u5C3D\u8FDC\u5F81\u4E2D\u96C6\u9F50\u914D\u5BF9\u6280\u80FD\uFF0C\u81EA\u52A8\u6FC0\u6D3B\u8054\u52A8\u3002",
+        "Pair upgrades in Tour or Endless for an automatic combo."
+      )
+    );
+    pairs.forEach(([a, b], i) => {
+      const box = node("div", "", card, "pair");
+      node("strong", links[i], box);
+      node("small", skills[a], box);
+      node("small", skills[b], box);
+    });
+    btn(t("\u8FD4\u56DE", "Back"), arcade, true);
+  }
   function menu() {
+    match = null;
     ctx.clearRect(0, 0, width, height);
     $("city").style.visibility = "hidden";
     dialog("menu", t("\u541E\u566C\u5B87\u5B99", "Pocket Cosmos"));
@@ -1928,7 +2621,11 @@
     btn(t("\u5173\u5361", "Levels"), levels, false, row);
     btn(t("\u6BCF\u65E5 60 \u79D2", "Daily 60s"), () => start(11, true), false, row);
     btn(t("\u6211\u7684\u661F\u7403", "Planet"), () => planet(), false, row);
-    btn(t("\u{1F3C1} 90 \u79D2\u4EBA\u673A\u7ADE\u901F \xB7 \u5341\u5F20\u5730\u56FE", "\u{1F3C1} 90s CPU race \xB7 10 maps"), races);
+    btn(t("\u{1F3C1} 90 \u79D2\u4EBA\u673A\u7ADE\u901F \xB7 \u5341\u4E94\u5F20\u5730\u56FE", "\u{1F3C1} 90s CPU race \xB7 15 maps"), races);
+    btn(
+      t("\u221E  \u65E0\u5C3D\u8FDC\u5F81 \xB7 \u751F\u5B58 \xB7 \u9996\u9886\u8BD5\u70BC", "\u221E  Endless \xB7 Survival \xB7 Boss trials"),
+      arcade
+    ).id = "expeditions";
     const f = festival(day());
     const invite = btn(
       "\u2726 " + t("\u8FFD\u661F\u884C\u52A8", "Star Hunt") + " \xB7 " + themes[f.theme] + " \xB7 45s",
@@ -1955,7 +2652,7 @@
   }
   function levels() {
     dialog("levels", t("\u661F\u9645\u65C5\u7A0B", "Star tour"));
-    for (let j = 0; j < 10; j++) {
+    for (let j = 0; j < 15; j++) {
       node("p", region(j * 10 + 1));
       const grid = node("div", "", card, "grid");
       for (let i = 1 + 10 * j; i <= 10 + j * 10; i++)
@@ -2016,7 +2713,7 @@
     dialog("pause", t("\u6682\u505C", "Paused"));
     node(
       "p",
-      region(w.level) + " \xB7 " + w.progress + (w.race ? " vs CPU " + w.opponent.count : "/" + w.goal)
+      region(w.level) + " \xB7 " + w.progress + (w.race ? " vs CPU " + w.opponent.count : "/" + (w.duel ? w.maxHP : w.goal))
     );
     node("small", rules[w.biome]);
     if (w.hunt)
@@ -2029,11 +2726,31 @@
       );
     for (const [i, v] of w.power.entries())
       if (v) node("small", skills[i] + " \xD7" + v);
+    for (const i of w.links) node("small", "\u2726 " + links[i]);
     btn(t("\u7EE7\u7EED", "Resume"), resume, true);
+    btn(
+      t("\u753B\u8D28 \xB7 ", "Graphics \xB7 ") + (lite ? t("\u7701\u7535 2D", "Lite 2D") : t("\u81EA\u52A8", "Auto")),
+      () => {
+        lite = !lite;
+        save("cosmos_lite", lite);
+        if (!lite) initView();
+        $("city").hidden = lite || !render;
+        resize();
+        draw(0);
+        state = "run";
+        pause();
+      }
+    ).id = "quality";
     btn(t("\u653E\u5F03\u672C\u5C40", "Abandon round"), menu);
   }
   $("pause").onclick = pause;
+  var lite = !!read("cosmos_lite", false);
   function initView() {
+    if (lite) {
+      $("city").hidden = true;
+      return;
+    }
+    if (!render && window.THREE) $("city").hidden = false;
     if (!render && !$("city").hidden && window.THREE)
       try {
         render = city($("city"));
@@ -2091,9 +2808,17 @@
       );
     }
   }
-  function start(level2, daily2 = false, challenge = 0, race2 = false, hunt = false) {
+  function start(level2, daily2 = false, challenge = 0, race2 = false, hunt = false, expedition = "", vs = null) {
+    match = vs;
     $("city").style.visibility = "visible";
-    w = new World(level2, daily2 || hunt ? day() : level2 * 6079, daily2, race2, hunt);
+    w = new World(
+      level2,
+      vs?.seed ?? (daily2 || hunt ? day() : level2 * 6079),
+      daily2,
+      race2,
+      hunt
+    );
+    if (expedition) w.configure(expedition);
     commands = [];
     tickBudget = 0;
     pendingBoost = 0;
@@ -2101,7 +2826,7 @@
     reel.length = 0;
     target = challenge;
     moved = false;
-    coaching = level2 === 1 && !race2 && !daily2 && !profile.stars[1] && !read("cosmos_coached", false);
+    coaching = level2 === 1 && !expedition && !race2 && !daily2 && !profile.stars[1] && !read("cosmos_coached", false);
     initView();
     burst = delta = stageMark = 0;
     resize();
@@ -2115,15 +2840,20 @@
     );
     resume();
     event("game_start", { map_seed: w.seed, guided: +coaching });
-    if (w.hunt) event("hunt_start", { theme: festival(w.seed).theme });
+    if (w.expedition) event("expedition_start");
+    if (w.hunt && !match) event("hunt_start", { theme: festival(w.seed).theme });
     recordPlay();
     pop(470);
   }
   function finish() {
-    const won = w.race ? w.count > w.opponent.count : w.cleared;
-    if (won && !w.hunt && !w.race && !w.daily && w.level <= profile.level) {
+    if (match) {
+      passResult(match);
+      return;
+    }
+    const won = w.endless ? w.wave > 1 : w.race ? w.count > w.opponent.count : w.cleared;
+    if (won && !w.expedition && !w.hunt && !w.race && !w.daily && w.level <= profile.level) {
       profile.stars[w.level] = true;
-      profile.level = Math.max(profile.level, Math.min(100, w.level + 1));
+      profile.level = Math.max(profile.level, Math.min(150, w.level + 1));
     }
     if (w.daily) {
       profile.best = Math.max(
@@ -2138,11 +2868,18 @@
       event("hunt_end", { stars: w.stars, first_win: +!!extra, success: +won });
     if (w.hunt && won) event("hunt_win");
     if (extra) event("hunt_first_win", { streak: profile.hunt.streak });
+    const prior = available(profile);
+    const oldDays = profile.voyage?.days || 0;
+    logVoyage(profile, day(), w, moved);
+    if (profile.voyage.days > oldDays)
+      event("voyage_day", { active_days: profile.voyage.days });
     const points = record(profile, day(), w, won);
     if (w.daily) dailyRun = { day: w.seed, steps: commands };
     profile.plays++;
-    const earned = settle(profile, day(), w.count, w.best, won);
-    const gains = w.inventory.map((v) => Math.floor(v * (1 + 0.5 * w.power[7])));
+    const earned = settle(profile, day(), w.total, w.best, won);
+    const gains = w.inventory.map(
+      (v) => Math.floor(v * (1 + 0.5 * w.power[7] + (w.linked(7) ? 0.5 : 0)))
+    );
     gains.forEach((v, i) => profile.stock[i] += v);
     persist();
     save("badges", { ...read("badges", {}), cosmos: true });
@@ -2154,24 +2891,37 @@
       weekly: Math.max(w.score, scores.week === week ? scores.weekly : 0),
       best: Math.max(w.score, scores.best || 0)
     });
+    if (w.expedition) event("expedition_end", { wave: w.wave, success: +won });
     event("game_end", {
       score: w.score,
-      items: w.count,
+      items: w.total,
+      wave: w.wave,
+      links: w.links.length,
       ...w.race ? { cpu_items: w.opponent.count } : {},
       seconds: Math.round(w.elapsed),
       success: +won
     });
     dialog(
       "end",
-      w.hunt ? won ? t("\u8FFD\u661F\u6210\u529F", "Star hunt won") : t("\u8FFD\u661F\u7ED3\u675F", "Hunt complete") : w.race ? won ? t("\u7ADE\u901F\u83B7\u80DC", "Race won") : w.count === w.opponent.count ? t("\u5E73\u5C40", "Draw") : t("\u7535\u8111\u83B7\u80DC", "CPU wins") : won ? t("\u661F\u9645\u5F81\u670D\u8005", "World devoured") : t("\u65C5\u7A0B\u7ED3\u7B97", "Round complete")
+      w.expedition ? trips[w.expedition] + (w.endless ? " \xB7 " + t("\u7B2C ", "Wave ") + w.wave : won ? " \u2713" : t(" \xB7 \u672A\u901A\u8FC7", " \xB7 Try again")) : w.hunt ? won ? t("\u8FFD\u661F\u6210\u529F", "Star hunt won") : t("\u8FFD\u661F\u7ED3\u675F", "Hunt complete") : w.race ? won ? t("\u7ADE\u901F\u83B7\u80DC", "Race won") : w.count === w.opponent.count ? t("\u5E73\u5C40", "Draw") : t("\u7535\u8111\u83B7\u80DC", "CPU wins") : won ? t("\u661F\u9645\u5F81\u670D\u8005", "World devoured") : t("\u65C5\u7A0B\u7ED3\u7B97", "Round complete")
     );
     node(
       "p",
-      "\u2605 " + w.score + "  \xB7  " + w.progress + (w.race ? " vs CPU " + w.opponent.count : "/" + w.goal) + "  \xB7  " + t("\u8FDE\u51FB ", "Combo ") + w.best
+      "\u2605 " + w.score + "  \xB7  " + w.progress + (w.race ? " vs CPU " + w.opponent.count : "/" + (w.duel ? w.maxHP : w.goal)) + "  \xB7  " + t("\u8FDE\u51FB ", "Combo ") + w.best
     );
     node("p", "\u{1F331} +" + gains[0] + "   \u2699\uFE0F +" + gains[1] + "   \u{1F3D9} +" + gains[2]);
     node("small", "+" + earned + " XP  \xB7  LV " + rank(profile.xp));
     node("small", t("\u8D5B\u5B63\u79EF\u5206 +", "Season points +") + points);
+    const newSkins = available(profile).filter(
+      (ok, i) => i >= 12 && ok && !prior[i]
+    ).length;
+    if (newSkins) {
+      node(
+        "small",
+        t("\u65B0\u5916\u89C2 +", "New skins +") + newSkins + t(" \xB7 \u524D\u5F80\u56FE\u9274\u7A7F\u6234", " \xB7 Equip in Skins")
+      );
+      event("skin_earned", { amount: newSkins });
+    }
     if (w.hunt) {
       if (extra) node("p", t("\u4ECA\u65E5\u9996\u80DC +", "First win +") + extra + " XP");
       if (day() !== w.seed)
@@ -2188,6 +2938,12 @@
         node("p", t("\u89E3\u9501\u6708\u8680\u76AE\u80A4\uFF01", "Eclipse unlocked!"));
       btn(t("\u8D5B\u5B63\u8FDB\u5EA6", "Season progress"), huntLobby, true);
     }
+    if (w.links.length)
+      node(
+        "small",
+        "\u2726 " + w.links.map((i) => links[i].split(" \xB7 ")[0]).join(" + ")
+      );
+    if (w.endless) node("p", t("\u7D2F\u8BA1\u541E\u566C ", "Total bites ") + w.total);
     if (w.mission) node("small", missionText());
     if (target) event("challenge_result", { success: +(w.score > target) });
     if (target)
@@ -2196,10 +2952,14 @@
         w.score > target ? t("\u6311\u6218\u6210\u529F", "Challenge won") : t("\u6311\u6218\u76EE\u6807 ", "Beat ") + target
       );
     if (!durable) node("small", t("\u5B58\u6863\u4E0D\u53EF\u7528", "Storage unavailable"));
-    if (won && !w.hunt && !w.race && !w.daily && w.level < 100 && profile.level > w.level)
+    if (won && !w.expedition && !w.hunt && !w.race && !w.daily && w.level < 150 && profile.level > w.level)
       btn(t("\u4E0B\u4E00\u5173", "Next level"), () => start(w.level + 1), true);
     btn(t("\u518D\u73A9\u4E00\u6B21", "Replay"), () => {
       event("game_restart");
+      if (w.expedition) {
+        start(w.endless ? 1 : w.level, false, 0, false, false, w.expedition);
+        return;
+      }
       if (w.hunt) {
         if (w.seed !== day()) huntLobby();
         else start(w.level, false, 0, false, true);
@@ -2209,7 +2969,7 @@
     });
     btn(t("\u7CBE\u5F69\u56DE\u653E", "Watch highlights"), playback).id = "highlights";
     btn(t("\u4FDD\u5B58\u6218\u7EE9\u6D77\u62A5", "Save score poster"), poster).id = "poster";
-    if (w.score > 0 && !w.hunt) {
+    if (w.score > 0 && !w.hunt && !w.expedition) {
       const link = new URL(location.href);
       link.hash = "";
       link.search = "";
@@ -2251,7 +3011,7 @@
   function resize() {
     width = field.clientWidth;
     height = field.clientHeight;
-    const d = Math.min(1.6, devicePixelRatio);
+    const d = lite ? 1 : Math.min(1.6, devicePixelRatio);
     field.width = width * d;
     field.height = height * d;
     ctx.setTransform(d, 0, 0, d, 0, 0);
@@ -2267,14 +3027,14 @@
     zoom += (Math.min(width, height) / (220 + w.radius * 6) - zoom) * dt * 3;
     const x = width / 2, y = height / 2, r = w.radius * zoom, color = "#" + rings[profile.skin].toString(16);
     ctx.clearRect(0, 0, width, height);
-    if (render)
+    if (render && !lite)
       try {
         render(w, width, height, zoom, rings[profile.skin]);
       } catch {
         render = null;
         $("city").hidden = true;
       }
-    if (!render) {
+    if (!render || lite) {
       ctx.fillStyle = [
         "#418b80",
         "#353763",
@@ -2285,7 +3045,12 @@
         "#719447",
         "#42387d",
         "#393273",
-        "#59204e"
+        "#59204e",
+        "#183f4e",
+        "#30365d",
+        "#163148",
+        "#492556",
+        "#632247"
       ][w.biome];
       ctx.fillRect(
         x - w.x * zoom,
@@ -2304,7 +3069,12 @@
           "#ad8c42",
           "#704aff",
           "#181535",
-          "#380f40"
+          "#380f40",
+          "#167c86",
+          "#625caa",
+          "#148575",
+          "#7b54a7",
+          "#d9656f"
         ][w.biome];
         for (let i = 0; i <= 8; i++) {
           ctx.fillRect(
@@ -2331,10 +3101,42 @@
         ctx.fillText(
           [
             "\u2B50",
-            ["\u{1F333}", "\u{1F332}", "\u{1F334}", "\u{1F384}", "\u{1F341}", "\u{1F420}", "\u{1F33F}", "\u26A1", "\u2604\uFE0F", "\u2728"][w.biome],
+            [
+              "\u{1F333}",
+              "\u{1F332}",
+              "\u{1F334}",
+              "\u{1F384}",
+              "\u{1F341}",
+              "\u{1F420}",
+              "\u{1F33F}",
+              "\u26A1",
+              "\u2604\uFE0F",
+              "\u2728",
+              "\u{1F48E}",
+              "\u26A1",
+              "\u{1F331}",
+              "\u{1F300}",
+              "\u{1F31F}"
+            ][w.biome],
             w.biome >= 8 ? "\u{1F680}" : "\u{1F699}",
             w.biome >= 8 ? "\u{1F6F0}\uFE0F" : "\u{1F3E0}",
-            ["\u{1F3E2}", "\u{1F3E2}", "\u{1F5FC}", "\u{1F48E}", "\u{1F30B}", "\u{1FAB8}", "\u{1F995}", "\u{1F6F8}", "\u{1FA90}", "\u2600\uFE0F"][w.biome]
+            [
+              "\u{1F3E2}",
+              "\u{1F3E2}",
+              "\u{1F5FC}",
+              "\u{1F48E}",
+              "\u{1F30B}",
+              "\u{1FAB8}",
+              "\u{1F995}",
+              "\u{1F6F8}",
+              "\u{1FA90}",
+              "\u2600\uFE0F",
+              "\u{1F52E}",
+              "\u{1F329}",
+              "\u{1F30C}",
+              "\u{1F32A}",
+              "\u{1F307}"
+            ][w.biome]
           ][o.k],
           u,
           v
@@ -2459,11 +3261,13 @@
         4,
         "#ff546d"
       );
-    $("count").textContent = (w.hunt ? "\u2726 " : "\u25C9 ") + w.progress + (w.race ? "  CPU " + w.opponent.count : "/" + w.goal);
+    spectacle(ctx, w, x, y, zoom, reduced.matches);
+    const quota = w.duel ? w.maxHP : w.goal;
+    $("count").textContent = (w.endless ? "\u221E " + w.wave + " \xB7 " : w.escape ? "\u2665" + w.hearts + " \xB7 " : w.hunt ? "\u2726 " : "\u25C9 ") + w.progress + (w.race ? "  CPU " + w.opponent.count : "/" + (w.duel ? w.maxHP : w.goal));
     $("clock").textContent = "\u23F1 " + Math.ceil(w.time);
     $("points").textContent = "\u2605 " + w.score;
     const bar = $("bar");
-    bar.max = w.race ? Math.max(1, w.count + w.opponent.count) : w.goal;
+    bar.max = w.race ? Math.max(1, w.count + w.opponent.count) : quota;
     bar.value = w.progress;
     $("note").textContent = w.elapsed < 5 ? t("\u62D6\u52A8\u79FB\u52A8 \xB7 \u5148\u627E\u5F69\u8272\u661F\u5C18", "Drag to move \xB7 Eat colorful gems") : w.chain >= 3 ? "\u{1F525} \xD7" + w.chain + "    " + ["\u{1F333}", "\u{1F699}", "\u{1F3E0}", "\u{1F3E2}", "\u{1F30C}"][stageMark] : w.cleared ? t("\u76EE\u6807\u8FBE\u6210 \xB7 \u7EE7\u7EED\u51B2\u5206", "Goal reached \xB7 Keep scoring") : t("\u4E0B\u4E00\u76EE\u6807 ", "Next ") + ["\u{1F333}", "\u{1F699}", "\u{1F3E0}", "\u{1F3E2}", "\u{1F30C}"][[8, 13, 23, 40, Infinity].findIndex(
       (k) => k > w.radius + w.power[3] * 4
@@ -2490,14 +3294,34 @@
     if (w.biome === 6 && w.elapsed > 6 && w.elapsed % 8 < 3)
       $("note").textContent = t("\u5F3A\u5F15\u529B\u7206\u53D1", "Magnet surge");
     if (w.biome === 9 && w.elapsed % 10 >= 6) $("note").textContent = rules[9];
+    if (w.advanced && !w.expedition && w.count >= 700 && !w.fighting && !w.cleared)
+      $("note").textContent = t(
+        "\u5F15\u529B\u589E\u5F3A \xB7 \u626B\u6E05\u8FB9\u7F18",
+        "Extra pull \xB7 Sweep the edges"
+      );
+    if (w.escape || w.endless || w.rift) {
+      $("note").textContent = w.rift ? trips.rift + " \xB7 " + region(w.level) : w.escape ? t("\u907F\u5F00\u7EA2\u5708 \xB7 \u51B2\u523A\u514D\u4F24", "Dodge red zones \xB7 Dash to shield") : t("\u7B2C ", "Wave ") + w.wave + " \xB7 " + region(w.level);
+      if (w.surge >= 0)
+        $("mission").textContent = [
+          t("\u5F15\u529B\u98CE\u66B4", "Gravity storm"),
+          t("\u5F57\u661F\u52A0\u901F", "Comet speed"),
+          t("\u53CC\u500D\u5F97\u5206", "Double score")
+        ][w.surge] + " \xB7 " + Math.ceil(w.surgeEnd - w.elapsed) + "s";
+    }
     if (w.fighting) {
       const b = w.boss, u = x + (b.x - w.x) * zoom, v = y + (b.z - w.z) * zoom * 0.8, size = 50 * zoom;
       guardian(ctx, u, v, size, w, reduced.matches);
       circle(17 + b.x * 0.064, height - 83 + b.z * 0.064, 5, "#ff6247");
-      $("note").textContent = t("\u51B2\u523A\u649E\u51FB\u7EA2\u70B9\u9996\u9886 ", "Dash into the red boss ") + "\u2665".repeat(b.hp);
+      $("note").textContent = bosses[w.bossIndex] + (w.enraged ? " \u2161 " : " \u2160 ") + "\u2665".repeat(b.hp);
+      $("mission").textContent = t(
+        "\u51B2\u523A\u649E\u9996\u9886 \xB7 \u8FDC\u79BB\u7EA2\u5708",
+        "Dash into the boss \xB7 Avoid red zones"
+      );
     }
     if (w.hunt) {
       comet(ctx, w, x, y, zoom, reduced.matches);
+      if (match)
+        $("mission").textContent = match.first === void 0 ? "P1" : "P2 \xB7 P1 \u2605 " + match.first;
       const cycle = w.elapsed % 9;
       $("note").textContent = (w.cleared ? "\u2713 " : "") + (w.doubled ? t("\u7C89\u661F\u53CC\u500D ", "Pink stars \xD72 \xB7 ") : t("\u8FFD\u91D1\u661F \xB7 \u53CC\u500D\u5012\u8BA1\u65F6 ", "Follow \u2605 \xB7 Double in ")) + Math.ceil((w.doubled ? 9 : 6) - cycle) + "s";
       circle(
@@ -2507,7 +3331,7 @@
         w.doubled ? "#ff80d7" : "#ffe667"
       );
     }
-    $("bank").hidden = w.hunt || w.race || w.daily || !w.cleared;
+    $("bank").hidden = !w.endless && (!!w.expedition || w.hunt || w.race || w.daily || !w.cleared);
     $("dash").textContent = w.cool > 0 ? "\u26A1 " + Math.ceil(w.cool) : t("\u26A1 \u51B2\u523A", "\u26A1 Dash");
   }
   function sample() {
@@ -2551,6 +3375,11 @@
       bonus: w.bonus,
       inventory: w.inventory.slice(),
       boss: { ...w.boss },
+      hazard: { ...w.hazard },
+      hearts: w.hearts,
+      surge: w.surge,
+      surgeEnd: w.surgeEnd,
+      evolution: w.evolution,
       opponent: { ...w.opponent },
       power: w.power.slice(),
       sink: Float32Array.from(w.objects, (o) => o.sink)
@@ -2638,8 +3467,11 @@
       event("mission_complete", { mission_type: w.mission?.type });
       pop(760, "evolve");
     }
-    if (w.boss.hp < hp) pop(110, "boss");
-    const kick = reduced.matches ? 0 : w.impact * 11;
+    if (w.boss.hp < hp) {
+      pop(110, "boss");
+      event("guardian_hit", { remaining: w.boss.hp });
+    }
+    const kick = reduced.matches || lite ? 0 : w.impact * 11;
     $("space").style.transform = kick ? "translate(" + kick * Math.sin(now * 0.08) + "px," + kick * Math.cos(now * 0.06) + "px)" : "";
     if (w.count > before) {
       if (burst < 0.32) {
@@ -2662,17 +3494,27 @@
       reel.push(sample());
       while (w.elapsed - reel[0].elapsed > 8) reel.shift();
     }
-    if (w.done) finish();
+    if (w.endless && w.cleared) {
+      event("wave_clear", { wave: w.wave });
+      w = w.nextWave();
+      reel.length = 0;
+      burst = delta = stageMark = 0;
+      pop(810, "evolve");
+    } else if (w.done) finish();
     else if (w.choices.length) {
       dialog("pick", t("\u9009\u62E9\u8FDB\u5316", "Choose evolution"));
       node(
         "small",
         t("\u8FDB\u5316\u7B49\u7EA7 ", "Evolution ") + w.rank + " \xB7 " + t("\u8BA1\u65F6\u5DF2\u6682\u505C", "Clock paused")
       );
-      for (const i of w.choices)
-        btn(skills[i], () => {
+      for (const i of w.choices) {
+        const pair = pairs.findIndex(
+          (pair2) => pair2.includes(i) && !w.power[i] && pair2.some((k) => w.power[k])
+        );
+        const pick = btn(skills[i], () => {
           if (w.daily) pendingSkill = i;
           w.choose(i);
+          if (pair >= 0) event("skill_combo", { combo_id: pair });
           if (coaching && w.rank === 1) {
             save("cosmos_coached", true);
             event("tutorial_complete", { seconds: Math.round(w.elapsed) });
@@ -2681,6 +3523,11 @@
           pop(940, "evolve");
           resume();
         });
+        if (pair >= 0) {
+          pick.className = "combo";
+          node("small", "\u2726 " + links[pair], pick);
+        }
+      }
     }
   }
   field.onpointerdown = (e) => {
@@ -2714,7 +3561,8 @@
   };
   $("bank").textContent = t("\u7ED3\u7B97", "Bank run");
   $("bank").onclick = () => {
-    if (state === "run" && !w.hunt && !w.race && !w.daily && w.cleared) finish();
+    if (state === "run" && (w.endless || !w.expedition && !w.hunt && !w.race && !w.daily && w.cleared))
+      finish();
   };
   $("dash").onclick = () => {
     if (leaveReplay) {
@@ -2747,7 +3595,7 @@
   var beat = Number(params.get("beat"));
   var daily = params.has("daily");
   var race = params.has("race");
-  if (Number.isInteger(level) && level >= 1 && level <= 100 && Number.isInteger(beat) && beat > 0 && beat < 1e7 && (!race || !daily && level % 10 === 1) && (!daily || Number(params.get("daily")) === day() && level === 11)) {
+  if (Number.isInteger(level) && level >= 1 && level <= 150 && Number.isInteger(beat) && beat > 0 && beat < 1e7 && (!race || !daily && level % 10 === 1) && (!daily || Number(params.get("daily")) === day() && level === 11)) {
     dialog("challenge", t("\u597D\u53CB\u6311\u6218", "Friend challenge"));
     event("challenge_view", {
       level,
@@ -2781,7 +3629,7 @@
     );
     btn(t("\u73A9\u4ECA\u65E5\u5730\u56FE", "Play today\u2019s map"), () => start(11, true), true);
     btn(t("\u4E3B\u9875", "Home"), menu);
-  } else if (channel === "atlas" && Number.isInteger(level) && level >= 1 && level <= 91 && level % 10 === 1) {
+  } else if ((channel === "atlas" || channel === "clips") && Number.isInteger(level) && level >= 1 && level <= 141 && level % 10 === 1) {
     dialog("preview", region(level));
     node("p", rules[(level - 1) / 10]);
     node(
@@ -2790,7 +3638,11 @@
     );
     btn(t("\u5F00\u59CB\u7ADE\u901F", "Start race"), () => start(level, false, 0, true), true);
     btn(t("\u4E3B\u9875", "Home"), menu);
-  } else if (params.get("event") === "hunt") huntLobby();
+  } else if (params.get("event") === "rifts") rifts();
+  else if (params.get("event") === "expeditions") arcade();
+  else if (params.get("event") === "skills") book();
+  else if (params.get("event") === "local") localLobby();
+  else if (params.get("event") === "hunt") huntLobby();
   else menu();
   requestAnimationFrame(frame);
   window.addEventListener("storage", (e) => {

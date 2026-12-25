@@ -114,6 +114,19 @@ export function guardian(
   reduced: boolean,
 ) {
   const phase = reduced ? 0 : w.boss.phase
+  const armor = [
+    '#ff83cd',
+    '#78e8a3',
+    '#70b3ff',
+    '#e890ff',
+    '#ffc865',
+    '#44ecff',
+    '#fff05d',
+    '#83ffbf',
+    '#ef90ff',
+    '#ff8752',
+  ][w.bossIndex]
+  const spikes = 7 + w.bossIndex
   c.save()
   c.translate(x, y)
   const glow = c.createRadialGradient(0, 0, r * 0.62, 0, 0, r * 1.56)
@@ -121,20 +134,20 @@ export function guardian(
   glow.addColorStop(1, '#ff2e6200')
   c.fillStyle = glow
   c.fillRect(-2 * r, -2 * r, 4 * r, 4 * r)
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < spikes; i++) {
     c.save()
-    c.rotate(phase * 0.75 + (i * Math.PI) / 6)
+    c.rotate(phase * (w.enraged ? 1.9 : 0.75) + (i * Math.PI * 2) / spikes)
     const l = 1.33 + 0.12 * Math.sin(phase * 5 + i)
     c.beginPath()
     c.moveTo(-r * 0.27, -r * 0.9)
     c.lineTo(0, -r * l)
     c.lineTo(r * 0.27, -r * 0.9)
-    c.fillStyle = i % 2 ? '#ffd875' : '#ff6966'
+    c.fillStyle = i % 2 ? armor : w.enraged ? '#ff3253' : '#ffe6aa'
     c.fill()
     c.restore()
   }
   const face = c.createRadialGradient(-0.3 * r, -0.5 * r, 0, 0, 0, r)
-  face.addColorStop(0, '#f26b77')
+  face.addColorStop(0, armor)
   face.addColorStop(0.62, '#a32462')
   face.addColorStop(1, '#42133f')
   c.fillStyle = face
@@ -219,6 +232,131 @@ export function comet(
     c.stroke()
     c.fillStyle = color
     c.fill()
+  }
+  c.restore()
+}
+
+// Screen-space cues stay visible when an encounter extends beyond the camera.
+export function spectacle(
+  c: CanvasRenderingContext2D,
+  w: World,
+  x: number,
+  y: number,
+  z: number,
+  quiet: boolean,
+) {
+  c.save()
+  const h = w.hazard
+  if (h.left > 0) {
+    const px = x + (h.x - w.x) * z,
+      py = y + (h.z - w.z) * z * 0.8,
+      r = h.r * z
+    c.beginPath()
+    c.ellipse(px, py, r, r * 0.8, 0, 0, Math.PI * 2)
+    c.fillStyle = 'rgba(239,36,78,.21)'
+    c.fill()
+    c.strokeStyle = '#ff436e'
+    c.lineWidth = 3
+    c.stroke()
+    const radius = Math.min(1, h.left) * r
+    c.beginPath()
+    c.ellipse(px, py, radius, radius * 0.8, 0, 0, Math.PI * 2)
+    c.strokeStyle = '#fff0a7'
+    c.lineWidth = 2
+    c.stroke()
+    c.save()
+    c.translate(px, py)
+    c.rotate(-0.6)
+    c.fillStyle = '#ff9e48'
+    c.beginPath()
+    c.moveTo(-9, 0)
+    c.lineTo(0, -30)
+    c.lineTo(9, 0)
+    c.fill()
+    c.fillStyle = '#ffeaba'
+    c.beginPath()
+    c.arc(0, 0, 9, 0, 7)
+    c.fill()
+    c.restore()
+  }
+  if (w.fighting) {
+    const u = (w.boss.x - w.x) * z,
+      v = (w.boss.z - w.z) * z * 0.8
+    const scale = Math.min(
+      1,
+      Math.max(32, x - 42) / Math.max(1, Math.abs(u)),
+      Math.max(32, y - (v < 0 ? 160 : 90)) / Math.max(1, Math.abs(v)),
+    )
+    if (scale < 1) {
+      c.save()
+      c.translate(x + scale * u, y + scale * v)
+      c.rotate(Math.atan2(v, u))
+      c.fillStyle = '#ff4072'
+      c.strokeStyle = '#ffefcd'
+      c.lineWidth = 3
+      c.beginPath()
+      c.moveTo(18, 0)
+      c.lineTo(-11, 13)
+      c.lineTo(-6, 0)
+      c.lineTo(-11, -13)
+      c.closePath()
+      c.fill()
+      c.stroke()
+      c.restore()
+    }
+  }
+  for (let i = 0; i < w.echoes; i++) {
+    const e = w.echo(i)
+    c.save()
+    c.translate(x + (e.x - w.x) * z, y + (e.z - w.z) * z * 0.8)
+    c.fillStyle = '#26204f'
+    c.strokeStyle = w.linked(8) ? '#ffd464' : '#79fafa'
+    c.lineWidth = 2.5
+    c.beginPath()
+    c.arc(0, 0, 11, 0, 7)
+    c.fill()
+    c.stroke()
+    c.fillStyle = 'white'
+    for (const s of [-1, 1]) {
+      c.beginPath()
+      c.arc(s * 4, -1, 2, 0, 7)
+      c.fill()
+    }
+    c.restore()
+  }
+  if (!quiet) {
+    const age = w.elapsed - w.evolution
+    if (age >= 0 && age < 1) {
+      c.globalAlpha = 1 - age
+      c.strokeStyle = '#aaffef'
+      c.lineWidth = 4
+      c.beginPath()
+      c.arc(x, y, w.radius * z + age * 130, 0, 7)
+      c.stroke()
+      for (let i = 0; i < 22; i++) {
+        const a = i * 2.4,
+          d = w.radius * z + age * (90 + (i % 5) * 14)
+        c.fillStyle = i % 2 ? '#fffbd7' : '#6ffadf'
+        c.fillRect(x + d * Math.cos(a), y + d * Math.sin(a), 5, 5)
+      }
+      c.globalAlpha = 1
+    }
+    if (w.surge >= 0 || w.biome >= 10) {
+      c.fillStyle =
+        ['#91ffed', '#9caeff', '#fff292'][w.surge] ||
+        ['#afffee', '#a9baff', '#83ffcb', '#ffb6e5', '#ffc685'][w.biome - 10]
+      for (let i = 0; i < 38; i++) {
+        const t = (i * 0.618 + w.elapsed * (0.09 + (i % 4) * 0.022)) % 1
+        c.globalAlpha = Math.sin(t * Math.PI) * 0.55
+        const a = i * 2.4 + t * 0.8
+        c.fillRect(
+          x + Math.cos(a) * (1 - t) * x * 1.5,
+          y + Math.sin(a) * (1 - t) * y * 1.5,
+          2 + (i % 3),
+          2 + (i % 3),
+        )
+      }
+    }
   }
   c.restore()
 }

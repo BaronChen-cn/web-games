@@ -61,18 +61,48 @@ const worlds = [
     '每 10 秒的最后 4 秒，速度与吞噬范围同时提升。',
     'For the last four seconds of each ten-second cycle, both speed and reach increase.',
   ],
+  [
+    '水晶星窟',
+    'Crystal Grotto',
+    '第 6 秒起，每 6 秒的前 2 秒拥有额外引力，瞄准两排晶体之间。',
+    'After six seconds, crystal pull adds reach for two seconds out of six. Steer between two lines of gems.',
+  ],
+  [
+    '雷暴云海',
+    'Thunder Sea',
+    '冲刺冷却减少 2 秒。利用每次加速切过空地。',
+    'Dash recharges two seconds faster. Cross the empty lanes in short bursts.',
+  ],
+  [
+    '极光天幕',
+    'Aurora Sky',
+    '每 10 秒后 4 秒移动加快，预留转向距离。',
+    'You accelerate in the last four seconds of each ten. Start each turn early.',
+  ],
+  [
+    '风暴之眼',
+    'Storm Eye',
+    '横风左右变化。用冲刺稳定方向，避开首领预警圈。',
+    'Crosswinds change direction. Dash to hold your line outside the boss warning circle.',
+  ],
+  [
+    '暮光星港',
+    'Twilight Port',
+    '连击窗口增加 1 秒，先寻找下一片目标再冲刺。',
+    'You get an extra second between bites. Find the next cluster before you dash.',
+  ],
 ]
 module.exports = (root, en, analytics) => {
   const t = (a, b) => (en ? b : a),
     base = t('', 'en/'),
     route = base + 'pocket-cosmos/worlds/'
   const title = t(
-    '吞噬宇宙 · 100 关地图与首领攻略',
-    'Pocket Cosmos · All 100 Levels & Boss Guide',
+    '吞噬宇宙 · 150 关地图与首领攻略',
+    'Pocket Cosmos · All 150 Levels & Boss Guide',
   )
   const desc = t(
-    '查看十个世界的过关数量、奖励目标与首领血量，任选一张地图免费体验 90 秒竞速。',
-    'Find every stage target, bonus and boss hit count. Try a free 90-second CPU race in any of the ten worlds.',
+    '查看十五个世界的过关数量、奖励目标与首领血量，任选一张地图免费体验 90 秒竞速。',
+    'Find every stage target, bonus and boss hit count. Try a free 90-second CPU race in any of the fifteen worlds.',
   )
   const labels = {
     combo: t('连击', 'Combo'),
@@ -89,9 +119,9 @@ module.exports = (root, en, analytics) => {
 <link rel="alternate" hreflang="en" href="${root}en/pocket-cosmos/worlds/">
 <link rel="alternate" hreflang="zh-CN" href="${root}pocket-cosmos/worlds/">
 <meta property="og:image" content="${root}covers/cosmos.webp">
-<link rel="stylesheet" href="/shared/cosmos-brand.css?v=6">${analytics}</head>
+<link rel="stylesheet" href="/shared/cosmos-brand.css?v=8">${analytics}</head>
 <body class="atlas"><header><a href="/${base}pocket-cosmos/">‹ POCKET COSMOS</a><a href="/${t('en/', '')}pocket-cosmos/worlds/">${t('English', '简体中文')}</a></header>
-<main><strong>01 — 100　/　${t('星际旅程', 'STAR TOUR')}</strong><h1>${t('十个世界，<em>100 关</em>', '10 worlds, <em>100 levels</em>')}</h1>
+<main><strong>01 — 150　/　${t('星际旅程', 'STAR TOUR')}</strong><h1>${t('十五个世界，<em>150 关</em>', '15 worlds, <em>150 levels</em>')}</h1>
 <p>${desc}</p>
 <nav>${worlds.map((w, i) => `<a href="#world-${i}">${1 + i * 10} · ${w[+en]}</a>`).join('')}</nav>
 <p>${t('闯关时，吞噬数量达标即可结算。奖励目标每局只加分一次，不影响过关。连击间隔不要超过 2 秒，冲刺吞噬可以分多次完成。', 'Reach the bite target to bank a run. Optional bonuses pay once per run. Keep gaps between bites within two seconds for a combo. Dash bites add up across dashes.')}</p>
@@ -106,9 +136,9 @@ module.exports = (root, en, analytics) => {
             m = game.mission
           return `<tr><th scope="row">${level}</th><td>${game.goal}${game.finale ? ' <b>♥' + game.boss.hp + '</b>' : ''}</td><td>${labels[m.type]} ×${m.goal}</td><td>+${m.reward}</td></tr>`
         }).join('')
-        return `<article id="world-${i}"><strong>${first} – ${first + 9}</strong><h2>${w[+en]}</h2><p>${w[2 + Number(en)]}</p>
+        return `<article id="world-${i}"><img width="540" height="360" loading="lazy" alt="" src="/cosmos/media/shorts/${i + 1}.webp"><strong>${first} – ${first + 9}</strong><h2>${w[+en]}</h2><p>${w[2 + Number(en)]}</p>
  <table aria-label="${w[+en]}"><thead><tr><th>${t('关', 'Lv')}</th><th>${t('吞噬', 'Bites')}</th><th>${t('奖励目标', 'Bonus goal')}</th><th>★</th></tr></thead><tbody>${rows}</tbody></table>
- <a href="/${base}cosmos/?via=atlas&amp;stage=${first}">▶　${t('体验竞速', 'Race the CPU')} · 90s</a></article>`
+ <a href="/${base}cosmos/?via=atlas&amp;stage=${first}">▶　${t('体验竞速', 'Race the CPU')} · 90s</a>　<a href="../clips/#map${i + 1}">${t('实机短片', 'Preview')}</a></article>`
       })
       .join(
         '',
@@ -116,3 +146,5 @@ module.exports = (root, en, analytics) => {
   )
   return route
 }
+
+module.exports.worlds = worlds

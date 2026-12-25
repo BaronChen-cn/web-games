@@ -50,8 +50,8 @@ const root = process.argv[2] || 'http://127.0.0.1:8794/'
       )
     for (const lang of ['', 'en/']) {
       await page.goto(root + lang + 'pocket-cosmos/worlds/')
-      assert.equal(await page.locator('tbody tr').count(), 100)
-      assert.equal(await page.locator('td b').count(), 5)
+      assert.equal(await page.locator('tbody tr').count(), 150)
+      assert.equal(await page.locator('td b').count(), 10)
       assert(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

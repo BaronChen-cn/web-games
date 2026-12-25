@@ -45,10 +45,10 @@ const base = process.argv[2] || 'http://127.0.0.1:8794/'
       })
       assert((await p.innerText('.main')).includes('21'))
       await p.locator('.row button').first().click()
-      assert.equal(await p.locator('.grid button').count(), 100)
+      assert.equal(await p.locator('.grid button').count(), 150)
       assert.equal(await p.locator('.grid button:enabled').count(), 21)
       await p.locator('.card > button').last().click()
-      for (const i of en ? [2, 3, 4, 5, 6, 7, 8, 9] : [4]) {
+      for (const i of en ? [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] : [4]) {
         await p.locator('.card > button').nth(1).click()
         await p.locator('.card > button').nth(i).click()
         if (!en) {
@@ -67,6 +67,10 @@ const base = process.argv[2] || 'http://127.0.0.1:8794/'
         assert(await p.locator('#city').isVisible())
         if (process.env.SHOTS)
           await p.screenshot({ path: '/tmp/biome' + i + '.png' })
+        if (await p.locator('#pause').isDisabled()) {
+          assert.match(await p.innerText('.card'), /Choose evolution/)
+          await p.locator('.card button').first().click()
+        }
         await p.click('#pause')
         await p.locator('.card button').last().click()
       }

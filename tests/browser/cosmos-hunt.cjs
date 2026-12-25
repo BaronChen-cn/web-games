@@ -89,7 +89,7 @@ while (!model.done) {
     }
     await click('.card button:last-child')
     await click('#skins')
-    await p.locator('.closet button').last().click()
+    await p.locator('.closet button').nth(11).click()
     assert.equal((await get()).skin, 11)
     assert.deepEqual(errors, [])
     console.log(

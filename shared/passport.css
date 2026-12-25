@@ -1,0 +1,70 @@
+.orbit-actions,
+.pass-info {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.orbit-actions a,
+.pass-goals a,
+#passport button {
+  border-radius: 14px;
+  background: #222742;
+  border: 1px solid #ffffff1c;
+  color: #e0e4ff;
+  font: 600 14px/1.5 system-ui;
+  padding: 10px 16px;
+  text-decoration: none;
+}
+.orbit-actions a {
+  flex: auto;
+  text-align: center;
+}
+.orbit-actions a:first-child,
+#passport button {
+  background: #8affdc;
+  color: #182447;
+}
+#passport {
+  margin: 14px 0;
+  padding: 14px 18px;
+  border: 1px solid #8c79ff66;
+  background: linear-gradient(130deg, #272453, #0d2338);
+  border-radius: 18px;
+}
+#passport summary,
+#passport button {
+  cursor: pointer;
+  font: 700 15px/1.65 system-ui;
+  color: #98f9eb;
+}
+#passport button {
+  color: #182447;
+}
+#passport p {
+  font: 14px/1.5 system-ui;
+  color: #ced6ec;
+  margin: 10px 0;
+}
+#passport progress {
+  accent-color: #8affdc;
+  width: 100%;
+}
+.pass-info {
+  margin: 14px 0;
+  color: #ffe7a0;
+  justify-content: space-between;
+}
+.pass-goals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+  gap: 8px;
+}
+.pass-goals .received {
+  background: #153d44;
+  color: #98ffe8;
+}
+.pass-goals a:hover,
+.orbit-actions a:hover {
+  border-color: #8afbe0;
+}

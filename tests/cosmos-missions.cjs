@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const { World } = require('../cosmos/world.ts')
-for (let level = 1; level <= 100; level++) {
+for (let level = 1; level <= 150; level++) {
   const world = new World(level, level * 6079)
   const { type, goal, reward } = world.mission
   const k = type === 'buildings' ? 3 : 0
@@ -17,7 +17,7 @@ for (let level = 1; level <= 100; level++) {
   assert.equal(world.mission.value, goal)
   assert.equal(world.bonus, reward)
   const points = world.score
-  world.choose(world.choices[0])
+  world.choose(world.choices.find((i) => i !== 21))
   world.step(1 / 30, 0, 0)
   assert.equal(world.score, points)
   assert.equal(
@@ -36,5 +36,5 @@ for (const daily of [true, false]) {
   assert.equal(world.bonus, 0)
 }
 console.log(
-  'All 100 bonus thresholds, single payouts and competitive exclusions passed',
+  'All 150 bonus thresholds, single payouts and competitive exclusions passed',
 )

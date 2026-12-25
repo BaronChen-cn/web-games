@@ -54,5 +54,10 @@ export function available(p: any) {
     !!p.solar,
     !!p.comet,
     !!p.eclipse,
+    ...Array.from(
+      { length: 12 },
+      (_, i) => !!((p.voyage?.mask || 0) & (1 << i)),
+    ),
+    ...[1, 2, 3, 7, 14, 28].map((d) => (p.voyage?.days || 0) >= d),
   ]
 }

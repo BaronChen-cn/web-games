@@ -21,6 +21,15 @@ const events = [
   'hunt_end',
   'hunt_win',
   'hunt_first_win',
+  'expedition_start',
+  'expedition_end',
+  'wave_clear',
+  'skill_combo',
+  'voyage_day',
+  'skin_earned',
+  'world_preview',
+  'game_restart',
+  'local_match',
 ]
 const fields = [
   'country',
@@ -77,6 +86,14 @@ function sample() {
     'United States,en,cosmos,,hunt_end,36,shorts',
     'United States,en,cosmos,,hunt_win,24,shorts',
     'United States,en,cosmos,,hunt_first_win,18,shorts',
+    'United States,en,cosmos,,expedition_start,25,shorts',
+    'United States,en,cosmos,,expedition_end,20,shorts',
+    'United States,en,cosmos,,wave_clear,22,shorts',
+    'United States,en,cosmos,,skill_combo,14,shorts',
+    'United States,en,cosmos,,voyage_day,33,shorts',
+    'United States,en,cosmos,,skin_earned,17,shorts',
+    'United States,en,cosmos,,world_preview,14,clips',
+    'United States,en,cosmos,,game_restart,8,shorts',
     'Canada,en,cosmos,,challenge_view,12,friend',
     'Canada,en,cosmos,,challenge_accept,9,friend',
   )
@@ -163,6 +180,16 @@ function metrics(rows) {
     n(18),
     pct(n(18), n(17)),
     n(19),
+    n(20),
+    n(21),
+    pct(n(21), n(20)),
+    n(22),
+    n(23),
+    n(24),
+    n(25),
+    n(26),
+    n(27),
+    n(28),
   ]
 }
 const names = [
@@ -191,6 +218,16 @@ const names = [
   '追星获胜',
   '追星胜率',
   '追星首胜',
+  '探险开局',
+  '探险结算',
+  '探险完局率',
+  '远征过波',
+  '技能联动',
+  '活跃人天',
+  '外观解锁局',
+  '短片播放',
+  '重开次数',
+  '双人赛完赛',
 ]
 function add(parent, tag, text) {
   const el = document.createElement(tag)

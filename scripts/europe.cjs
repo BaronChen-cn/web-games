@@ -15,6 +15,6 @@ for(const [j,[lang,title,search,play,fav,all,recent,empty]] of rows.entries()){
 <link href="../shared/europe.css" rel="stylesheet">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X9Q3GDPLZC"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X9Q3GDPLZC')</script>
-</head><body>${nav}<h1>${title}</h1><input type="search" placeholder="${search}" aria-label="${search}">
+</head><body>${nav}<h1>${title}</h1><a href="/${lang}/pocket-cosmos/" style="color:#8af7dd;padding:12px 0">✦ Pocket Cosmos · 150 ${["niveles","Level","niveaux"][j]} →</a><input type="search" placeholder="${search}" aria-label="${search}">
 <nav id="tabs"><button>${all}</button><button>${fav}</button><button>${recent}</button></nav><p hidden>${empty}</p><main>${cards}</main><script src="../shared/europe.js"></script></body></html>`)
 }

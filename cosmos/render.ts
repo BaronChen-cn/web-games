@@ -103,13 +103,34 @@ export function city(canvas: HTMLCanvasElement) {
         span * 0.83,
         [
           0x509e8d, 0x282444, 0xd1aa6e, 0x87b9dc, 0x39304d, 0x126480, 0x558155,
-          0x292049, 0x171741, 0x400e43,
+          0x292049, 0x171741, 0x400e43, 0x125364, 0x161f68, 0x103859, 0x431960,
+          0x7f3858,
         ][w.biome],
         2,
       )
     if (k === 0) {
       block(0, 4 + Math.sin(w.elapsed * 3 + o.hue), 0, 7, 9, 7, c, 1)
       block(-1, 6 + Math.sin(w.elapsed * 3 + o.hue), 1, 3, 3, 3, 0xfff7a6, 1)
+    }
+    if (w.biome >= 10 && k === 4) {
+      const variant = w.biome - 10,
+        gem = [0x7afcff, 0xf6e986, 0x7cffbb, 0xe882ff, 0xffac8d][variant]
+      for (let j = 0; j < variant + 3; j++) {
+        const a = (j * 2 * Math.PI) / (variant + 3) + w.elapsed * 0.35
+        block(
+          10 * Math.cos(a),
+          12 + j * 3,
+          10 * Math.sin(a),
+          9,
+          16 + 4 * variant,
+          9,
+          gem,
+          1,
+        )
+      }
+      block(0, 16, 0, 15, 32, 15, 0x57509c, 2)
+      block(0, 38 + Math.sin(w.elapsed * 2) * 3, 0, 17, 22, 17, gem, 1)
+      return
     }
     if (w.biome >= 8 && k === 2) {
       block(0, 6, 0, 8, 7, 19, 0xd5dcff, 1)
@@ -144,7 +165,8 @@ export function city(canvas: HTMLCanvasElement) {
           16,
           [
             0x2aaf76, 0x51d5c9, 0x2aaf76, 0x559cc4, 0xe37336, 0xff8ca0,
-            0x318641, 0x7b5bff, 0x77caff, 0xfc6b58,
+            0x318641, 0x7b5bff, 0x77caff, 0xfc6b58, 0x54daca, 0x868cff,
+            0x71f8bb, 0xff8bdd, 0xffb165,
           ][w.biome],
           1,
         )
@@ -157,7 +179,8 @@ export function city(canvas: HTMLCanvasElement) {
         10,
         [
           0x9ee65d, 0x9795ff, 0x95dd66, 0xf7ffff, 0xffaa33, 0xffcc8b, 0xb8e158,
-          0x38ebff, 0xac92ff, 0xffdc61,
+          0x38ebff, 0xac92ff, 0xffdc61, 0xf1fffe, 0xf4efff, 0x9bffc9, 0xe4c2ff,
+          0xffcc88,
         ][w.biome],
         1,
       )
@@ -329,6 +352,11 @@ export function city(canvas: HTMLCanvasElement) {
         0x5134c7,
         0x151237,
         0x340e40,
+        0x113b4a,
+        0x151956,
+        0x072f38,
+        0x381556,
+        0x57203c,
       ][w.biome],
     )
     for (let i = 0; i < 8; i++)

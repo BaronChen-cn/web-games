@@ -2,7 +2,10 @@ const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const base = process.argv[2] || 'http://127.0.0.1:8794/'
 ;(async () => {
-  const b = await chromium.launch({ channel: 'chrome' })
+  const b = await chromium.launch({
+    channel: 'chrome',
+    args: ['--disable-audio-output'],
+  })
   try {
     const p = await b.newPage({ viewport: { width: 375, height: 812 } })
     const errors = []

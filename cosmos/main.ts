@@ -1,4 +1,4 @@
-import { aura, effect, guardian, comet } from './effects'
+import { aura, effect, guardian, comet, spectacle } from './effects'
 import {
   season,
   record,
@@ -6,6 +6,7 @@ import {
   festival,
   festivalProgress,
   rewardHunt,
+  logVoyage,
 } from './season'
 import { globe } from './globe'
 import {
@@ -17,7 +18,7 @@ import {
   dailyState,
   settle,
 } from './growth'
-import { World, limit, capture } from './world'
+import { World, limit, capture, pairs, type Expedition } from './world'
 import { city } from './render'
 const en = document.documentElement.lang === 'en',
   t = (a: string, b: string) => (en ? b : a)
@@ -57,6 +58,7 @@ const profile = {
   best: 0,
   ...read('cosmos-v1', {}),
 }
+if (profile.level === 100 && profile.stars[100]) profile.level = 101
 if (profile.level === 80 && profile.stars[80]) profile.level = 81
 if (profile.level === 50 && profile.stars[50]) profile.level = 51
 if (profile.level === 20 && profile.stars[20]) profile.level = 21
@@ -67,12 +69,18 @@ function persist() {
 }
 const rings = [
   0x6df9ff, 0xff8dcc, 0xffd055, 0x89ff88, 0xff784b, 0x99ccff, 0xff69ae,
-  0xb79eff, 0x54fff1, 0xffae31, 0x63eeff, 0xff86ca,
+  0xb79eff, 0x54fff1, 0xffae31, 0x63eeff, 0xff86ca, 0x75f9ad, 0xd7bcff,
+  0x44cfec, 0xff7c53, 0xffda85, 0x98fdee, 0xaaf773, 0xfc9479, 0xb087ff,
+  0xffba48, 0x86c1fc, 0xf74fad, 0xa3f5ff, 0xfece96, 0x96efce, 0xffa0c9,
+  0x9289ff, 0xffec9c,
 ]
 const params = new URLSearchParams(location.search)
 const source = params.get('via') || ''
 const channel = [
   'brand',
+  'clips',
+  'guide',
+  'passport',
   'friend',
   'atlas',
   'shorts',
@@ -117,7 +125,9 @@ function event(name: string, extra = {}) {
         ? 'en'
         : 'zh',
     level: w?.level,
-    mode: w?.hunt ? 'hunt' : w?.race ? 'race' : w?.daily ? 'daily' : 'tour',
+    mode:
+      (match ? 'local' : w?.expedition) ||
+      (w?.hunt ? 'hunt' : w?.race ? 'race' : w?.daily ? 'daily' : 'tour'),
     ...extra,
   })
 }
@@ -130,7 +140,55 @@ const skills = [
   t('闪现 · 冲刺冷却 −1 秒', 'Flash · dash cooldown −1s'),
   t('膨胀 · 成长速度 +28%', 'Expansion · grow 28% faster'),
   t('星尘 · 结算资源 +50%', 'Stardust · +50% resources'),
+  t('潮汐 · 每 6 秒吸力 +14 持续 3 秒', 'Tide · +14 reach for 3s every 6s'),
+  t('长跃 · 冲刺延长 0.32 秒', 'Vault · dash lasts 0.32s longer'),
+  t('沙漏 · 时间 +6 秒', 'Hourglass · +6s'),
+  t('破壁 · 冲刺时吞噬上限 +10', 'Breach · +10 size while dashing'),
+  t('余温 · 连击窗口 +0.55 秒', 'Embers · combo window +0.55s'),
+  t('轻羽 · 重置冲刺，移速 +8', 'Feather · reset dash, +8 speed'),
+  t('巨核 · 体型立即 +5', 'Core · grow by 5 now'),
+  t('拆解 · 建筑额外 +35 分', 'Salvage · +35 per building'),
+  t('月伴 · 召唤环绕吞噬的小卫星', 'Moon · summon an orbiting collector'),
+  t('引航 · 召唤卫星，采集范围 +4', 'Pilot · summon a moon, +4 moon reach'),
+  t('晶矿 · 星尘 +14 分', 'Quartz · +14 per gem'),
+  t('车队 · 车辆 +22 分', 'Convoy · +22 per car'),
+  t('回溯 · 时间 +4 秒', 'Rewind · +4s'),
+  t('跃迁 · +400 分并重置冲刺', 'Warp · +400 and reset dash'),
+  t('穿梭 · 冲刺吞噬 +18 分', 'Slalom · +18 per dash bite'),
+  t('十连 · 每十连击 +100 分', 'Decade · +100 every 10 combo'),
 ]
+const links = [
+  t('引力井 · 范围 +14', 'Gravity well · +14 reach'),
+  t('彗尾 · 冲刺 +0.45 秒', 'Comet trail · dash +0.45s'),
+  t('时光环 · 额外 +8 秒', 'Time loop · another 8s'),
+  t('重锤 · 吞噬上限 +6', 'Hammer · +6 size limit'),
+  t('狂热 · 连击系数 +2', 'Fever · +2 combo factor'),
+  t('光速 · 冷却 −1.5 秒', 'Lightspeed · cooldown −1.5s'),
+  t('巨化 · 成长系数 +40%', 'Titan · growth factor +40%'),
+  t('回收站 · 资源 +50%', 'Recycler · +50% resources'),
+  t('双月 · 卫星范围 +14', 'Twin moons · +14 moon reach'),
+  t('商路 · 每件 +12 分', 'Trade route · +12 per bite'),
+  t('时间囊 · +5 秒与 500 分', 'Capsule · +5s and 500 points'),
+  t('连环 · 十连起每件 +24 分', 'Cascade · +24 per bite at combo 10+'),
+]
+const bosses = [
+  t('深海守卫', 'Reef Warden'),
+  t('岩甲龙', 'Stoneback'),
+  t('脉冲机甲', 'Pulse Engine'),
+  t('星环猎手', 'Orbit Hunter'),
+  t('日冕之眼', 'Corona'),
+  t('晶簇女王', 'Crystal Queen'),
+  t('雷翼', 'Thunderwing'),
+  t('极光鲸', 'Sky Whale'),
+  t('旋风王', 'Cyclone'),
+  t('暮光双星', 'Twilight Twins'),
+]
+const trips = {
+  rift: t('隐藏星域', 'Secret rift'),
+  endless: t('无尽远征', 'Endless'),
+  survival: t('陨石生存', 'Survival'),
+  duel: t('首领试炼', 'Boss trial'),
+}
 let w: World,
   state = 'menu',
   audio: AudioContext | undefined,
@@ -227,6 +285,11 @@ const region = (level: number) =>
     t('未来都市', 'Cyber City'),
     t('星环银河', 'Orbital Galaxy'),
     t('恒星之心', 'Solar Core'),
+    t('水晶星窟', 'Crystal Grotto'),
+    t('雷暴云海', 'Thunder Sea'),
+    t('极光天幕', 'Aurora Sky'),
+    t('风暴之眼', 'Storm Eye'),
+    t('暮光星港', 'Twilight Port'),
   ][Math.floor((level - 1) / 10)]
 const rules = [
   t('收集星尘，吞噬城市', 'Collect gems and devour the city'),
@@ -239,6 +302,11 @@ const rules = [
   t('沿发光车道加速', 'Speed up on neon lanes'),
   t('冲刺摆脱轨道引力', 'Dash to break free of orbital pull'),
   t('恒星脉冲加速并扩大引力', 'Solar pulses boost speed and reach'),
+  t('第 6 秒起，每 6 秒增强引力 2 秒', 'Crystal pull every 6s for 2s'),
+  t('雷暴为冲刺缩短 2 秒冷却', 'Lightning cuts dash cooldown by 2s'),
+  t('极光每 10 秒加速 4 秒', 'Aurora boosts speed for 4s every 10s'),
+  t('左右强风，冲刺时不受影响', 'Dash through crosswinds'),
+  t('暮光下连击时限延长 1 秒', 'Twilight extends combos by 1s'),
 ]
 function races() {
   dialog('races', t('限时竞速', 'Time trial'))
@@ -249,10 +317,26 @@ function races() {
       'Race the CPU for 90 seconds. Most objects swallowed wins.',
     ),
   )
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 15; i++) {
     const level = i * 10 + 1
     const button = btn(
-      ['☀️', '🌃', '🌴', '❄️', '🌋', '🐠', '🦕', '🛸', '🪐', '☀️'][i] +
+      [
+        '☀️',
+        '🌃',
+        '🌴',
+        '❄️',
+        '🌋',
+        '🐠',
+        '🦕',
+        '🛸',
+        '🪐',
+        '☀️',
+        '💎',
+        '🌩',
+        '🌌',
+        '🌀',
+        '🌆',
+      ][i] +
         ' ' +
         region(level),
       () => start(level, false, 0, true),
@@ -313,6 +397,7 @@ function stats() {
     t('本季胜场 ', 'Season wins ') + s.wins + '/' + s.rounds + ' · ★ ' + s.top,
   )
   const modes: any = {
+    ...trips,
     hunt: t('追星', 'Star hunt'),
     tour: t('旅程', 'Tour'),
     daily: t('每日', 'Daily'),
@@ -628,6 +713,21 @@ function skins() {
         '流星',
         '月蚀',
       ]
+  names.push(
+    ...links.map((l) => l.split(' · ')[0]),
+    ...(en
+      ? ['Mist', 'Amber', 'Jade', 'Sakura', 'Nebula', 'Polaris']
+      : ['薄雾', '琥珀', '翡翠', '樱花', '星云', '北极星']),
+  )
+  node(
+    'small',
+    t('已游玩 ', 'Active days ') +
+      (profile.voyage?.days || 0) +
+      t(
+        ' 天 · 完成一局并主动移动计一天',
+        ' · Move and finish a round to count a day',
+      ),
+  )
   const requirements = [0, 1, 5, 12, 2, 5, 3, 18]
   const shelf = node('div', '', card, 'closet')
   available(profile).forEach((ok, i) => {
@@ -668,19 +768,25 @@ function skins() {
     node('strong', names[i], b)
     b.disabled = !ok
     const need =
-      i === 10
-        ? t('追星连胜 3 天', 'Win hunts 3 days in a row')
-        : i === 11
-          ? t('本季追星胜利 7 天', 'Win hunts on 7 days this season')
-          : i === 8
-            ? t('赛季 600 分', '600 season pts')
-            : i === 9
-              ? t('通关 100 关', 'Beat level 100')
-              : i === 6
-                ? t('连签 3 天', '3-day streak')
-                : i === 4 || i === 5
-                  ? 'LV ' + requirements[i]
-                  : t('建造 ', 'Build ') + requirements[i]
+      i >= 24
+        ? t('累计游玩 ', 'Play on ') +
+          [1, 2, 3, 7, 14, 28][i - 24] +
+          t(' 天', ' days')
+        : i >= 12
+          ? t('激活联动 ', 'Activate ') + names[i]
+          : i === 10
+            ? t('追星连胜 3 天', 'Win hunts 3 days in a row')
+            : i === 11
+              ? t('本季追星胜利 7 天', 'Win hunts on 7 days this season')
+              : i === 8
+                ? t('赛季 600 分', '600 season pts')
+                : i === 9
+                  ? t('通关 100 关', 'Beat level 100')
+                  : i === 6
+                    ? t('连签 3 天', '3-day streak')
+                    : i === 4 || i === 5
+                      ? 'LV ' + requirements[i]
+                      : t('建造 ', 'Build ') + requirements[i]
     node(
       'small',
       profile.skin === i
@@ -719,7 +825,31 @@ function dress(
     c.lineTo(r * 0.6, -r * 0.8)
     c.fill()
   }
-  if (i === 10 || i === 11) {
+  if (i >= 12) {
+    const rays = 4 + ((i - 12) % 6),
+      style = Math.floor((i - 12) / 6)
+    c.rotate(time * (0.4 + style * 0.2))
+    for (let j = 0; j < rays; j++) {
+      c.rotate((Math.PI * 2) / rays)
+      c.fillStyle = j % 2 === 0 ? color : '#fffbd6'
+      c.beginPath()
+      if (style === 0) {
+        c.moveTo(0, -1.55 * r)
+        c.lineTo(0.18 * r, -1.17 * r)
+        c.lineTo(0, -0.98 * r)
+        c.lineTo(-0.18 * r, -1.17 * r)
+      } else if (style === 1)
+        c.ellipse(0, -1.23 * r, r * 0.26, r * 0.12, 0.65, 0, 7)
+      else {
+        for (let k = 0; k < 8; k++) {
+          const a = (k * Math.PI) / 4,
+            d = (k % 2 ? 0.09 : 0.27) * r
+          c.lineTo(Math.sin(a) * d, -1.27 * r + Math.cos(a) * d)
+        }
+      }
+      c.fill()
+    }
+  } else if (i === 10 || i === 11) {
     c.rotate(i === 10 ? -0.6 : 0.42)
     for (const sign of [-1, 1]) {
       c.save()
@@ -793,13 +923,15 @@ function poster() {
   label(
     region(w.level) +
       '   ·   ' +
-      (w.hunt
-        ? t('追星行动', 'Star Hunt')
-        : w.race
-          ? 'CPU'
-          : w.daily
-            ? t('每日挑战', 'Daily')
-            : t('第 ', 'Level ') + w.level),
+      (w.expedition
+        ? trips[w.expedition]
+        : w.hunt
+          ? t('追星行动', 'Star Hunt')
+          : w.race
+            ? 'CPU'
+            : w.daily
+              ? t('每日挑战', 'Daily')
+              : t('第 ', 'Level ') + w.level),
     194,
     39,
   )
@@ -851,7 +983,67 @@ const themes = [
   t('霓虹流星雨', 'Neon Showers'),
   t('月光潮汐', 'Moon Tides'),
   t('熔金星河', 'Golden Orbit'),
+  t('晶体花园', 'Crystal Garden'),
+  t('闪电回廊', 'Lightning Run'),
+  t('极光回声', 'Aurora Echo'),
+  t('风暴追踪', 'Storm Chasers'),
+  t('暮光庆典', 'Twilight Festival'),
 ]
+type Match = { seed: number; first?: number }
+let match: Match | null = null
+function localLobby() {
+  dialog('local', t('同屏轮流追星', 'Pass & play'))
+  node(
+    'p',
+    t(
+      '两人轮流在同一台设备上玩 45 秒。使用同一张地图，星星多的人获胜。友谊赛不影响单人奖励。',
+      'Take turns on this device. Each player has 45 seconds on the same map. Most stars wins. Friendly matches do not change solo rewards.',
+    ),
+  )
+  btn(
+    t('玩家一开始', 'Start player 1'),
+    () => {
+      const seed = day()
+      start(festival(seed).level, false, 0, false, true, '', { seed })
+    },
+    true,
+  ).id = 'p1'
+  btn(t('返回', 'Back'), huntLobby)
+}
+function passResult(game: Match) {
+  event('game_end', {
+    score: w.score,
+    stars: w.stars,
+    seconds: Math.round(w.elapsed),
+  })
+  const a = game.first,
+    b = w.stars
+  if (a === undefined) {
+    dialog('pass', t('交给玩家二', 'Pass to player 2'))
+    node('p', t('玩家一获得 ', 'Player 1 collected ') + b + ' ★')
+    btn(
+      t('玩家二开始', 'Start player 2'),
+      () =>
+        start(w.level, false, 0, false, true, '', {
+          seed: game.seed,
+          first: b,
+        }),
+      true,
+    ).id = 'p2'
+  } else {
+    const winner = a > b ? 1 : 2
+    dialog(
+      'match',
+      a === b
+        ? t('平局', 'Draw')
+        : t('玩家' + winner + '获胜', 'Player ' + winner + ' wins'),
+    )
+    node('p', 'P1  ★ ' + a + '　·　P2  ★ ' + b).id = 'matchResult'
+    btn(t('再比一场', 'Rematch'), localLobby, true)
+    event('local_match', { margin: Math.abs(a - b) })
+  }
+  btn(t('主页', 'Home'), menu)
+}
 function huntLobby() {
   const now = day(),
     f = festival(now),
@@ -889,6 +1081,7 @@ function huntLobby() {
     },
     true,
   ).id = 'huntStart'
+  btn(t('双人轮流挑战', 'Pass & play'), localLobby).id = 'passPlay'
   node(
     'small',
     p.today
@@ -937,7 +1130,93 @@ function huntLobby() {
   )
   btn(t('返回', 'Back'), menu)
 }
+function arcade() {
+  dialog('arcade', t('星际探险', 'Expeditions'))
+  node(
+    'p',
+    t(
+      '每波达标自动换图。保留技能，倒计时逐波缩短。随时结算。',
+      'Clear the target to warp. Keep your skills as the clock shrinks. Bank at any time.',
+    ),
+  )
+  btn(
+    '∞  ' + trips.endless,
+    () => start(1, false, 0, false, false, 'endless'),
+    true,
+  ).id = 'endless'
+  node(
+    'p',
+    t(
+      '坚持 75 秒，避开红圈。冲刺免伤，三次命中结束。',
+      'Survive 75s. Leave the red circles or dash at impact. Three hits end the run.',
+    ),
+  )
+  btn('☄  ' + trips.survival, () =>
+    start(71, false, 0, false, false, 'survival'),
+  ).id = 'survival'
+  node(
+    'p',
+    trips.duel +
+      ' · ' +
+      t('冲刺撞击，红圈命中扣 2 秒', 'Ram with Dash. Red hits cost 2s.'),
+  )
+  const grid = node('div', '', card, 'duels')
+  bosses.forEach((name, i) =>
+    btn(
+      name,
+      () => start(60 + i * 10, false, 0, false, false, 'duel'),
+      false,
+      grid,
+    ),
+  )
+  btn(t('技能手册', 'Skill book'), book)
+  btn(t('隐藏星域 · 5 张地图', 'Secret rifts · 5 maps'), rifts).id = 'rifts'
+  btn(t('返回', 'Back'), menu)
+}
+function rifts() {
+  dialog('rifts', trips.rift)
+  node(
+    'p',
+    t(
+      '主动移动并完成游戏，按累计游玩天数解锁。每张地图 50 秒起，可通过技能加时。',
+      'Move and finish rounds to earn active days. Each map starts with 50 seconds. Skills can extend it.',
+    ),
+  )
+  const labels = en
+    ? ['Eight rings', 'Rail yard', 'Triple spiral', 'Four islands', 'Sine wave']
+    : ['八重环', '平行航道', '三臂星旋', '四方群岛', '潮汐曲线']
+  ;[1, 2, 3, 7, 14].forEach((d, i) => {
+    const ok = (profile.voyage?.days || 0) >= d
+    btn(
+      (ok ? (profile.voyage.secrets & (1 << i) ? '✓ ' : '▶ ') : '🔒 ') +
+        labels[i] +
+        ' · ' +
+        d +
+        t(' 天', ' days'),
+      () => start(101 + i * 10, false, 0, false, false, 'rift'),
+    ).disabled = !ok
+  })
+  btn(t('返回', 'Back'), arcade)
+}
+function book() {
+  dialog('book', t('技能联动', 'Skill combos'))
+  node(
+    'p',
+    t(
+      '闯关或无尽远征中集齐配对技能，自动激活联动。',
+      'Pair upgrades in Tour or Endless for an automatic combo.',
+    ),
+  )
+  pairs.forEach(([a, b], i) => {
+    const box = node('div', '', card, 'pair')
+    node('strong', links[i], box)
+    node('small', skills[a], box)
+    node('small', skills[b], box)
+  })
+  btn(t('返回', 'Back'), arcade, true)
+}
 function menu() {
+  match = null
   ctx.clearRect(0, 0, width, height)
   $('city').style.visibility = 'hidden'
   dialog('menu', t('吞噬宇宙', 'Pocket Cosmos'))
@@ -961,7 +1240,11 @@ function menu() {
   btn(t('关卡', 'Levels'), levels, false, row)
   btn(t('每日 60 秒', 'Daily 60s'), () => start(11, true), false, row)
   btn(t('我的星球', 'Planet'), () => planet(), false, row)
-  btn(t('🏁 90 秒人机竞速 · 十张地图', '🏁 90s CPU race · 10 maps'), races)
+  btn(t('🏁 90 秒人机竞速 · 十五张地图', '🏁 90s CPU race · 15 maps'), races)
+  btn(
+    t('∞  无尽远征 · 生存 · 首领试炼', '∞  Endless · Survival · Boss trials'),
+    arcade,
+  ).id = 'expeditions'
   const f = festival(day())
   const invite = btn(
     '✦ ' + t('追星行动', 'Star Hunt') + ' · ' + themes[f.theme] + ' · 45s',
@@ -989,7 +1272,7 @@ function menu() {
 }
 function levels() {
   dialog('levels', t('星际旅程', 'Star tour'))
-  for (let j = 0; j < 10; j++) {
+  for (let j = 0; j < 15; j++) {
     node('p', region(j * 10 + 1))
     const grid = node('div', '', card, 'grid')
     for (let i = 1 + 10 * j; i <= 10 + j * 10; i++)
@@ -1060,7 +1343,9 @@ function pause() {
     region(w.level) +
       ' · ' +
       w.progress +
-      (w.race ? ' vs CPU ' + w.opponent.count : '/' + w.goal),
+      (w.race
+        ? ' vs CPU ' + w.opponent.count
+        : '/' + (w.duel ? w.maxHP : w.goal)),
   )
   node('small', rules[w.biome])
   if (w.hunt)
@@ -1073,11 +1358,32 @@ function pause() {
     )
   for (const [i, v] of w.power.entries())
     if (v) node('small', skills[i] + ' ×' + v)
+  for (const i of w.links) node('small', '✦ ' + links[i])
   btn(t('继续', 'Resume'), resume, true)
+  btn(
+    t('画质 · ', 'Graphics · ') +
+      (lite ? t('省电 2D', 'Lite 2D') : t('自动', 'Auto')),
+    () => {
+      lite = !lite
+      save('cosmos_lite', lite)
+      if (!lite) initView()
+      $('city').hidden = lite || !render
+      resize()
+      draw(0)
+      state = 'run'
+      pause()
+    },
+  ).id = 'quality'
   btn(t('放弃本局', 'Abandon round'), menu)
 }
 $('pause').onclick = pause
+let lite = !!read('cosmos_lite', false)
 function initView() {
+  if (lite) {
+    $('city').hidden = true
+    return
+  }
+  if (!render && (window as any).THREE) $('city').hidden = false
   if (!render && !$('city').hidden && (window as any).THREE)
     try {
       render = city($('city') as HTMLCanvasElement)
@@ -1168,9 +1474,19 @@ function start(
   challenge = 0,
   race = false,
   hunt = false,
+  expedition: Expedition = '',
+  vs: Match | null = null,
 ) {
+  match = vs
   $('city').style.visibility = 'visible'
-  w = new World(level, daily || hunt ? day() : level * 6079, daily, race, hunt)
+  w = new World(
+    level,
+    vs?.seed ?? (daily || hunt ? day() : level * 6079),
+    daily,
+    race,
+    hunt,
+  )
+  if (expedition) w.configure(expedition)
   commands = []
   tickBudget = 0
   pendingBoost = 0
@@ -1180,6 +1496,7 @@ function start(
   moved = false
   coaching =
     level === 1 &&
+    !expedition &&
     !race &&
     !daily &&
     !profile.stars[1] &&
@@ -1198,15 +1515,31 @@ function start(
   resume()
   event('game_start', { map_seed: w.seed, guided: +coaching })
 
-  if (w.hunt) event('hunt_start', { theme: festival(w.seed).theme })
+  if (w.expedition) event('expedition_start')
+  if (w.hunt && !match) event('hunt_start', { theme: festival(w.seed).theme })
   recordPlay()
   pop(470)
 }
 function finish() {
-  const won = w.race ? w.count > w.opponent.count : w.cleared
-  if (won && !w.hunt && !w.race && !w.daily && w.level <= profile.level) {
+  if (match) {
+    passResult(match)
+    return
+  }
+  const won = w.endless
+    ? w.wave > 1
+    : w.race
+      ? w.count > w.opponent.count
+      : w.cleared
+  if (
+    won &&
+    !w.expedition &&
+    !w.hunt &&
+    !w.race &&
+    !w.daily &&
+    w.level <= profile.level
+  ) {
     profile.stars[w.level] = true
-    profile.level = Math.max(profile.level, Math.min(100, w.level + 1))
+    profile.level = Math.max(profile.level, Math.min(150, w.level + 1))
   }
   if (w.daily) {
     profile.best = Math.max(
@@ -1223,11 +1556,18 @@ function finish() {
     event('hunt_end', { stars: w.stars, first_win: +!!extra, success: +won })
   if (w.hunt && won) event('hunt_win')
   if (extra) event('hunt_first_win', { streak: profile.hunt.streak })
+  const prior = available(profile)
+  const oldDays = profile.voyage?.days || 0
+  logVoyage(profile, day(), w, moved)
+  if (profile.voyage.days > oldDays)
+    event('voyage_day', { active_days: profile.voyage.days })
   const points = record(profile, day(), w, won)
   if (w.daily) dailyRun = { day: w.seed, steps: commands }
   profile.plays++
-  const earned = settle(profile, day(), w.count, w.best, won)
-  const gains = w.inventory.map((v) => Math.floor(v * (1 + 0.5 * w.power[7])))
+  const earned = settle(profile, day(), w.total, w.best, won)
+  const gains = w.inventory.map((v) =>
+    Math.floor(v * (1 + 0.5 * w.power[7] + (w.linked(7) ? 0.5 : 0))),
+  )
   gains.forEach((v, i) => (profile.stock[i] += v))
   persist()
   save('badges', { ...read('badges', {}), cosmos: true })
@@ -1241,28 +1581,38 @@ function finish() {
     weekly: Math.max(w.score, scores.week === week ? scores.weekly : 0),
     best: Math.max(w.score, scores.best || 0),
   })
+  if (w.expedition) event('expedition_end', { wave: w.wave, success: +won })
   event('game_end', {
     score: w.score,
-    items: w.count,
+    items: w.total,
+    wave: w.wave,
+    links: w.links.length,
     ...(w.race ? { cpu_items: w.opponent.count } : {}),
     seconds: Math.round(w.elapsed),
     success: +won,
   })
   dialog(
     'end',
-    w.hunt
-      ? won
-        ? t('追星成功', 'Star hunt won')
-        : t('追星结束', 'Hunt complete')
-      : w.race
+    w.expedition
+      ? trips[w.expedition] +
+          (w.endless
+            ? ' · ' + t('第 ', 'Wave ') + w.wave
+            : won
+              ? ' ✓'
+              : t(' · 未通过', ' · Try again'))
+      : w.hunt
         ? won
-          ? t('竞速获胜', 'Race won')
-          : w.count === w.opponent.count
-            ? t('平局', 'Draw')
-            : t('电脑获胜', 'CPU wins')
-        : won
-          ? t('星际征服者', 'World devoured')
-          : t('旅程结算', 'Round complete'),
+          ? t('追星成功', 'Star hunt won')
+          : t('追星结束', 'Hunt complete')
+        : w.race
+          ? won
+            ? t('竞速获胜', 'Race won')
+            : w.count === w.opponent.count
+              ? t('平局', 'Draw')
+              : t('电脑获胜', 'CPU wins')
+          : won
+            ? t('星际征服者', 'World devoured')
+            : t('旅程结算', 'Round complete'),
   )
   node(
     'p',
@@ -1270,7 +1620,9 @@ function finish() {
       w.score +
       '  ·  ' +
       w.progress +
-      (w.race ? ' vs CPU ' + w.opponent.count : '/' + w.goal) +
+      (w.race
+        ? ' vs CPU ' + w.opponent.count
+        : '/' + (w.duel ? w.maxHP : w.goal)) +
       '  ·  ' +
       t('连击 ', 'Combo ') +
       w.best,
@@ -1278,6 +1630,18 @@ function finish() {
   node('p', '🌱 +' + gains[0] + '   ⚙️ +' + gains[1] + '   🏙 +' + gains[2])
   node('small', '+' + earned + ' XP  ·  LV ' + rank(profile.xp))
   node('small', t('赛季积分 +', 'Season points +') + points)
+  const newSkins = available(profile).filter(
+    (ok, i) => i >= 12 && ok && !prior[i],
+  ).length
+  if (newSkins) {
+    node(
+      'small',
+      t('新外观 +', 'New skins +') +
+        newSkins +
+        t(' · 前往图鉴穿戴', ' · Equip in Skins'),
+    )
+    event('skin_earned', { amount: newSkins })
+  }
   if (w.hunt) {
     if (extra) node('p', t('今日首胜 +', 'First win +') + extra + ' XP')
     if (day() !== w.seed)
@@ -1294,6 +1658,12 @@ function finish() {
       node('p', t('解锁月蚀皮肤！', 'Eclipse unlocked!'))
     btn(t('赛季进度', 'Season progress'), huntLobby, true)
   }
+  if (w.links.length)
+    node(
+      'small',
+      '✦ ' + w.links.map((i) => links[i].split(' · ')[0]).join(' + '),
+    )
+  if (w.endless) node('p', t('累计吞噬 ', 'Total bites ') + w.total)
   if (w.mission) node('small', missionText())
   if (target) event('challenge_result', { success: +(w.score > target) })
   if (target)
@@ -1306,15 +1676,20 @@ function finish() {
   if (!durable) node('small', t('存档不可用', 'Storage unavailable'))
   if (
     won &&
+    !w.expedition &&
     !w.hunt &&
     !w.race &&
     !w.daily &&
-    w.level < 100 &&
+    w.level < 150 &&
     profile.level > w.level
   )
     btn(t('下一关', 'Next level'), () => start(w.level + 1), true)
   btn(t('再玩一次', 'Replay'), () => {
     event('game_restart')
+    if (w.expedition) {
+      start(w.endless ? 1 : w.level, false, 0, false, false, w.expedition)
+      return
+    }
     if (w.hunt) {
       if (w.seed !== day()) huntLobby()
       else start(w.level, false, 0, false, true)
@@ -1324,7 +1699,7 @@ function finish() {
   })
   btn(t('精彩回放', 'Watch highlights'), playback).id = 'highlights'
   btn(t('保存战绩海报', 'Save score poster'), poster).id = 'poster'
-  if (w.score > 0 && !w.hunt) {
+  if (w.score > 0 && !w.hunt && !w.expedition) {
     const link = new URL(location.href)
     link.hash = ''
     link.search = ''
@@ -1370,7 +1745,7 @@ function finish() {
 function resize() {
   width = field.clientWidth
   height = field.clientHeight
-  const d = Math.min(1.6, devicePixelRatio)
+  const d = lite ? 1 : Math.min(1.6, devicePixelRatio)
   field.width = width * d
   field.height = height * d
   ctx.setTransform(d, 0, 0, d, 0, 0)
@@ -1389,14 +1764,14 @@ function draw(dt: number) {
     r = w.radius * zoom,
     color = '#' + rings[profile.skin].toString(16)
   ctx.clearRect(0, 0, width, height)
-  if (render)
+  if (render && !lite)
     try {
       render(w, width, height, zoom, rings[profile.skin])
     } catch {
       render = null
       $('city').hidden = true
     }
-  if (!render) {
+  if (!render || lite) {
     ctx.fillStyle = [
       '#418b80',
       '#353763',
@@ -1408,6 +1783,11 @@ function draw(dt: number) {
       '#42387d',
       '#393273',
       '#59204e',
+      '#183f4e',
+      '#30365d',
+      '#163148',
+      '#492556',
+      '#632247',
     ][w.biome]
     ctx.fillRect(
       x - w.x * zoom,
@@ -1427,6 +1807,11 @@ function draw(dt: number) {
         '#704aff',
         '#181535',
         '#380f40',
+        '#167c86',
+        '#625caa',
+        '#148575',
+        '#7b54a7',
+        '#d9656f',
       ][w.biome]
       for (let i = 0; i <= 8; i++) {
         ctx.fillRect(
@@ -1456,10 +1841,42 @@ function draw(dt: number) {
       ctx.fillText(
         [
           '⭐',
-          ['🌳', '🌲', '🌴', '🎄', '🍁', '🐠', '🌿', '⚡', '☄️', '✨'][w.biome],
+          [
+            '🌳',
+            '🌲',
+            '🌴',
+            '🎄',
+            '🍁',
+            '🐠',
+            '🌿',
+            '⚡',
+            '☄️',
+            '✨',
+            '💎',
+            '⚡',
+            '🌱',
+            '🌀',
+            '🌟',
+          ][w.biome],
           w.biome >= 8 ? '🚀' : '🚙',
           w.biome >= 8 ? '🛰️' : '🏠',
-          ['🏢', '🏢', '🗼', '💎', '🌋', '🪸', '🦕', '🛸', '🪐', '☀️'][w.biome],
+          [
+            '🏢',
+            '🏢',
+            '🗼',
+            '💎',
+            '🌋',
+            '🪸',
+            '🦕',
+            '🛸',
+            '🪐',
+            '☀️',
+            '🔮',
+            '🌩',
+            '🌌',
+            '🌪',
+            '🌇',
+          ][w.biome],
         ][o.k],
         u,
         v,
@@ -1589,14 +2006,22 @@ function draw(dt: number) {
       4,
       '#ff546d',
     )
+  spectacle(ctx, w, x, y, zoom, reduced.matches)
+  const quota = w.duel ? w.maxHP : w.goal
   $('count').textContent =
-    (w.hunt ? '✦ ' : '◉ ') +
+    (w.endless
+      ? '∞ ' + w.wave + ' · '
+      : w.escape
+        ? '♥' + w.hearts + ' · '
+        : w.hunt
+          ? '✦ '
+          : '◉ ') +
     w.progress +
-    (w.race ? '  CPU ' + w.opponent.count : '/' + w.goal)
+    (w.race ? '  CPU ' + w.opponent.count : '/' + (w.duel ? w.maxHP : w.goal))
   $('clock').textContent = '⏱ ' + Math.ceil(w.time)
   $('points').textContent = '★ ' + w.score
   const bar = $('bar') as HTMLProgressElement
-  bar.max = w.race ? Math.max(1, w.count + w.opponent.count) : w.goal
+  bar.max = w.race ? Math.max(1, w.count + w.opponent.count) : quota
   bar.value = w.progress
   $('note').textContent =
     w.elapsed < 5
@@ -1640,6 +2065,34 @@ function draw(dt: number) {
   if (w.biome === 6 && w.elapsed > 6 && w.elapsed % 8 < 3)
     $('note').textContent = t('强引力爆发', 'Magnet surge')
   if (w.biome === 9 && w.elapsed % 10 >= 6) $('note').textContent = rules[9]
+  if (
+    w.advanced &&
+    !w.expedition &&
+    w.count >= 700 &&
+    !w.fighting &&
+    !w.cleared
+  )
+    $('note').textContent = t(
+      '引力增强 · 扫清边缘',
+      'Extra pull · Sweep the edges',
+    )
+  if (w.escape || w.endless || w.rift) {
+    $('note').textContent = w.rift
+      ? trips.rift + ' · ' + region(w.level)
+      : w.escape
+        ? t('避开红圈 · 冲刺免伤', 'Dodge red zones · Dash to shield')
+        : t('第 ', 'Wave ') + w.wave + ' · ' + region(w.level)
+    if (w.surge >= 0)
+      $('mission').textContent =
+        [
+          t('引力风暴', 'Gravity storm'),
+          t('彗星加速', 'Comet speed'),
+          t('双倍得分', 'Double score'),
+        ][w.surge] +
+        ' · ' +
+        Math.ceil(w.surgeEnd - w.elapsed) +
+        's'
+  }
   if (w.fighting) {
     const b = w.boss,
       u = x + (b.x - w.x) * zoom,
@@ -1648,10 +2101,17 @@ function draw(dt: number) {
     guardian(ctx, u, v, size, w, reduced.matches)
     circle(17 + b.x * 0.064, height - 83 + b.z * 0.064, 5, '#ff6247')
     $('note').textContent =
-      t('冲刺撞击红点首领 ', 'Dash into the red boss ') + '♥'.repeat(b.hp)
+      bosses[w.bossIndex] + (w.enraged ? ' Ⅱ ' : ' Ⅰ ') + '♥'.repeat(b.hp)
+    $('mission').textContent = t(
+      '冲刺撞首领 · 远离红圈',
+      'Dash into the boss · Avoid red zones',
+    )
   }
   if (w.hunt) {
     comet(ctx, w, x, y, zoom, reduced.matches)
+    if (match)
+      $('mission').textContent =
+        match.first === undefined ? 'P1' : 'P2 · P1 ★ ' + match.first
     const cycle = w.elapsed % 9
     $('note').textContent =
       (w.cleared ? '✓ ' : '') +
@@ -1667,7 +2127,8 @@ function draw(dt: number) {
       w.doubled ? '#ff80d7' : '#ffe667',
     )
   }
-  $('bank').hidden = w.hunt || w.race || w.daily || !w.cleared
+  $('bank').hidden =
+    !w.endless && (!!w.expedition || w.hunt || w.race || w.daily || !w.cleared)
   $('dash').textContent =
     w.cool > 0 ? '⚡ ' + Math.ceil(w.cool) : t('⚡ 冲刺', '⚡ Dash')
 }
@@ -1713,6 +2174,11 @@ function sample() {
     bonus: w.bonus,
     inventory: w.inventory.slice(),
     boss: { ...w.boss },
+    hazard: { ...w.hazard },
+    hearts: w.hearts,
+    surge: w.surge,
+    surgeEnd: w.surgeEnd,
+    evolution: w.evolution,
     opponent: { ...w.opponent },
     power: w.power.slice(),
     sink: Float32Array.from(w.objects, (o) => o.sink),
@@ -1810,8 +2276,11 @@ function frame(now: number) {
     event('mission_complete', { mission_type: w.mission?.type })
     pop(760, 'evolve')
   }
-  if (w.boss.hp < hp) pop(110, 'boss')
-  const kick = reduced.matches ? 0 : w.impact * 11
+  if (w.boss.hp < hp) {
+    pop(110, 'boss')
+    event('guardian_hit', { remaining: w.boss.hp })
+  }
+  const kick = reduced.matches || lite ? 0 : w.impact * 11
   $('space').style.transform = kick
     ? 'translate(' +
       kick * Math.sin(now * 0.08) +
@@ -1844,7 +2313,13 @@ function frame(now: number) {
     reel.push(sample())
     while (w.elapsed - reel[0].elapsed > 8) reel.shift()
   }
-  if (w.done) finish()
+  if (w.endless && w.cleared) {
+    event('wave_clear', { wave: w.wave })
+    w = w.nextWave()
+    reel.length = 0
+    burst = delta = stageMark = 0
+    pop(810, 'evolve')
+  } else if (w.done) finish()
   else if (w.choices.length) {
     dialog('pick', t('选择进化', 'Choose evolution'))
     node(
@@ -1854,10 +2329,15 @@ function frame(now: number) {
         ' · ' +
         t('计时已暂停', 'Clock paused'),
     )
-    for (const i of w.choices)
-      btn(skills[i], () => {
+    for (const i of w.choices) {
+      const pair = pairs.findIndex(
+        (pair) =>
+          pair.includes(i) && !w.power[i] && pair.some((k) => w.power[k]),
+      )
+      const pick = btn(skills[i], () => {
         if (w.daily) pendingSkill = i
         w.choose(i)
+        if (pair >= 0) event('skill_combo', { combo_id: pair })
         if (coaching && w.rank === 1) {
           save('cosmos_coached', true)
           event('tutorial_complete', { seconds: Math.round(w.elapsed) })
@@ -1866,6 +2346,11 @@ function frame(now: number) {
         pop(940, 'evolve')
         resume()
       })
+      if (pair >= 0) {
+        pick.className = 'combo'
+        node('small', '✦ ' + links[pair], pick)
+      }
+    }
   }
 }
 field.onpointerdown = (e) => {
@@ -1899,7 +2384,12 @@ field.onlostpointercapture = (e) => {
 }
 $('bank').textContent = t('结算', 'Bank run')
 $('bank').onclick = () => {
-  if (state === 'run' && !w.hunt && !w.race && !w.daily && w.cleared) finish()
+  if (
+    state === 'run' &&
+    (w.endless ||
+      (!w.expedition && !w.hunt && !w.race && !w.daily && w.cleared))
+  )
+    finish()
 }
 $('dash').onclick = () => {
   if (leaveReplay) {
@@ -1935,7 +2425,7 @@ const level = Number(params.get('stage')),
 if (
   Number.isInteger(level) &&
   level >= 1 &&
-  level <= 100 &&
+  level <= 150 &&
   Number.isInteger(beat) &&
   beat > 0 &&
   beat < 1e7 &&
@@ -1986,10 +2476,10 @@ if (
   btn(t('玩今日地图', 'Play today’s map'), () => start(11, true), true)
   btn(t('主页', 'Home'), menu)
 } else if (
-  channel === 'atlas' &&
+  (channel === 'atlas' || channel === 'clips') &&
   Number.isInteger(level) &&
   level >= 1 &&
-  level <= 91 &&
+  level <= 141 &&
   level % 10 === 1
 ) {
   dialog('preview', region(level))
@@ -2000,7 +2490,11 @@ if (
   )
   btn(t('开始竞速', 'Start race'), () => start(level, false, 0, true), true)
   btn(t('主页', 'Home'), menu)
-} else if (params.get('event') === 'hunt') huntLobby()
+} else if (params.get('event') === 'rifts') rifts()
+else if (params.get('event') === 'expeditions') arcade()
+else if (params.get('event') === 'skills') book()
+else if (params.get('event') === 'local') localLobby()
+else if (params.get('event') === 'hunt') huntLobby()
 else menu()
 requestAnimationFrame(frame)
 
