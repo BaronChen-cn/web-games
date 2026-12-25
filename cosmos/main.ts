@@ -81,6 +81,7 @@ const channel = [
   'clips',
   'guide',
   'passport',
+  'collection',
   'friend',
   'atlas',
   'shorts',
@@ -1207,11 +1208,35 @@ function book() {
       'Pair upgrades in Tour or Endless for an automatic combo.',
     ),
   )
-  pairs.forEach(([a, b], i) => {
-    const box = node('div', '', card, 'pair')
-    node('strong', links[i], box)
-    node('small', skills[a], box)
-    node('small', skills[b], box)
+  const paths = [
+    t('黑洞吸附', 'Gravity'),
+    t('极速冲刺', 'Speed'),
+    t('时空控制', 'Time'),
+    t('巨型成长', 'Growth'),
+    t('连击爆分', 'Combos'),
+    t('卫星与采集', 'Collectors'),
+  ]
+  const builds = [
+    [0, 9],
+    [1, 5],
+    [2, 10],
+    [3, 6],
+    [4, 11],
+    [8, 7],
+  ]
+  builds.forEach((group, k) => {
+    node('p', paths[k])
+    group.forEach((i) => {
+      const [a, b] = pairs[i]
+      const box = node('div', '', card, 'pair')
+      node(
+        'strong',
+        ((profile.voyage?.mask || 0) & (1 << i) ? '✓ ' : '') + links[i],
+        box,
+      )
+      node('small', skills[a], box)
+      node('small', skills[b], box)
+    })
   })
   btn(t('返回', 'Back'), arcade, true)
 }
@@ -1487,6 +1512,19 @@ function start(
     hunt,
   )
   if (expedition) w.configure(expedition)
+  // Shuffle skill offers without changing the map or the competitive replay seed.
+  if (w.advanced && !w.duel) {
+    const deck = Number(params.get('deck'))
+    w.shuffle(
+      challenge
+        ? Number.isSafeInteger(deck) && deck >= 0 && deck < 1000000
+          ? deck
+          : 0
+        : Math.floor(Math.random() * 1000000),
+    )
+  }
+  measured = false
+  runMillis = frames = 0
   commands = []
   tickBudget = 0
   pendingBoost = 0
@@ -1705,6 +1743,7 @@ function finish() {
     link.search = ''
     link.searchParams.set('via', 'friend')
     link.searchParams.set('stage', String(w.level))
+    if (w.advanced) link.searchParams.set('deck', String(w.deck))
     if (w.race) link.searchParams.set('race', '1')
     if (w.daily) link.searchParams.set('daily', String(w.seed))
     link.searchParams.set('beat', String(w.score))
@@ -2238,9 +2277,22 @@ function boost() {
   if (w.daily) pendingBoost = 1
   else w.boost()
 }
+let measured = false,
+  runMillis = 0,
+  frames = 0
 function frame(now: number) {
   requestAnimationFrame(frame)
   if (state !== 'run') return
+  if (!measured && now > previous && !document.hidden) {
+    runMillis += now - previous
+    frames++
+    if (runMillis >= 5000) {
+      measured = true
+      const fps = Math.round((frames * 1000) / runMillis)
+      event('frame_sample', { fps, renderer: lite || !render ? '2d' : 'webgl' })
+      if (fps < 30) event('frame_slow')
+    }
+  }
   const dt = limit((now - previous) / 1000, 0, 0.1)
   previous = now
   const key = (a: string, b: string) => +(keys.has(a) || keys.has(b))
@@ -2496,6 +2548,9 @@ else if (params.get('event') === 'skills') book()
 else if (params.get('event') === 'local') localLobby()
 else if (params.get('event') === 'hunt') huntLobby()
 else menu()
+const readyMs = Math.round(performance.now())
+event('menu_ready', { ready_ms: readyMs })
+if (readyMs > 2500) event('menu_slow')
 requestAnimationFrame(frame)
 
 window.addEventListener('storage', (e) => {

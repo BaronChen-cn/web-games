@@ -620,6 +620,13 @@
   ];
   var World = class _World {
     expedition = "";
+    deck = 0;
+    shuffle(deck) {
+      if (!this.advanced) return;
+      this.deck = deck;
+      this.draws = rng(this.seed + 71 + deck);
+      this.randomEvent = rng(this.seed + 743 + deck);
+    }
     wave = 1;
     carried = 0;
     hearts = 3;
@@ -737,6 +744,7 @@
         "endless",
         this.wave + 1
       );
+      next.shuffle(this.deck);
       next.score = this.score + 500 * this.wave;
       next.carried = this.total;
       next.inventory = this.inventory.slice();
@@ -1605,6 +1613,7 @@
     "clips",
     "guide",
     "passport",
+    "collection",
     "friend",
     "atlas",
     "shorts",
@@ -2588,11 +2597,35 @@
         "Pair upgrades in Tour or Endless for an automatic combo."
       )
     );
-    pairs.forEach(([a, b], i) => {
-      const box = node("div", "", card, "pair");
-      node("strong", links[i], box);
-      node("small", skills[a], box);
-      node("small", skills[b], box);
+    const paths = [
+      t("\u9ED1\u6D1E\u5438\u9644", "Gravity"),
+      t("\u6781\u901F\u51B2\u523A", "Speed"),
+      t("\u65F6\u7A7A\u63A7\u5236", "Time"),
+      t("\u5DE8\u578B\u6210\u957F", "Growth"),
+      t("\u8FDE\u51FB\u7206\u5206", "Combos"),
+      t("\u536B\u661F\u4E0E\u91C7\u96C6", "Collectors")
+    ];
+    const builds = [
+      [0, 9],
+      [1, 5],
+      [2, 10],
+      [3, 6],
+      [4, 11],
+      [8, 7]
+    ];
+    builds.forEach((group, k) => {
+      node("p", paths[k]);
+      group.forEach((i) => {
+        const [a, b] = pairs[i];
+        const box = node("div", "", card, "pair");
+        node(
+          "strong",
+          ((profile.voyage?.mask || 0) & 1 << i ? "\u2713 " : "") + links[i],
+          box
+        );
+        node("small", skills[a], box);
+        node("small", skills[b], box);
+      });
     });
     btn(t("\u8FD4\u56DE", "Back"), arcade, true);
   }
@@ -2819,6 +2852,14 @@
       hunt
     );
     if (expedition) w.configure(expedition);
+    if (w.advanced && !w.duel) {
+      const deck = Number(params.get("deck"));
+      w.shuffle(
+        challenge ? Number.isSafeInteger(deck) && deck >= 0 && deck < 1e6 ? deck : 0 : Math.floor(Math.random() * 1e6)
+      );
+    }
+    measured = false;
+    runMillis = frames = 0;
     commands = [];
     tickBudget = 0;
     pendingBoost = 0;
@@ -2975,6 +3016,7 @@
       link.search = "";
       link.searchParams.set("via", "friend");
       link.searchParams.set("stage", String(w.level));
+      if (w.advanced) link.searchParams.set("deck", String(w.deck));
       if (w.race) link.searchParams.set("race", "1");
       if (w.daily) link.searchParams.set("daily", String(w.seed));
       link.searchParams.set("beat", String(w.score));
@@ -3436,9 +3478,22 @@
     if (w.daily) pendingBoost = 1;
     else w.boost();
   }
+  var measured = false;
+  var runMillis = 0;
+  var frames = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     if (state !== "run") return;
+    if (!measured && now > previous && !document.hidden) {
+      runMillis += now - previous;
+      frames++;
+      if (runMillis >= 5e3) {
+        measured = true;
+        const fps = Math.round(frames * 1e3 / runMillis);
+        event("frame_sample", { fps, renderer: lite || !render ? "2d" : "webgl" });
+        if (fps < 30) event("frame_slow");
+      }
+    }
     const dt = limit((now - previous) / 1e3, 0, 0.1);
     previous = now;
     const key = (a, b) => +(keys.has(a) || keys.has(b));
@@ -3644,6 +3699,9 @@
   else if (params.get("event") === "local") localLobby();
   else if (params.get("event") === "hunt") huntLobby();
   else menu();
+  var readyMs = Math.round(performance.now());
+  event("menu_ready", { ready_ms: readyMs });
+  if (readyMs > 2500) event("menu_slow");
   requestAnimationFrame(frame);
   window.addEventListener("storage", (e) => {
     if (e.key === "wg_cosmos-v1" && e.newValue) {

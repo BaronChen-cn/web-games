@@ -103,3 +103,12 @@ assert(!valid({ ...p, skin: 30 }))
 console.log(
   'Five secret routes, 28 active days, 18 unlocks and 8 seasons passed',
 )
+function draft(deck) {
+  const sim = new World(1, 6079)
+  sim.shuffle(deck)
+  sim.count = 8
+  sim.step(0.01, 0, 0)
+  return sim.choices
+}
+assert.deepEqual(draft(1511), draft(1511))
+assert.notDeepEqual(draft(1511), draft(71313))

@@ -30,6 +30,13 @@ export const pairs = [
 export type Expedition = 'endless' | 'survival' | 'duel' | 'rift' | ''
 export class World {
   expedition: Expedition = ''
+  deck = 0
+  shuffle(deck: number) {
+    if (!this.advanced) return
+    this.deck = deck
+    this.draws = rng(this.seed + 71 + deck)
+    this.randomEvent = rng(this.seed + 743 + deck)
+  }
   wave = 1
   carried = 0
   hearts = 3
@@ -154,6 +161,7 @@ export class World {
       'endless',
       this.wave + 1,
     )
+    next.shuffle(this.deck)
     next.score = this.score + 500 * this.wave
     next.carried = this.total
     next.inventory = this.inventory.slice()

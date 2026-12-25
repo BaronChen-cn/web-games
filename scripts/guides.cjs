@@ -43,4 +43,5 @@ ${tip?'<p>'+tip+'</p>':''}
 }
 for(const link of require('./features.cjs').render(english))sitemap+='<url><loc>'+link+'</loc></url>\n'
 for(const route of require('./cosmos-brand.cjs')(url))sitemap+='<url><loc>'+url+route+'</loc></url>\n'
+for(const route of require('./collections.cjs')(url,games,english))sitemap+='<url><loc>'+url+route+'</loc></url>\n'
 fs.writeFileSync('sitemap.xml',sitemap+'</urlset>\n')

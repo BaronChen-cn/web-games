@@ -98,6 +98,7 @@ const root = process.argv[2] || 'http://127.0.0.1:8794/'
     const url = await page.evaluate(() => window.link)
     assert.equal(url, await page.evaluate(() => shared.url))
     assert.match(url, /via=friend/)
+    assert(new URL(url).searchParams.has('deck'))
     await page.goto(url)
     assert.equal((await events('challenge_view')).length, 1)
     await click('.main')

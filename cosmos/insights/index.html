@@ -164,7 +164,13 @@
         日首次有移动的结算。技能联动、远征过波与短片播放统计事件次数，同一人可多次触发。双人赛两人完成后记一次
         local_match。外观解锁局统计触发新联动或游玩天数皮肤的结算次数。
       </p>
+      <p>
+        入口就绪以游戏菜单或邀请界面初始化完成为准，统计 menu_slow（超过 2.5
+        秒）占 menu_ready 的比例。每局累计约 5 秒前台操作后上报一次
+        frame_sample，帧率取可见运行时间内的平均值，低于 30 FPS 记
+        frame_slow。加载失败或提前退出可能没有样本。
+      </p>
     </details>
-    <script src="report.js?v=8"></script>
+    <script src="report.js?v=81"></script>
   </body>
 </html>

@@ -30,6 +30,10 @@ const events = [
   'world_preview',
   'game_restart',
   'local_match',
+  'menu_ready',
+  'menu_slow',
+  'frame_sample',
+  'frame_slow',
 ]
 const fields = [
   'country',
@@ -190,6 +194,10 @@ function metrics(rows) {
     n(26),
     n(27),
     n(28),
+    n(29),
+    pct(n(30), n(29)),
+    n(31),
+    pct(n(32), n(31)),
   ]
 }
 const names = [
@@ -228,6 +236,10 @@ const names = [
   '短片播放',
   '重开次数',
   '双人赛完赛',
+  '入口就绪',
+  '超 2.5 秒占比',
+  '帧率样本',
+  '低于 30 FPS',
 ]
 function add(parent, tag, text) {
   const el = document.createElement(tag)
