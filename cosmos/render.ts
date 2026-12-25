@@ -100,7 +100,10 @@ export function city(canvas: HTMLCanvasElement) {
         span,
         0.18,
         span * 0.83,
-        [0x509e8d, 0x282444, 0xd1aa6e, 0x87b9dc, 0x39304d][w.biome],
+        [
+          0x509e8d, 0x282444, 0xd1aa6e, 0x87b9dc, 0x39304d, 0x126480, 0x558155,
+          0x292049,
+        ][w.biome],
         2,
       )
     if (k === 0) {
@@ -120,7 +123,10 @@ export function city(canvas: HTMLCanvasElement) {
           16,
           22,
           16,
-          [0x2aaf76, 0x51d5c9, 0x2aaf76, 0x559cc4, 0xe37336][w.biome],
+          [
+            0x2aaf76, 0x51d5c9, 0x2aaf76, 0x559cc4, 0xe37336, 0xff8ca0,
+            0x318641, 0x7b5bff,
+          ][w.biome],
           1,
         )
       block(
@@ -130,7 +136,10 @@ export function city(canvas: HTMLCanvasElement) {
         10,
         12,
         10,
-        [0x9ee65d, 0x9795ff, 0x95dd66, 0xf7ffff, 0xffaa33][w.biome],
+        [
+          0x9ee65d, 0x9795ff, 0x95dd66, 0xf7ffff, 0xffaa33, 0xffcc8b, 0xb8e158,
+          0x38ebff,
+        ][w.biome],
         1,
       )
     }
@@ -197,6 +206,25 @@ export function city(canvas: HTMLCanvasElement) {
           1,
         )
       }
+    } else if (k === 4 && w.biome === 5) {
+      block(0, 6, 0, 24, 10, 24, 0xffab78, 2)
+      for (let j = -1; j <= 1; j++) {
+        const h = 28 + 10 * Math.cos(j * 2)
+        block(j * 8, h / 2, 0, 7, h, 8, 0xff7390, 2)
+        block(j * 8, h, 0, 9, 10, 9, 0xffc075, 1)
+      }
+    } else if (k === 4 && w.biome === 6) {
+      block(0, 12, 0, 24, 20, 21, 0x6fba61, 1)
+      block(6, 25, 0, 9, 30, 10, 0x86c95e)
+      block(10, 40, 0, 16, 11, 13, 0xb4db5c)
+      block(11, 41, 7, 3, 4, 1, 0x121634)
+      for (const j of [-6, 6]) block(j, 5, 6, 5, 10, 5, 0x609546)
+      block(-12, 14, 0, 15, 5, 5, 0x609546)
+    } else if (k === 4 && w.biome === 7) {
+      block(0, 27, 0, 14, 54, 14, 0x6372d9)
+      for (let i = 0; i < 4; i++)
+        block(0, 12 + i * 12, 0, 24 - i * 2, 3, 24 - i * 2, 0x63ffff, 2)
+      block(0, 60 + Math.sin(w.elapsed * 2), 0, 13, 18, 13, 0xff68cf, 1)
     } else if (k === 4) {
       block(0, 25, 0, 24, 50, 24, w.night ? 0x545082 : 0x687dae)
       block(0, 51, 0, 25, 3, 25, c)
@@ -242,6 +270,9 @@ export function city(canvas: HTMLCanvasElement) {
         0x16adce,
         0x66b7e9,
         w.erupting ? 0xff5128 : 0x822f32,
+        0x094571,
+        0xb89951,
+        0x5134c7,
       ][w.biome],
     )
     for (let i = 0; i < 8; i++)
@@ -255,11 +286,15 @@ export function city(canvas: HTMLCanvasElement) {
           114,
           1,
           114,
-          [0x87d6a6, 0x514879, 0xffdd90, 0xd9f1ff, 0x67526d][w.biome],
+          [
+            0x87d6a6, 0x514879, 0xffdd90, 0xd9f1ff, 0x67526d, 0x218cad,
+            0x90b952, 0x343069,
+          ][w.biome],
         )
-        const stripe = [0xffdb96, 0xff66f1, 0x94faff, 0xfaffff, 0xffb137][
-          w.biome
-        ]
+        const stripe = [
+          0xffdb96, 0xff66f1, 0x94faff, 0xfaffff, 0xffb137, 0x8dffff, 0xffebb1,
+          0x32faff,
+        ][w.biome]
         part(x + (w.biome === 2 ? w.flow : 0), -0.8, z - 64, 24, 0.2, 1, stripe)
         part(x - 64, -0.8, z, 1, 0.2, 24, stripe)
       }

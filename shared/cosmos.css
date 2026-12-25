@@ -26,7 +26,19 @@ small{display:block;color:#c3cdec;font-size:13px;margin:6px auto}
 .card .row button{flex:1;font-size:14px;padding:9px 6px}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .grid button{padding:5px}
-.planet{width:155px;aspect-ratio:1;margin:24px auto;border-radius:50%;position:relative;background:radial-gradient(circle at 32% 24%,#a0ffdc,#378ada 56%,#443382 80%);box-shadow:0 0 30px #7be8ff66,inset -12px -10px 20px #25175e91}
-.planet span{position:absolute;transform:translate(-50%,-50%);font-size:26px}
 @media(max-height:510px){header{height:42px}#space{height:calc(100svh - 50px)}.card img{display:none}#meters{padding:4px 8px}#hud{padding:5px}}
 #bank{pointer-events:auto;display:block;background:#76ebca;color:#112541;margin:auto}#bank[hidden]{display:none}
+
+.card canvas{position:static;display:block;outline-offset:2px}
+.card canvas:focus-visible{outline:2px solid #70ffff}
+canvas.planet{width:min(100%,310px);height:auto;margin:auto;cursor:grab;filter:drop-shadow(0 0 14px #6daeff60)}
+.planet:active{cursor:grabbing}
+.orbit-tools,.week{display:flex;gap:7px}
+.orbit-tools button,.week span{flex:1}
+.week span{padding:6px 0;background:#ffffff11;border-radius:10px}
+.week .on,.card .claim{background:#25465b;color:#92ffde;border:1px solid #81f3d9}
+.closet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.closet canvas{width:78px;height:auto;margin:auto}
+.closet button{padding:7px 0;margin:0}
+.card button small{margin:2px 0}
+.card button:disabled{opacity:.69}

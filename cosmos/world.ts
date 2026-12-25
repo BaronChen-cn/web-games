@@ -48,6 +48,18 @@ export class World {
     count: 0,
     target: null as Item | null,
   }
+  boss = { x: 512, z: 512, hp: 3, phase: 0 }
+  get finale() {
+    return (
+      !this.daily && !this.race && this.level >= 60 && this.level % 10 === 0
+    )
+  }
+  get fighting() {
+    return this.finale && this.count >= this.goal && this.boss.hp > 0
+  }
+  get cleared() {
+    return this.count >= this.goal && !this.fighting
+  }
   impact = 0
   heat = 0
   get flow() {
@@ -97,13 +109,16 @@ export class World {
   }
   get done() {
     return (
-      this.time <= 0 || this.count + this.opponent.count === this.objects.length
+      this.time <= 0 ||
+      (!this.fighting &&
+        this.count + this.opponent.count === this.objects.length) ||
+      (this.finale && this.cleared)
     )
   }
   boost() {
     if (this.cool <= 0) {
       this.dash = 1.25
-      this.cool = 7 - this.power[5]
+      this.cool = this.fighting ? 1.8 : 7 - this.power[5]
     }
   }
   choose(i: number) {
@@ -169,16 +184,25 @@ export class World {
     )
       this.heat = 0.55
     const traction = this.biome === 3 && this.dash <= 0 ? 3.6 : 12
+    const current = this.biome === 5 ? Math.sin(this.elapsed * 0.9) * 48 : 0
+    const boostLane =
+      this.biome === 7 && (this.x % 128 < 10 || this.z % 128 < 10)
     const speed =
+      (boostLane ? 1.55 : 1) *
       (this.heat > 0 && this.dash <= 0 ? 0.55 : 1) *
       (82 + this.radius * 0.8 + this.power[1] * 16) *
       (this.dash > 0 ? 1.85 : 1)
     this.vx += (dx * speed + this.flow - this.vx) * Math.min(1, dt * traction)
-    this.vz += (dz * speed - this.vz) * Math.min(1, dt * traction)
+    this.vz += (dz * speed + current - this.vz) * Math.min(1, dt * traction)
     this.x = limit(this.x + this.vx * dt, 5, 1019)
     this.z = limit(this.z + this.vz * dt, 5, 1019)
     if (this.elapsed - this.last > 2) this.chain = 0
-    const reach = this.radius + 7 + this.power[0] * 8 + (this.dash > 0 ? 10 : 0)
+    const reach =
+      (this.biome === 6 && this.elapsed % 8 < 3 ? 20 : 0) +
+      this.radius +
+      7 +
+      this.power[0] * 8 +
+      (this.dash > 0 ? 10 : 0)
     for (const o of this.objects) {
       if (o.sink) {
         if (o.sink < 1)
@@ -202,6 +226,25 @@ export class World {
         78,
         this.radius + (0.26 + o.k * 0.048) * (1 + this.power[6] * 0.28),
       )
+    }
+    if (this.fighting) {
+      const b = this.boss
+      if (!b.phase) {
+        this.cool = 0
+        this.time = Math.max(this.time, 25)
+      }
+      b.phase += dt
+      b.x = 512 + Math.cos(b.phase * 0.42) * 185
+      b.z = 512 + Math.sin(b.phase * 0.64) * 165
+      if (
+        this.dash > 0 &&
+        Math.hypot(this.x - b.x, this.z - b.z) < this.radius + 47
+      ) {
+        b.hp--
+        this.dash = 0
+        this.impact = 0.22
+        this.score += 1500
+      }
     }
     if (this.race) this.chase(dt)
     if (

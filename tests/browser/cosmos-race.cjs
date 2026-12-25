@@ -45,10 +45,10 @@ const base = process.argv[2] || 'http://127.0.0.1:8794/'
       })
       assert((await p.innerText('.main')).includes('21'))
       await p.locator('.row button').first().click()
-      assert.equal(await p.locator('.grid button').count(), 50)
+      assert.equal(await p.locator('.grid button').count(), 80)
       assert.equal(await p.locator('.grid button:enabled').count(), 21)
       await p.locator('.card > button').last().click()
-      for (const i of en ? [2, 3, 4] : [4]) {
+      for (const i of en ? [2, 3, 4, 5, 6, 7] : [4]) {
         await p.locator('.card > button').nth(1).click()
         await p.locator('.card > button').nth(i).click()
         if (!en) {

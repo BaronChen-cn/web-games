@@ -1,4 +1,174 @@
 (() => {
+  // cosmos/globe.ts
+  var yaw = 0;
+  var pitch = 0.2;
+  function globe(canvas, built, focus) {
+    const c = canvas.getContext("2d"), R = 177;
+    canvas.width = 580;
+    canvas.height = 420;
+    canvas.tabIndex = 0;
+    const face = c.createImageData(R * 2, R * 2);
+    const normals = [];
+    for (let j = -R; j < R; j++)
+      for (let i = -R; i < R; i++) {
+        const x = i / R, y = j / R, z = Math.sqrt(1 - x * x - y * y);
+        if (z > 0)
+          normals.push(
+            ((j + R) * 2 * R + i + R) * 4,
+            x,
+            y,
+            z,
+            0.61 + 0.44 * (-0.58 * x - 0.54 * y + 0.61 * z)
+          );
+      }
+    const terrain = new Uint8Array(512 * 256);
+    for (let i = 0; i < terrain.length; i++) {
+      const u = i % 512 * Math.PI / 256, v = Math.floor(i / 512) * Math.PI / 256;
+      const h = Math.sin(4 * u + Math.sin(v * 7)) + Math.cos(9 * v + Math.sin(u * 3) * 2) + 0.36 * Math.sin(13 * u + v * 19) + 0.2 * Math.cos(35 * u - 29 * v);
+      terrain[i] = Math.abs(v - 1.57) > 1.18 ? 4 : h > 0.87 ? 3 : h > 0.45 ? 2 : h > 0.25 ? 1 : 0;
+    }
+    const colors = [
+      [37, 111, 206],
+      [53, 201, 222],
+      [242, 215, 130],
+      [80, 195, 139],
+      [224, 250, 255]
+    ];
+    const points = built.flatMap(
+      (n, k) => Array.from({ length: n }, (_, j) => ({
+        k,
+        a: j * 2.4 + k * 2.09,
+        b: 0.68 * Math.sin(j * 3.9 + k * 2)
+      }))
+    );
+    if (focus >= 0) {
+      const point = points.filter((p) => p.k === focus).pop();
+      if (point) {
+        yaw = point.a;
+        pitch = point.b;
+      }
+    }
+    function draw2() {
+      c.clearRect(0, 0, 580, 420);
+      const cos = Math.cos(pitch), sin = Math.sin(pitch);
+      const data = face.data;
+      for (let n = 0; n < normals.length; n += 5) {
+        const i = normals[n], x = normals[n + 1], y = normals[n + 2], z = normals[n + 3], light = normals[n + 4];
+        const u = Math.floor((Math.atan2(x, z * cos - y * sin) + yaw) * 256 / Math.PI) & 511;
+        const v = Math.min(
+          255,
+          Math.floor(
+            128 + Math.asin(Math.max(-1, Math.min(1, y * cos + z * sin))) * 256 / Math.PI
+          )
+        );
+        const col = colors[terrain[v * 512 + u]];
+        for (let k = 0; k < 3; k++)
+          data[i + k] = col[k] * light + (1 - z) ** 4 * 110;
+        data[i + 3] = 255;
+      }
+      c.putImageData(face, 290 - R, 210 - R);
+      const sorted = points.map((p) => {
+        const a = p.a - yaw, x = Math.sin(a) * Math.cos(p.b), y = Math.sin(p.b), z = Math.cos(a) * Math.cos(p.b);
+        return { ...p, x, y: y * cos - z * sin, z: z * cos + y * sin };
+      }).sort((a, b) => a.z - b.z);
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      for (const p of sorted) {
+        const r = p.k === 1 ? 205 : 175;
+        if (p.z < 0 && r * Math.hypot(p.x, p.y) < R) continue;
+        const x = 290 + r * p.x, y = 210 + r * p.y;
+        c.beginPath();
+        c.ellipse(x, y, 18, 9, 0, 0, Math.PI * 2);
+        c.fillStyle = "#17224c70";
+        c.fill();
+        c.font = 30 + 18 * Math.max(0, p.z) + "px system-ui";
+        c.fillText(["\u{1F333}", "\u{1F6F0}\uFE0F", "\u{1F3D9}\uFE0F"][p.k], x, y - 13);
+      }
+    }
+    let last = null;
+    canvas.onpointerdown = (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      last = [e.clientX, e.clientY];
+    };
+    canvas.onpointermove = (e) => {
+      if (!last) return;
+      yaw -= (e.clientX - last[0]) * 0.014;
+      pitch = Math.max(
+        -1.45,
+        Math.min(1.45, pitch - (e.clientY - last[1]) * 0.014)
+      );
+      last = [e.clientX, e.clientY];
+      draw2();
+    };
+    canvas.onlostpointercapture = () => {
+      last = null;
+    };
+    canvas.onkeydown = (e) => {
+      if (!e.key.startsWith("Arrow")) return;
+      e.preventDefault();
+      yaw += e.key === "ArrowLeft" ? -0.35 : e.key === "ArrowRight" ? 0.35 : 0;
+      pitch = Math.max(
+        -1.45,
+        Math.min(
+          1.45,
+          pitch + (e.key === "ArrowUp" ? -0.22 : e.key === "ArrowDown" ? 0.22 : 0)
+        )
+      );
+      draw2();
+    };
+    draw2();
+  }
+
+  // cosmos/growth.ts
+  var targets = [1, 1, 150, 25];
+  var rewards = [20, 25, 35, 40];
+  function dailyState(p, today) {
+    if (p.tasks?.date !== today)
+      p.tasks = {
+        date: today,
+        values: [1, 0, 0, 0],
+        claimed: [false, false, false, false]
+      };
+    return p.tasks;
+  }
+  function settle(p, today, count, combo, won) {
+    const q = dailyState(p, today);
+    q.values[1]++;
+    q.values[2] += count;
+    q.values[3] = Math.max(combo, q.values[3]);
+    const xp = Math.min(60, Math.floor(count / 5)) + (won ? 20 : 0);
+    p.xp += xp;
+    return xp;
+  }
+  function claim(p, date, i) {
+    const q = dailyState(p, date);
+    if (!targets[i] || q.claimed[i] || q.values[i] < targets[i]) return 0;
+    q.claimed[i] = true;
+    if (i === 0) {
+      p.streak = p.lastDay === date - 1 ? p.streak + 1 : 1;
+      p.lastDay = date;
+      p.record = Math.max(p.record, p.streak);
+    }
+    const xp = rewards[i] + (i === 0 && p.streak % 7 === 0 ? 80 : 0);
+    p.xp += xp;
+    p.stock[i % 3] += i === 0 ? 12 : 6;
+    return xp;
+  }
+  var rank = (xp) => 1 + Math.floor(xp / 100);
+  function available(p) {
+    const built = p.built.reduce((a, b) => a + b, 0);
+    return [
+      true,
+      built >= 1,
+      built >= 5,
+      built >= 12,
+      rank(p.xp) >= 2,
+      rank(p.xp) >= 5,
+      p.record >= 3,
+      built === 18
+    ];
+  }
+
   // cosmos/world.ts
   function rng(seed) {
     return () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
@@ -40,6 +210,16 @@
       count: 0,
       target: null
     };
+    boss = { x: 512, z: 512, hp: 3, phase: 0 };
+    get finale() {
+      return !this.daily && !this.race && this.level >= 60 && this.level % 10 === 0;
+    }
+    get fighting() {
+      return this.finale && this.count >= this.goal && this.boss.hp > 0;
+    }
+    get cleared() {
+      return this.count >= this.goal && !this.fighting;
+    }
     impact = 0;
     heat = 0;
     get flow() {
@@ -70,12 +250,12 @@
       this.objects.push({ x: 506, z: 505, k: 0, hue: 0, sink: 0 });
     }
     get done() {
-      return this.time <= 0 || this.count + this.opponent.count === this.objects.length;
+      return this.time <= 0 || !this.fighting && this.count + this.opponent.count === this.objects.length || this.finale && this.cleared;
     }
     boost() {
       if (this.cool <= 0) {
         this.dash = 1.25;
-        this.cool = 7 - this.power[5];
+        this.cool = this.fighting ? 1.8 : 7 - this.power[5];
       }
     }
     choose(i) {
@@ -128,13 +308,15 @@
       if (this.erupting && this.dash <= 0 && (this.x % 128 < 7 || this.x % 128 > 121 || this.z % 128 < 7 || this.z % 128 > 121))
         this.heat = 0.55;
       const traction = this.biome === 3 && this.dash <= 0 ? 3.6 : 12;
-      const speed = (this.heat > 0 && this.dash <= 0 ? 0.55 : 1) * (82 + this.radius * 0.8 + this.power[1] * 16) * (this.dash > 0 ? 1.85 : 1);
+      const current = this.biome === 5 ? Math.sin(this.elapsed * 0.9) * 48 : 0;
+      const boostLane = this.biome === 7 && (this.x % 128 < 10 || this.z % 128 < 10);
+      const speed = (boostLane ? 1.55 : 1) * (this.heat > 0 && this.dash <= 0 ? 0.55 : 1) * (82 + this.radius * 0.8 + this.power[1] * 16) * (this.dash > 0 ? 1.85 : 1);
       this.vx += (dx2 * speed + this.flow - this.vx) * Math.min(1, dt * traction);
-      this.vz += (dz2 * speed - this.vz) * Math.min(1, dt * traction);
+      this.vz += (dz2 * speed + current - this.vz) * Math.min(1, dt * traction);
       this.x = limit(this.x + this.vx * dt, 5, 1019);
       this.z = limit(this.z + this.vz * dt, 5, 1019);
       if (this.elapsed - this.last > 2) this.chain = 0;
-      const reach = this.radius + 7 + this.power[0] * 8 + (this.dash > 0 ? 10 : 0);
+      const reach = (this.biome === 6 && this.elapsed % 8 < 3 ? 20 : 0) + this.radius + 7 + this.power[0] * 8 + (this.dash > 0 ? 10 : 0);
       for (const o of this.objects) {
         if (o.sink) {
           if (o.sink < 1)
@@ -157,6 +339,22 @@
           78,
           this.radius + (0.26 + o.k * 0.048) * (1 + this.power[6] * 0.28)
         );
+      }
+      if (this.fighting) {
+        const b = this.boss;
+        if (!b.phase) {
+          this.cool = 0;
+          this.time = Math.max(this.time, 25);
+        }
+        b.phase += dt;
+        b.x = 512 + Math.cos(b.phase * 0.42) * 185;
+        b.z = 512 + Math.sin(b.phase * 0.64) * 165;
+        if (this.dash > 0 && Math.hypot(this.x - b.x, this.z - b.z) < this.radius + 47) {
+          b.hp--;
+          this.dash = 0;
+          this.impact = 0.22;
+          this.score += 1500;
+        }
       }
       if (this.race) this.chase(dt);
       if (this.count >= [8, 32, 80, 165, 300, 500, 750][this.rank] && !this.done) {
@@ -255,7 +453,16 @@
           span,
           0.18,
           span * 0.83,
-          [5283469, 2630724, 13740654, 8894940, 3747917][w2.biome],
+          [
+            5283469,
+            2630724,
+            13740654,
+            8894940,
+            3747917,
+            1205376,
+            5603669,
+            2695241
+          ][w2.biome],
           2
         );
       if (k === 0) {
@@ -275,7 +482,16 @@
             16,
             22,
             16,
-            [2797430, 5363145, 2797430, 5610692, 14906166][w2.biome],
+            [
+              2797430,
+              5363145,
+              2797430,
+              5610692,
+              14906166,
+              16747680,
+              3245633,
+              8084479
+            ][w2.biome],
             1
           );
         block(
@@ -285,7 +501,16 @@
           10,
           12,
           10,
-          [10413661, 9934335, 9821542, 16252927, 16755251][w2.biome],
+          [
+            10413661,
+            9934335,
+            9821542,
+            16252927,
+            16755251,
+            16764043,
+            12116312,
+            3730431
+          ][w2.biome],
           1
         );
       }
@@ -352,6 +577,25 @@
             1
           );
         }
+      } else if (k === 4 && w2.biome === 5) {
+        block(0, 6, 0, 24, 10, 24, 16755576, 2);
+        for (let j = -1; j <= 1; j++) {
+          const h = 28 + 10 * Math.cos(j * 2);
+          block(j * 8, h / 2, 0, 7, h, 8, 16741264, 2);
+          block(j * 8, h, 0, 9, 10, 9, 16760949, 1);
+        }
+      } else if (k === 4 && w2.biome === 6) {
+        block(0, 12, 0, 24, 20, 21, 7322209, 1);
+        block(6, 25, 0, 9, 30, 10, 8833374);
+        block(10, 40, 0, 16, 11, 13, 11852636);
+        block(11, 41, 7, 3, 4, 1, 1185332);
+        for (const j of [-6, 6]) block(j, 5, 6, 5, 10, 5, 6329670);
+        block(-12, 14, 0, 15, 5, 5, 6329670);
+      } else if (k === 4 && w2.biome === 7) {
+        block(0, 27, 0, 14, 54, 14, 6517465);
+        for (let i = 0; i < 4; i++)
+          block(0, 12 + i * 12, 0, 24 - i * 2, 3, 24 - i * 2, 6553599, 2);
+        block(0, 60 + Math.sin(w2.elapsed * 2), 0, 13, 18, 13, 16738511, 1);
       } else if (k === 4) {
         block(0, 25, 0, 24, 50, 24, w2.night ? 5525634 : 6847918);
         block(0, 51, 0, 25, 3, 25, c);
@@ -386,7 +630,10 @@
           2236995,
           1486286,
           6731753,
-          w2.erupting ? 16732456 : 8531762
+          w2.erupting ? 16732456 : 8531762,
+          607601,
+          12097873,
+          5321927
         ][w2.biome]
       );
       for (let i = 0; i < 8; i++)
@@ -399,9 +646,27 @@
             114,
             1,
             114,
-            [8902310, 5326969, 16768400, 14283263, 6771309][w2.biome]
+            [
+              8902310,
+              5326969,
+              16768400,
+              14283263,
+              6771309,
+              2198701,
+              9484626,
+              3420265
+            ][w2.biome]
           );
-          const stripe = [16767894, 16738033, 9763583, 16449535, 16757047][w2.biome];
+          const stripe = [
+            16767894,
+            16738033,
+            9763583,
+            16449535,
+            16757047,
+            9306111,
+            16772017,
+            3341055
+          ][w2.biome];
           part(x + (w2.biome === 2 ? w2.flow : 0), -0.8, z - 64, 24, 0.2, 1, stripe);
           part(x - 64, -0.8, z, 1, 0.2, 24, stripe);
         }
@@ -451,18 +716,32 @@
     built: [0, 0, 0],
     skin: 0,
     plays: 0,
+    xp: 0,
+    record: 0,
+    lastDay: 0,
+    streak: 0,
     stars: {},
     daily: 0,
     best: 0,
     ...read("cosmos-v1", {})
   };
+  if (profile.level === 50 && profile.stars[50]) profile.level = 51;
   if (profile.level === 20 && profile.stars[20]) profile.level = 21;
   var reduced = matchMedia("(prefers-reduced-motion: reduce)");
   var durable = true;
   function persist() {
     durable = save("cosmos-v1", profile);
   }
-  var rings = [7207423, 16747980, 16765013, 9043848];
+  var rings = [
+    7207423,
+    16747980,
+    16765013,
+    9043848,
+    16742475,
+    10079487,
+    16738734,
+    12033791
+  ];
   var params = new URLSearchParams(location.search);
   function event(name, extra = {}) {
     const from = params.get("from");
@@ -576,14 +855,20 @@
     t("\u9713\u8679\u90FD\u5E02", "Neon City"),
     t("\u70ED\u5E26\u6D77\u5C9B", "Tropical Isles"),
     t("\u51B0\u96EA\u738B\u56FD", "Frost Kingdom"),
-    t("\u706B\u5C71\u5927\u9646", "Lava Lands")
+    t("\u706B\u5C71\u5927\u9646", "Lava Lands"),
+    t("\u73CA\u745A\u6DF1\u6D77", "Coral Depths"),
+    t("\u6050\u9F99\u5C71\u8C37", "Dino Valley"),
+    t("\u672A\u6765\u90FD\u5E02", "Cyber City")
   ][Math.floor((level2 - 1) / 10)];
   var rules = [
     t("\u6536\u96C6\u661F\u5C18\uFF0C\u541E\u566C\u57CE\u5E02", "Collect gems and devour the city"),
     t("\u7559\u610F\u96F7\u8FBE\uFF0C\u5BFB\u627E\u9AD8\u697C", "Follow the radar to towers"),
     t("\u6D77\u6D41\u5DE6\u53F3\u6446\u52A8\uFF0C\u9006\u6D41\u65F6\u51B2\u523A", "Dash against the shifting current"),
     t("\u51B0\u9762\u4F1A\u6ED1\u884C\uFF0C\u63D0\u524D\u8F6C\u5411", "Ice is slippery. Turn early."),
-    t("\u51B2\u523A\u7A7F\u8FC7\u53D1\u4EAE\u7684\u7194\u5CA9\u5E26", "Dash across glowing lava lanes")
+    t("\u51B2\u523A\u7A7F\u8FC7\u53D1\u4EAE\u7684\u7194\u5CA9\u5E26", "Dash across glowing lava lanes"),
+    t("\u5C0F\u5FC3\u4E0A\u4E0B\u6D8C\u52A8\u7684\u6D77\u6D41", "Ride the vertical currents"),
+    t("\u6BCF 8 \u79D2\u89E6\u53D1 3 \u79D2\u5F3A\u5F15\u529B", "Magnet surge every 8 seconds"),
+    t("\u6CBF\u53D1\u5149\u8F66\u9053\u52A0\u901F", "Speed up on neon lanes")
   ];
   function races() {
     dialog("races", t("\u9650\u65F6\u7ADE\u901F", "Time trial"));
@@ -594,15 +879,251 @@
         "Race the CPU for 90 seconds. Most objects swallowed wins."
       )
     );
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 8; i++) {
       const level2 = i * 10 + 1;
       const button = btn(
-        ["\u2600\uFE0F", "\u{1F303}", "\u{1F334}", "\u2744\uFE0F", "\u{1F30B}"][i] + " " + region(level2),
+        ["\u2600\uFE0F", "\u{1F303}", "\u{1F334}", "\u2744\uFE0F", "\u{1F30B}", "\u{1F420}", "\u{1F995}", "\u{1F6F8}"][i] + " " + region(level2),
         () => start(level2, false, 0, true)
       );
       node("small", rules[i], button);
     }
     btn(t("\u8FD4\u56DE", "Back"), menu);
+  }
+  function growth() {
+    const q = dailyState(profile, day());
+    const ready = targets.filter(
+      (v, i) => q.values[i] >= v && !q.claimed[i]
+    ).length;
+    const line = node("div", "", card, "orbit-tools");
+    btn(
+      "\u{1F381} " + t("\u4EFB\u52A1", "Tasks") + (ready ? " \xB7 " + ready : ""),
+      tasks,
+      false,
+      line
+    ).id = "tasks";
+    btn(
+      "\u2726 " + t("\u56FE\u9274", "Skins") + " " + available(profile).filter(Boolean).length + "/8",
+      skins,
+      false,
+      line
+    ).id = "skins";
+    node(
+      "small",
+      "LV " + rank(profile.xp) + "  \xB7  " + profile.xp % 100 + " / 100 XP"
+    );
+  }
+  function tasks() {
+    dialog("tasks", t("\u6BCF\u65E5\u8865\u7ED9", "Daily supplies"));
+    const today = day(), q = dailyState(profile, today);
+    node(
+      "p",
+      "LV " + rank(profile.xp) + "  \xB7  " + profile.xp % 100 + " / 100 XP"
+    );
+    const days = profile.lastDay >= today - 1 ? profile.streak : 0;
+    node(
+      "small",
+      t("\u8FDE\u7EED\u7B7E\u5230 ", "Check-in streak ") + days + t(" \u5929 \xB7 \u6BCF\u6EE1 7 \u5929\u989D\u5916 80 XP", " days \xB7 +80 XP every 7 days")
+    );
+    const strip = node("div", "", card, "week");
+    for (let i = 1; i <= 7; i++)
+      node(
+        "span",
+        i === 7 ? "\u2605" : String(i),
+        strip,
+        i <= (days - 1) % 7 + 1 ? "on" : ""
+      );
+    const labels = [
+      t("\u4ECA\u65E5\u7B7E\u5230", "Check in"),
+      t("\u7ED3\u7B97\u4E00\u5C40", "Finish a round"),
+      t("\u7D2F\u8BA1\u541E\u566C", "Swallow items"),
+      t("\u5355\u5C40\u8FDE\u51FB", "Best combo")
+    ];
+    targets.forEach((goal, i) => {
+      const ready = q.values[i] >= goal;
+      const b = btn(
+        labels[i] + "  " + (q.claimed[i] ? "\u2713" : ready ? t("\u9886\u53D6", "Claim") : q.values[i] + "/" + goal),
+        () => {
+          if (day() !== today) {
+            tasks();
+            return;
+          }
+          const xp = claim(profile, today, i);
+          if (!xp) return;
+          persist();
+          event("cosmos_reward", { reward_id: i, xp });
+          pop(750);
+          tasks();
+        }
+      );
+      b.disabled = !ready || q.claimed[i];
+      if (!b.disabled) b.className = "claim";
+      node(
+        "small",
+        "+" + rewards[i] + " XP  \xB7  " + ["\u{1F331}", "\u2699\uFE0F", "\u{1F3D9}"][i % 3] + " +" + (i ? 6 : 12),
+        b
+      );
+    });
+    node(
+      "small",
+      durable ? t(
+        "\u6BCF\u5929 00:00 UTC \u91CD\u7F6E \xB7 \u7ED3\u7B97\u540E\u8BA1\u5165\u4EFB\u52A1",
+        "Resets at 00:00 UTC \xB7 Progress counts at round end"
+      ) : t("\u5B58\u6863\u4E0D\u53EF\u7528", "Storage unavailable")
+    );
+    btn(t("\u8FD4\u56DE", "Back"), menu, true);
+  }
+  function skins() {
+    dialog("skins", t("\u58A8\u58A8\u56FE\u9274", "MOMO collection"));
+    const names = en ? ["Orbit", "Kitten", "Crown", "Moons", "Ember", "Frost", "Bloom", "Nova"] : ["\u521D\u59CB", "\u732B\u8033", "\u7687\u51A0", "\u536B\u661F", "\u706B\u7130", "\u51B0\u6676", "\u7E41\u82B1", "\u65B0\u661F"];
+    const requirements = [0, 1, 5, 12, 2, 5, 3, 18];
+    const shelf = node("div", "", card, "closet");
+    available(profile).forEach((ok, i) => {
+      const b = btn(
+        "",
+        () => {
+          profile.skin = i;
+          persist();
+          event("cosmos_skin", { skin_id: i });
+          skins();
+        },
+        false,
+        shelf
+      );
+      const icon = node("canvas", "", b);
+      icon.width = 152;
+      icon.height = 122;
+      const c = icon.getContext("2d");
+      c.translate(76, 66);
+      const color = "#" + rings[i].toString(16);
+      dress(c, i, 34, color, 0);
+      c.beginPath();
+      c.arc(0, 0, 34, 0, Math.PI * 2);
+      c.fillStyle = "#141130";
+      c.fill();
+      c.lineWidth = 4;
+      c.strokeStyle = color;
+      c.stroke();
+      for (const sign of [-1, 1]) {
+        c.fillStyle = "white";
+        c.beginPath();
+        c.ellipse(sign * 12, -4, 5, 8, 0, 0, 7);
+        c.fill();
+      }
+      c.beginPath();
+      c.arc(0, 6, 6, 0, Math.PI);
+      c.stroke();
+      node("strong", names[i], b);
+      b.disabled = !ok;
+      const need = i === 6 ? t("\u8FDE\u7B7E 3 \u5929", "3-day streak") : i === 4 || i === 5 ? "LV " + requirements[i] : t("\u5EFA\u9020 ", "Build ") + requirements[i];
+      node(
+        "small",
+        profile.skin === i ? t("\u5DF2\u7A7F\u6234", "Equipped") : ok ? t("\u7A7F\u6234", "Equip") : need,
+        b
+      );
+      if (profile.skin === i) b.className = "claim";
+    });
+    btn(t("\u8FD4\u56DE", "Back"), menu, true);
+  }
+  function dress(c, i, r, color, time) {
+    c.save();
+    c.fillStyle = color;
+    if (i === 1)
+      for (const s of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(s * r * 0.25, -r * 0.94);
+        c.lineTo(s * r * 0.87, -r * 1.42);
+        c.lineTo(s * r * 0.95, -r * 0.42);
+        c.fill();
+      }
+    if (i === 2) {
+      c.beginPath();
+      c.moveTo(-r * 0.6, -r * 0.8);
+      for (let j = -2; j <= 2; j++)
+        c.lineTo(j * r * 0.28, -r * (j % 2 === 0 ? 1.45 : 1.05));
+      c.lineTo(r * 0.6, -r * 0.8);
+      c.fill();
+    }
+    if (i >= 3) {
+      const n = [4, 9, 6, 10, 8][i - 3];
+      c.rotate(time * (i === 3 ? 2 : 0.65));
+      for (let j = 0; j < n; j++) {
+        c.rotate(2 * Math.PI / n);
+        c.fillStyle = j % 2 && i >= 4 ? "#fff4bb" : color;
+        c.beginPath();
+        if (i === 3 || i === 6)
+          c.ellipse(0, r * 1.29, r * 0.14, r * (i === 6 ? 0.25 : 0.14), 0, 0, 7);
+        else {
+          c.moveTo(-r * 0.13, r);
+          c.lineTo(i === 4 ? r * 0.3 : 0, r * (i === 7 && j % 2 ? 1.27 : 1.57));
+          c.lineTo(r * 0.13, r);
+        }
+        c.fill();
+      }
+    }
+    c.restore();
+  }
+  function poster() {
+    const image = document.createElement("canvas");
+    image.width = 900;
+    image.height = 1200;
+    const c = image.getContext("2d"), bg = c.createLinearGradient(0, 0, 900, 1200);
+    bg.addColorStop(0, "#35266b");
+    bg.addColorStop(1, "#081634");
+    c.fillStyle = bg;
+    c.fillRect(0, 0, 900, 1200);
+    for (let i = 0; i < 130; i++) {
+      c.fillStyle = "#bdefff88";
+      c.fillRect(i * 173 % 900, i * i * 43 % 1200, 3, 3);
+    }
+    c.textAlign = "center";
+    function label(text, y, size, color2 = "#ffffff") {
+      c.fillStyle = color2;
+      c.font = "800 " + size + "px system-ui";
+      c.fillText(text, 450, y, 840);
+    }
+    label("POCKET COSMOS", 115, 62, "#93ffe2");
+    label(
+      region(w.level) + "   \xB7   " + (w.race ? "CPU" : w.daily ? t("\u6BCF\u65E5\u6311\u6218", "Daily") : t("\u7B2C ", "Level ") + w.level),
+      194,
+      39
+    );
+    c.save();
+    c.translate(450, 455);
+    const color = "#" + rings[profile.skin].toString(16);
+    dress(c, profile.skin, 143, color, 0);
+    c.beginPath();
+    c.arc(0, 0, 143, 0, 7);
+    c.fillStyle = "#110b31";
+    c.fill();
+    c.strokeStyle = color;
+    c.lineWidth = 10;
+    c.stroke();
+    for (const s of [-1, 1]) {
+      c.fillStyle = "white";
+      c.beginPath();
+      c.ellipse(51 * s, -16, 24, 32, 0, 0, 7);
+      c.fill();
+    }
+    c.beginPath();
+    c.arc(0, 30, 28, 0, Math.PI);
+    c.stroke();
+    c.restore();
+    label("\u2605 " + w.score, 825, 106, "#ffda82");
+    label(
+      t("\u541E\u566C ", "Swallowed ") + w.count + "   \xB7   " + t("\u6700\u4F73\u8FDE\u51FB ", "Best combo ") + w.best,
+      925,
+      39
+    );
+    label(
+      "play.mini-games.win/" + (en ? "en/" : "") + "cosmos/",
+      1100,
+      36,
+      "#90eefa"
+    );
+    const a = document.createElement("a");
+    a.download = "Pocket-Cosmos-" + w.score + ".png";
+    a.href = image.toDataURL();
+    a.click();
   }
   function menu() {
     ctx.clearRect(0, 0, width, height);
@@ -627,8 +1148,9 @@
     const row = node("div", "", card, "row");
     btn(t("\u5173\u5361", "Levels"), levels, false, row);
     btn(t("\u6BCF\u65E5 60 \u79D2", "Daily 60s"), () => start(11, true), false, row);
-    btn(t("\u6211\u7684\u661F\u7403", "Planet"), planet, false, row);
-    btn(t("\u{1F3C1} 90 \u79D2\u4EBA\u673A\u7ADE\u901F \xB7 \u4E94\u5F20\u5730\u56FE", "\u{1F3C1} 90s CPU race \xB7 5 maps"), races);
+    btn(t("\u6211\u7684\u661F\u7403", "Planet"), () => planet(), false, row);
+    btn(t("\u{1F3C1} 90 \u79D2\u4EBA\u673A\u7ADE\u901F \xB7 \u516B\u5F20\u5730\u56FE", "\u{1F3C1} 90s CPU race \xB7 8 maps"), races);
+    growth();
     if (profile.daily === day())
       node("small", t("\u4ECA\u65E5\u6700\u4F73 ", "Daily best ") + profile.best);
     const link = node("a", t("\u73A9\u6CD5\u653B\u7565", "How to play"));
@@ -637,12 +1159,12 @@
   }
   function levels() {
     dialog("levels", t("\u661F\u9645\u65C5\u7A0B", "Star tour"));
-    for (let j = 0; j < 5; j++) {
+    for (let j = 0; j < 8; j++) {
       node("p", region(j * 10 + 1));
       const grid = node("div", "", card, "grid");
       for (let i = 1 + 10 * j; i <= 10 + j * 10; i++)
         btn(
-          String(i) + (profile.stars[i] ? " \u2605" : ""),
+          String(i) + (profile.stars[i] ? " \u2605" : i >= 60 && i % 10 === 0 ? " \u265B" : ""),
           () => start(i),
           false,
           grid
@@ -650,20 +1172,21 @@
     }
     btn(t("\u8FD4\u56DE", "Back"), menu);
   }
-  function planet() {
+  function planet(focus = -1) {
     dialog("planet", t("\u58A8\u58A8\u7684\u661F\u7403", "MOMO\u2019s planet"));
-    const globe = node("div", "", card, "planet"), build = ["\u{1F333}", "\u{1F6F0}\uFE0F", "\u{1F3D9}\uFE0F"];
-    let n = 0;
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j < profile.built[i]; j++) {
-        const r = Math.sqrt(n) * 15, a = n++ * 2.4;
-        node("span", build[i], globe).style.cssText = "left:" + (77 + r * Math.cos(a)) + "px;top:" + (77 + r * Math.sin(a)) + "px";
-      }
+    const canvas = node("canvas", "", card, "planet");
+    canvas.setAttribute(
+      "aria-label",
+      t("\u62D6\u52A8\u6216\u6309\u65B9\u5411\u952E\u65CB\u8F6C\u661F\u7403", "Drag or use arrows to rotate")
+    );
+    globe(canvas, profile.built, focus);
+    const build = ["\u{1F333}", "\u{1F6F0}\uFE0F", "\u{1F3D9}\uFE0F"];
+    const n = profile.built.reduce((a, b) => a + b, 0);
     node(
       "small",
       t(
-        "\u541E\u566C\u690D\u7269\u3001\u6C7D\u8F66\u3001\u5EFA\u7B51\u83B7\u53D6\u6750\u6599",
-        "Gather resources from plants, cars and buildings"
+        "\u62D6\u52A8\u661F\u7403\u65CB\u8F6C \xB7 \u541E\u566C\u7269\u4F53\u83B7\u53D6\u6750\u6599",
+        "Drag to rotate \xB7 Swallow objects for materials"
       )
     );
     for (let i = 0; i < 3; i++) {
@@ -676,33 +1199,11 @@
           profile.built[i]++;
           persist();
           event("planet_build", { building: i });
-          planet();
+          planet(i);
         }
       ).disabled = max || profile.stock[i] < cost;
     }
-    const row = node("div", "", card, "row");
-    for (let i = 0; i < 4; i++) {
-      const need = [0, 1, 5, 12][i];
-      const b = btn(
-        n < need ? "\u{1F512} " + need : profile.skin === i ? "\u2713" : "\u25CF",
-        () => {
-          profile.skin = i;
-          persist();
-          planet();
-        },
-        false,
-        row
-      );
-      b.disabled = n < need;
-      b.style.color = "#" + rings[i].toString(16);
-    }
-    node(
-      "small",
-      t(
-        "\u5EFA\u8BBE\u89E3\u9501\u732B\u8033\u3001\u7687\u51A0\u548C\u536B\u661F \xB7 \u5DF2\u5EFA ",
-        "Build to unlock ears, crown and moons \xB7 "
-      ) + n + "/18"
-    );
+    btn(t("\u5916\u89C2\u56FE\u9274", "Skin collection") + " \xB7 " + n + "/18", skins);
     if (!durable) node("small", t("\u5B58\u6863\u4E0D\u53EF\u7528", "Storage unavailable"));
     btn(t("\u8FD4\u56DE", "Back"), menu, true);
   }
@@ -731,6 +1232,7 @@
   function start(level2, daily2 = false, challenge = 0, race2 = false) {
     $("city").style.visibility = "visible";
     w = new World(level2, daily2 ? day() : level2 * 6079, daily2, race2);
+    reel.length = 0;
     target = challenge;
     if (!render && !$("city").hidden)
       try {
@@ -753,10 +1255,10 @@
     pop(470);
   }
   function finish() {
-    const won = w.race ? w.count > w.opponent.count : w.count >= w.goal;
+    const won = w.race ? w.count > w.opponent.count : w.cleared;
     if (won && !w.race && !w.daily && w.level <= profile.level) {
       profile.stars[w.level] = true;
-      profile.level = Math.max(profile.level, Math.min(50, w.level + 1));
+      profile.level = Math.max(profile.level, Math.min(80, w.level + 1));
     }
     if (w.daily) {
       profile.best = Math.max(
@@ -766,6 +1268,7 @@
       profile.daily = w.seed;
     }
     profile.plays++;
+    const earned = settle(profile, day(), w.count, w.best, won);
     const gains = w.inventory.map((v) => Math.floor(v * (1 + 0.5 * w.power[7])));
     gains.forEach((v, i) => profile.stock[i] += v);
     persist();
@@ -794,18 +1297,21 @@
       "\u2605 " + w.score + "  \xB7  " + w.count + (w.race ? " vs CPU " + w.opponent.count : "/" + w.goal) + "  \xB7  " + t("\u8FDE\u51FB ", "Combo ") + w.best
     );
     node("p", "\u{1F331} +" + gains[0] + "   \u2699\uFE0F +" + gains[1] + "   \u{1F3D9} +" + gains[2]);
+    node("small", "+" + earned + " XP  \xB7  LV " + rank(profile.xp));
     if (target)
       node(
         "p",
         w.score > target ? t("\u6311\u6218\u6210\u529F", "Challenge won") : t("\u6311\u6218\u76EE\u6807 ", "Beat ") + target
       );
     if (!durable) node("small", t("\u5B58\u6863\u4E0D\u53EF\u7528", "Storage unavailable"));
-    if (won && !w.race && !w.daily && w.level < 50 && profile.level > w.level)
+    if (won && !w.race && !w.daily && w.level < 80 && profile.level > w.level)
       btn(t("\u4E0B\u4E00\u5173", "Next level"), () => start(w.level + 1), true);
     btn(t("\u518D\u73A9\u4E00\u6B21", "Replay"), () => {
       event("game_restart");
       start(w.level, w.daily, target, w.race);
     });
+    btn(t("\u7CBE\u5F69\u56DE\u653E", "Watch highlights"), playback).id = "highlights";
+    btn(t("\u4FDD\u5B58\u6218\u7EE9\u6D77\u62A5", "Save score poster"), poster).id = "poster";
     btn(t("\u590D\u5236\u6311\u6218\u94FE\u63A5", "Copy challenge link"), async () => {
       const link = new URL(location.href);
       link.search = "";
@@ -822,7 +1328,8 @@
       }
     });
     const row = node("div", "", card, "row");
-    btn(t("\u5EFA\u8BBE\u661F\u7403", "Build planet"), planet, false, row);
+    btn(t("\u5EFA\u8BBE\u661F\u7403", "Build planet"), () => planet(), false, row);
+    btn(t("\u4EFB\u52A1", "Tasks"), tasks, false, row);
     btn(t("\u4E3B\u9875", "Home"), menu, false, row);
   }
   function resize() {
@@ -852,7 +1359,16 @@
         $("city").hidden = true;
       }
     if (!render) {
-      ctx.fillStyle = ["#418b80", "#353763", "#f5c880", "#a5d6f7", "#583d59"][w.biome];
+      ctx.fillStyle = [
+        "#418b80",
+        "#353763",
+        "#f5c880",
+        "#a5d6f7",
+        "#583d59",
+        "#16758f",
+        "#719447",
+        "#42387d"
+      ][w.biome];
       ctx.fillRect(
         x - w.x * zoom,
         y - w.z * zoom * 0.8,
@@ -865,7 +1381,10 @@
           "",
           "#199fc1",
           "#6aadda",
-          w.erupting ? "#ff6332" : "#962f31"
+          w.erupting ? "#ff6332" : "#962f31",
+          "#104867",
+          "#ad8c42",
+          "#704aff"
         ][w.biome];
         for (let i = 0; i <= 8; i++) {
           ctx.fillRect(
@@ -892,10 +1411,10 @@
         ctx.fillText(
           [
             "\u2B50",
-            ["\u{1F333}", "\u{1F332}", "\u{1F334}", "\u{1F384}", "\u{1F341}"][w.biome],
+            ["\u{1F333}", "\u{1F332}", "\u{1F334}", "\u{1F384}", "\u{1F341}", "\u{1F420}", "\u{1F33F}", "\u26A1"][w.biome],
             "\u{1F699}",
             "\u{1F3E0}",
-            ["\u{1F3E2}", "\u{1F3E2}", "\u{1F5FC}", "\u{1F48E}", "\u{1F30B}"][w.biome]
+            ["\u{1F3E2}", "\u{1F3E2}", "\u{1F5FC}", "\u{1F48E}", "\u{1F30B}", "\u{1FAB8}", "\u{1F995}", "\u{1F6F8}"][w.biome]
           ][o.k],
           u,
           v
@@ -912,7 +1431,6 @@
       circle(0, 0, br, "#471334");
       for (const i of [-1, 1]) circle(i * br * 0.34, 0, br * 0.15, "#ffbd72");
       ctx.restore();
-      ctx.save();
     }
     ctx.translate(x, y);
     ctx.scale(1, 0.8);
@@ -929,33 +1447,7 @@
       ctx.arc(0, 0, r * 1.16, a, a + 1);
       ctx.stroke();
     }
-    if (profile.skin === 1) {
-      for (const i of [-1, 1]) {
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(i * r * 0.25, -r * 0.94);
-        ctx.lineTo(i * r * 0.87, -r * 1.42);
-        ctx.lineTo(i * r * 0.95, -r * 0.42);
-        ctx.fill();
-      }
-    }
-    if (profile.skin === 2) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(-0.6 * r, -r * 0.8);
-      for (let i = -2; i <= 2; i++)
-        ctx.lineTo(i * 0.28 * r, -r * (i % 2 === 0 ? 1.45 : 1.05));
-      ctx.lineTo(0.6 * r, -r * 0.8);
-      ctx.fill();
-    }
-    if (profile.skin === 3)
-      for (let i = 0; i < 4; i++)
-        circle(
-          r * 1.45 * Math.cos(w.elapsed * 3 + i * 1.57),
-          r * 1.45 * Math.sin(w.elapsed * 3 + i * 1.57),
-          r * 0.14,
-          color
-        );
+    dress(ctx, profile.skin, r, color, reduced.matches ? 0 : w.elapsed);
     for (const i of [-1, 1]) {
       if (w.dash > 0 || w.elapsed % 4.3 < 0.11) {
         ctx.beginPath();
@@ -1042,7 +1534,7 @@
     const bar = $("bar");
     bar.max = w.race ? Math.max(1, w.count + w.opponent.count) : w.goal;
     bar.value = w.count;
-    $("note").textContent = w.elapsed < 5 ? t("\u62D6\u52A8\u79FB\u52A8 \xB7 \u5148\u627E\u5F69\u8272\u661F\u5C18", "Drag to move \xB7 Eat colorful gems") : w.chain >= 3 ? "\u{1F525} \xD7" + w.chain + "    " + ["\u{1F333}", "\u{1F699}", "\u{1F3E0}", "\u{1F3E2}", "\u{1F30C}"][stageMark] : w.count >= w.goal ? t("\u76EE\u6807\u8FBE\u6210 \xB7 \u7EE7\u7EED\u51B2\u5206", "Goal reached \xB7 Keep scoring") : t("\u4E0B\u4E00\u76EE\u6807 ", "Next ") + ["\u{1F333}", "\u{1F699}", "\u{1F3E0}", "\u{1F3E2}", "\u{1F30C}"][[8, 13, 23, 40, Infinity].findIndex(
+    $("note").textContent = w.elapsed < 5 ? t("\u62D6\u52A8\u79FB\u52A8 \xB7 \u5148\u627E\u5F69\u8272\u661F\u5C18", "Drag to move \xB7 Eat colorful gems") : w.chain >= 3 ? "\u{1F525} \xD7" + w.chain + "    " + ["\u{1F333}", "\u{1F699}", "\u{1F3E0}", "\u{1F3E2}", "\u{1F30C}"][stageMark] : w.cleared ? t("\u76EE\u6807\u8FBE\u6210 \xB7 \u7EE7\u7EED\u51B2\u5206", "Goal reached \xB7 Keep scoring") : t("\u4E0B\u4E00\u76EE\u6807 ", "Next ") + ["\u{1F333}", "\u{1F699}", "\u{1F3E0}", "\u{1F3E2}", "\u{1F30C}"][[8, 13, 23, 40, Infinity].findIndex(
       (k) => k > w.radius + w.power[3] * 4
     )];
     if (w.race && w.elapsed < 5)
@@ -1060,8 +1552,110 @@
         "\u51B2\u523A\u4E89\u593A\u5269\u4F59\u76EE\u6807",
         "Dash for the remaining items"
       );
-    $("bank").hidden = w.race || w.daily || w.count < w.goal;
+    if (w.biome === 6 && w.elapsed > 6 && w.elapsed % 8 < 3)
+      $("note").textContent = t("\u5F3A\u5F15\u529B\u7206\u53D1", "Magnet surge");
+    if (w.fighting) {
+      const b = w.boss, u = x + (b.x - w.x) * zoom, v = y + (b.z - w.z) * zoom * 0.8, size = 50 * zoom;
+      circle(u, v, size * 1.1, "#ffb164");
+      circle(u, v, size, "#7f245c");
+      for (let i = 0; i < 9; i++) {
+        const a = b.phase + i * Math.PI * 2 / 9;
+        circle(
+          u + Math.cos(a) * size,
+          v + Math.sin(a) * size,
+          0.21 * size,
+          "#ffc976"
+        );
+      }
+      for (const sign of [-1, 1])
+        circle(u + size * 0.36 * sign, v, 0.16 * size, "white");
+      circle(17 + b.x * 0.064, height - 83 + b.z * 0.064, 5, "#ff6247");
+      $("note").textContent = t("\u51B2\u523A\u649E\u51FB\u7EA2\u70B9\u9996\u9886 ", "Dash into the red boss ") + "\u2665".repeat(b.hp);
+    }
+    $("bank").hidden = w.race || w.daily || !w.cleared;
     $("dash").textContent = w.cool > 0 ? "\u26A1 " + Math.ceil(w.cool) : t("\u26A1 \u51B2\u523A", "\u26A1 Dash");
+  }
+  function sample() {
+    const {
+      x,
+      z,
+      vx,
+      vz,
+      dash,
+      cool,
+      elapsed,
+      radius,
+      count,
+      time,
+      score,
+      impact,
+      heat,
+      chain
+    } = w;
+    return {
+      x,
+      z,
+      vx,
+      vz,
+      dash,
+      cool,
+      elapsed,
+      radius,
+      count,
+      time,
+      score,
+      impact,
+      heat,
+      chain,
+      zoom,
+      stageMark,
+      boss: { ...w.boss },
+      opponent: { ...w.opponent },
+      power: w.power.slice(),
+      sink: Float32Array.from(w.objects, (o) => o.sink)
+    };
+  }
+  var reel = [];
+  var leaveReplay = null;
+  function playback() {
+    if (state !== "end" || !reel.length) return;
+    const final = w, oldZoom = zoom, oldMark = stageMark;
+    w = Object.assign(Object.create(World.prototype), final, {
+      objects: final.objects.map((o) => ({ ...o }))
+    });
+    state = "replay";
+    panel.hidden = true;
+    hud.hidden = false;
+    burst = 0;
+    const begin = performance.now();
+    let index = 0;
+    leaveReplay = () => {
+      w = final;
+      zoom = oldZoom;
+      stageMark = oldMark;
+      panel.hidden = false;
+      hud.hidden = true;
+      state = "end";
+      leaveReplay = null;
+      $("dash").textContent = t("\u26A1 \u51B2\u523A", "\u26A1 Dash");
+    };
+    const stopThisReplay = leaveReplay;
+    function play(now) {
+      if (leaveReplay !== stopThisReplay) return;
+      const time = reel[0].elapsed + (now - begin) / 1e3;
+      while (index + 1 < reel.length && reel[index + 1].elapsed <= time) index++;
+      const f = reel[index];
+      Object.assign(w, f);
+      zoom = f.zoom;
+      stageMark = f.stageMark;
+      for (let i = 0; i < w.objects.length; i++) w.objects[i].sink = f.sink[i];
+      draw(0);
+      $("bank").hidden = true;
+      $("dash").textContent = t("\u9000\u51FA\u56DE\u653E", "Exit replay");
+      if (time > f.elapsed + 0.25 && index === reel.length - 1) stopThisReplay();
+      else requestAnimationFrame(play);
+    }
+    requestAnimationFrame(play);
   }
   function frame(now) {
     requestAnimationFrame(frame);
@@ -1087,6 +1681,10 @@
       pop(330 + Math.min(15, w.chain) * 27);
     }
     draw(dt);
+    if (!reel.length || w.elapsed - reel[reel.length - 1].elapsed >= 0.06 || w.done) {
+      reel.push(sample());
+      while (w.elapsed - reel[0].elapsed > 8) reel.shift();
+    }
     if (w.done) finish();
     else if (w.choices.length) {
       dialog("pick", t("\u9009\u62E9\u8FDB\u5316", "Choose evolution"));
@@ -1124,13 +1722,21 @@
   };
   $("bank").textContent = t("\u7ED3\u7B97", "Bank run");
   $("bank").onclick = () => {
-    if (state === "run" && !w.race && !w.daily && w.count >= w.goal) finish();
+    if (state === "run" && !w.race && !w.daily && w.cleared) finish();
   };
   $("dash").onclick = () => {
+    if (leaveReplay) {
+      leaveReplay();
+      return;
+    }
     if (state === "run") w.boost();
   };
   window.onkeydown = (e) => {
     if (e.code === "Escape") {
+      if (leaveReplay) {
+        leaveReplay();
+        return;
+      }
       if (state === "pause") resume();
       else pause();
       return;
@@ -1149,7 +1755,7 @@
   var beat = Number(params.get("beat"));
   var daily = params.has("daily");
   var race = params.has("race");
-  if (Number.isInteger(level) && level >= 1 && level <= 50 && Number.isInteger(beat) && beat > 0 && beat < 1e7 && (!race || !daily && level % 10 === 1) && (!daily || Number(params.get("daily")) === day() && level === 11)) {
+  if (Number.isInteger(level) && level >= 1 && level <= 80 && Number.isInteger(beat) && beat > 0 && beat < 1e7 && (!race || !daily && level % 10 === 1) && (!daily || Number(params.get("daily")) === day() && level === 11)) {
     dialog("challenge", t("\u597D\u53CB\u6311\u6218", "Friend challenge"));
     node("p", region(level) + (race ? " \xB7 CPU" : " \xB7 " + level) + "   \u2605 " + beat);
     btn(
@@ -1160,4 +1766,13 @@
     btn(t("\u4E3B\u9875", "Home"), menu);
   } else menu();
   requestAnimationFrame(frame);
+  window.addEventListener("storage", (e) => {
+    if (e.key === "wg_cosmos-v1" && e.newValue) {
+      Object.assign(profile, read("cosmos-v1", {}));
+      if (state === "tasks") tasks();
+      if (state === "menu") menu();
+      if (state === "planet") planet();
+      if (state === "skins") skins();
+    }
+  });
 })();

@@ -14,12 +14,15 @@ function sweep(w) {
       w.choose(w.choices[0])
     }
     const i = Math.floor(w.elapsed / 9)
-    const angle = Math.atan2(64 + (i % 8) * 128 - w.z, (i % 2 ? 84 : 940) - w.x)
+    if (w.fighting) w.boost()
+    const angle = w.fighting
+      ? Math.atan2(w.boss.z - w.z, w.boss.x - w.x)
+      : Math.atan2(64 + (i % 8) * 128 - w.z, (i % 2 ? 84 : 940) - w.x)
     w.step(1 / 30, Math.cos(angle), Math.sin(angle))
     if (f === 0) assert(w.count > 0)
     if (!goal && w.count >= w.goal) goal = w.elapsed
   }
-  assert(w.done && w.count >= w.goal && first < 30)
+  assert(w.done && w.cleared && first < 30, String(w.level))
   assert.equal(
     w.inventory.reduce((a, b) => a + b),
     w.count,
@@ -27,7 +30,7 @@ function sweep(w) {
   assert(w.count <= 1025)
   return [Math.round(first), Math.round(goal)]
 }
-const times = Array.from({ length: 50 }, (_, i) =>
+const times = Array.from({ length: 80 }, (_, i) =>
   sweep(new World(i + 1, (i + 1) * 6079)),
 )
 const daily = new World(11, 21000, true)
@@ -35,10 +38,10 @@ assert.deepEqual(daily.objects, new World(11, 21000, true).objects)
 sweep(daily)
 assert(Math.abs(daily.elapsed - 60) < 0.05)
 console.log(
-  '50 levels and daily OK. Seconds to first upgrade and goal',
+  '80 levels and daily OK. Seconds to first upgrade and goal',
   times.map((t) => t.join('/')).join(' '),
 )
-for (const level of [1, 11, 21, 31, 41]) {
+for (const level of [1, 11, 21, 31, 41, 51, 61, 71]) {
   const w = new World(level, level * 6079, false, true)
   while (!w.done) {
     if (w.choices.length) {
@@ -49,7 +52,10 @@ for (const level of [1, 11, 21, 31, 41]) {
       w.choose(w.choices[0])
     }
     const i = Math.floor(w.elapsed / 9)
-    const angle = Math.atan2(64 + (i % 8) * 128 - w.z, (i % 2 ? 84 : 940) - w.x)
+    if (w.fighting) w.boost()
+    const angle = w.fighting
+      ? Math.atan2(w.boss.z - w.z, w.boss.x - w.x)
+      : Math.atan2(64 + (i % 8) * 128 - w.z, (i % 2 ? 84 : 940) - w.x)
     w.step(1 / 30, Math.cos(angle), Math.sin(angle))
   }
   assert.equal(w.objects.filter((o) => o.rival).length, w.opponent.count)

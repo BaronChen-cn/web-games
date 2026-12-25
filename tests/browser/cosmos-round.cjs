@@ -20,12 +20,14 @@ const assert = require('node:assert/strict')
         next = cb
         return 1
       }
+      window.resetClock = () => { time = performance.now() }
       window.runTicks = (n) => {
         time = Math.max(time, performance.now())
         for (let i = 0; i < n; i++) next((time += 103))
       }
     })
     await p.goto(base + 'en/cosmos/')
+    const download = p.waitForEvent('download')
     const result = await p.evaluate(() => {
       const click = (s) => document.querySelector(s).click(),
         event = (type, code) =>
@@ -55,6 +57,14 @@ const assert = require('node:assert/strict')
       const end = document.querySelector('.card').innerText
       const before = JSON.parse(localStorage.getItem('wg_cosmos-v1') || 'null')
       if (before) {
+        click('#poster')
+        window.resetClock()
+        click('#highlights')
+        runTicks(1)
+        if (document.getElementById('hud').hidden) throw Error('No playback')
+        click('#dash')
+        if (JSON.stringify(before) !== localStorage.getItem('wg_cosmos-v1'))
+          throw Error('Replay changed save')
         click('.row button')
         click('.card button')
       }
@@ -64,7 +74,11 @@ const assert = require('node:assert/strict')
         JSON.parse(localStorage.getItem('wg_cosmos-v1') || 'null'),
       ]
     })
-    console.log(result)
+    const file = await download
+    assert.match(file.suggestedFilename(), /^Pocket-Cosmos-.*\.png$/)
+    assert.equal(await file.failure(), null)
+    assert(result[1].xp > 0)
+    console.log('Replay, poster, progression and construction OK')
     assert.equal(result[1].level, 2)
     assert.equal(result[2].built[0], 1)
   } finally {
