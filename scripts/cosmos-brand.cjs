@@ -1,6 +1,6 @@
 const fs = require('node:fs')
 module.exports = function build(url) {
-  return [false, true].map((en) => {
+  return [false, true].flatMap((en) => {
     const t = (a, b) => (en ? b : a),
       lang = t('zh', 'en'),
       base = t('', 'en/'),
@@ -30,7 +30,7 @@ module.exports = function build(url) {
 <meta property="og:image" content="${url}covers/cosmos.webp">
 <meta property="og:title" content="${name}"><meta property="og:description" content="${desc}">
 <meta property="og:url" content="${url + route}">
-<link rel="stylesheet" href="/shared/cosmos-brand.css">
+<link rel="stylesheet" href="/shared/cosmos-brand.css?v=6">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'VideoGame', name, description: desc, url: url + base + 'cosmos/', gamePlatform: 'Web browser', isAccessibleForFree: true, image: url + 'covers/cosmos.webp' })}</script>
 ${analytics}
 </head><body>
@@ -40,6 +40,7 @@ ${analytics}
 <h1>${t('吞噬<em>宇宙</em>', 'Pocket<br><em>Cosmos</em>')}</h1>
 <p>${desc}</p>
 <a class="play" href="/${base}cosmos/?via=brand">▶　${t('免费开玩', 'Play free')}</a><a href="/${base}guide/cosmos/">${t('玩法攻略', 'How to play')} ↗</a>
+<br><a class="atlasLink" href="worlds/">${t('100 关地图与首领攻略', 'All 100 levels & boss guide')} →</a>
 </div>
 <figure><video aria-label="${t('游戏预告', 'Gameplay trailer')}" controls playsinline preload="none" poster="${media}poster-${lang}.jpg" src="${media}preview-${lang}.mp4"></video>
 <figcaption><a href="${media}trailer-${lang}.mp4" download>↓　${t('下载竖屏预告', 'Download trailer')} · 15s</a></figcaption></figure></section>
@@ -58,6 +59,6 @@ document.querySelector('video').addEventListener('playing',()=>track('trailer_pl
 </script></body></html>
 `,
     )
-    return route
+    return [route, require('./cosmos-atlas.cjs')(url, en, analytics)]
   })
 }

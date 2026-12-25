@@ -370,6 +370,21 @@
     last = -10;
     dash = 0;
     cool = 0;
+    dashBites = 0;
+    bonus = 0;
+    get mission() {
+      if (this.daily || this.race) return null;
+      const index = (this.level - 1) % 3;
+      const type = ["combo", "dash", "buildings"][index];
+      const goal = [10 + this.biome * 3, 6 + this.biome * 2, 10 + this.biome * 5][index];
+      const value = [this.best, this.dashBites, this.inventory[2]][index];
+      return {
+        type,
+        goal,
+        value: Math.min(goal, value),
+        reward: 500 + this.biome * 100
+      };
+    }
     inventory = [0, 0, 0];
     power = Array(8).fill(0);
     choices = [];
@@ -512,6 +527,7 @@
         if (d > reach || sizes[o.k] > this.radius + this.power[3] * 4) continue;
         o.sink = 1e-3;
         if (o.k >= 3) this.impact = Math.max(this.impact, o.k === 4 ? 0.22 : 0.12);
+        if (this.dash > 0) this.dashBites++;
         this.count++;
         this.chain++;
         this.best = Math.max(this.best, this.chain);
@@ -522,6 +538,13 @@
           78,
           this.radius + (0.26 + o.k * 0.048) * (1 + this.power[6] * 0.28)
         );
+      }
+      if (!this.bonus) {
+        const m = this.mission;
+        if (m && m.value === m.goal) {
+          this.bonus = m.reward;
+          this.score += m.reward;
+        }
       }
       if (this.fighting) {
         const b = this.boss;
@@ -1022,6 +1045,8 @@
   var source = params.get("via") || "";
   var channel = [
     "brand",
+    "friend",
+    "atlas",
     "shorts",
     "tiktok",
     "instagram",
@@ -1694,6 +1719,9 @@
       node("small", t("\u4ECA\u65E5\u6700\u4F73 ", "Daily best ") + profile.best);
     const link = node("a", t("\u73A9\u6CD5\u653B\u7565", "How to play"));
     link.href = "../guide/cosmos/index.html";
+    const atlas = node("a", t("\u5173\u5361\u5730\u56FE", "Level atlas"));
+    atlas.href = "../pocket-cosmos/worlds/";
+    atlas.style.cssText = "display:inline-block;padding:4px 10px;font-size:13px";
     link.style.cssText = "display:inline-block;padding:4px 12px;margin-top:12px;font-size:13px";
     const trailer = node("a", t("\u89C2\u770B\u9884\u544A", "Watch trailer"));
     trailer.href = "../pocket-cosmos/index.html";
@@ -1782,6 +1810,53 @@
   document.querySelector('script[src*="three.min.js"]')?.addEventListener("load", () => {
     if (state === "run") initView();
   });
+  var coaching = false;
+  var moved = false;
+  function missionText() {
+    const m = w.mission;
+    if (!m) return "";
+    const label = m.type === "combo" ? t("\u8FDE\u51FB\u7EAA\u5F55", "Best combo") : m.type === "dash" ? t("\u51B2\u523A\u541E\u566C", "Dash bites") : t("\u541E\u566C\u5EFA\u7B51", "Buildings");
+    return (w.bonus ? "\u2713 " : "\u25C7 ") + label + " " + m.value + "/" + m.goal + "  \u2605 +" + m.reward;
+  }
+  function coach(x, y) {
+    if (w.rank === 0) {
+      const gem = w.objects.reduce(
+        (best, o) => o.sink || o.k !== 0 ? best : !best || Math.hypot(o.x - w.x, o.z - w.z) < Math.hypot(best.x - w.x, best.z - w.z) ? o : best,
+        null
+      );
+      if (gem) {
+        const u = (gem.x - w.x) * zoom, v = (gem.z - w.z) * zoom * 0.8;
+        const scale = Math.min(
+          1,
+          (x - 20) / Math.max(1, Math.abs(u)),
+          (y - 20) / Math.max(1, Math.abs(v))
+        );
+        ctx.save();
+        ctx.translate(x + u * scale, y + v * scale);
+        ctx.beginPath();
+        ctx.arc(
+          0,
+          0,
+          15 + (reduced.matches ? 0 : 2 * Math.sin(w.elapsed * 5)),
+          0,
+          Math.PI * 2
+        );
+        ctx.strokeStyle = "#102349";
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.strokeStyle = "#fff68b";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+      }
+      $("note").textContent = t("\u62D6\u52A8\u6216\u6309\u65B9\u5411\u952E \xB7 \u8FFD\u9EC4\u5708\u8FDB\u5316 ", "Drag or use arrows \xB7 Follow rings ") + w.count + "/8";
+    } else if (w.rank === 1 && w.cool <= 0 && w.dashBites === 0) {
+      $("note").textContent = t(
+        "\u5BF9\u51C6\u4E00\u6392\u76EE\u6807\uFF0C\u70B9\u51B2\u523A\u6216\u6309\u7A7A\u683C",
+        "Aim along a row. Tap Dash or Space."
+      );
+    }
+  }
   function start(level2, daily2 = false, challenge = 0, race2 = false) {
     $("city").style.visibility = "visible";
     w = new World(level2, daily2 ? day() : level2 * 6079, daily2, race2);
@@ -1791,6 +1866,8 @@
     pendingSkill = -1;
     reel.length = 0;
     target = challenge;
+    moved = false;
+    coaching = level2 === 1 && !race2 && !daily2 && !profile.stars[1] && !read("cosmos_coached", false);
     initView();
     burst = delta = stageMark = 0;
     resize();
@@ -1803,7 +1880,7 @@
       ].slice(0, 12)
     );
     resume();
-    event("game_start", { map_seed: w.seed });
+    event("game_start", { map_seed: w.seed, guided: +coaching });
     recordPlay();
     pop(470);
   }
@@ -1854,6 +1931,8 @@
     node("p", "\u{1F331} +" + gains[0] + "   \u2699\uFE0F +" + gains[1] + "   \u{1F3D9} +" + gains[2]);
     node("small", "+" + earned + " XP  \xB7  LV " + rank(profile.xp));
     node("small", t("\u8D5B\u5B63\u79EF\u5206 +", "Season points +") + points);
+    if (w.mission) node("small", missionText());
+    if (target) event("challenge_result", { success: +(w.score > target) });
     if (target)
       node(
         "p",
@@ -1864,25 +1943,44 @@
       btn(t("\u4E0B\u4E00\u5173", "Next level"), () => start(w.level + 1), true);
     btn(t("\u518D\u73A9\u4E00\u6B21", "Replay"), () => {
       event("game_restart");
-      start(w.level, w.daily, target, w.race);
+      start(w.level, w.daily, w.daily && w.seed !== day() ? 0 : target, w.race);
     });
     btn(t("\u7CBE\u5F69\u56DE\u653E", "Watch highlights"), playback).id = "highlights";
     btn(t("\u4FDD\u5B58\u6218\u7EE9\u6D77\u62A5", "Save score poster"), poster).id = "poster";
-    btn(t("\u590D\u5236\u6311\u6218\u94FE\u63A5", "Copy challenge link"), async () => {
+    if (w.score > 0) {
       const link = new URL(location.href);
+      link.hash = "";
       link.search = "";
+      link.searchParams.set("via", "friend");
       link.searchParams.set("stage", String(w.level));
       if (w.race) link.searchParams.set("race", "1");
       if (w.daily) link.searchParams.set("daily", String(w.seed));
       link.searchParams.set("beat", String(w.score));
-      try {
-        await navigator.clipboard.writeText(link.href);
-        event("challenge_copy");
-        node("small", t("\u5DF2\u590D\u5236", "Copied"));
-      } catch {
-        prompt(t("\u590D\u5236\u94FE\u63A5", "Copy link"), link.href);
-      }
-    });
+      const text = region(w.level) + " \xB7 " + w.score + t(" \u5206\uFF0C\u6765\u8D85\u8D8A\u6211\uFF01", " points. Can you beat me?");
+      if (navigator.share)
+        btn(t("\u53D1\u8D77\u597D\u53CB\u6311\u6218", "Challenge a friend"), async () => {
+          try {
+            await navigator.share({
+              title: t("\u541E\u566C\u5B87\u5B99", "Pocket Cosmos"),
+              text,
+              url: link.href
+            });
+            event("challenge_share");
+          } catch (error) {
+            if (error.name !== "AbortError")
+              prompt(t("\u590D\u5236\u94FE\u63A5", "Copy link"), link.href);
+          }
+        }).id = "share";
+      btn(t("\u590D\u5236\u6311\u6218\u94FE\u63A5", "Copy challenge link"), async () => {
+        try {
+          await navigator.clipboard.writeText(link.href);
+          event("challenge_copy");
+          node("small", t("\u5DF2\u590D\u5236", "Copied"));
+        } catch {
+          prompt(t("\u590D\u5236\u94FE\u63A5", "Copy link"), link.href);
+        }
+      }).id = "copyChallenge";
+    }
     const row = node("div", "", card, "row");
     btn(t("\u5EFA\u8BBE\u661F\u7403", "Build planet"), () => planet(), false, row);
     btn(t("\u4EFB\u52A1", "Tasks"), tasks, false, row);
@@ -2108,6 +2206,10 @@
     $("note").textContent = w.elapsed < 5 ? t("\u62D6\u52A8\u79FB\u52A8 \xB7 \u5148\u627E\u5F69\u8272\u661F\u5C18", "Drag to move \xB7 Eat colorful gems") : w.chain >= 3 ? "\u{1F525} \xD7" + w.chain + "    " + ["\u{1F333}", "\u{1F699}", "\u{1F3E0}", "\u{1F3E2}", "\u{1F30C}"][stageMark] : w.cleared ? t("\u76EE\u6807\u8FBE\u6210 \xB7 \u7EE7\u7EED\u51B2\u5206", "Goal reached \xB7 Keep scoring") : t("\u4E0B\u4E00\u76EE\u6807 ", "Next ") + ["\u{1F333}", "\u{1F699}", "\u{1F3E0}", "\u{1F3E2}", "\u{1F30C}"][[8, 13, 23, 40, Infinity].findIndex(
       (k) => k > w.radius + w.power[3] * 4
     )];
+    const gap = target - w.score;
+    const chase = target ? gap < 0 ? t("\u9886\u5148 ", "Ahead by ") + -gap : t("\u8D85\u8D8A\u8FD8\u9700 ", "To win +") + (gap + 1) : "";
+    $("mission").textContent = [w.fighting ? "" : missionText(), chase].filter(Boolean).join(" \xB7 ");
+    if (coaching && state === "run" && w.rank < 2) coach(x, y);
     if (w.race && w.elapsed < 5)
       $("note").textContent = t(
         "\u7EA2\u70B9\u662F\u5BF9\u624B \xB7 \u6BD4\u62FC\u541E\u566C\u6570\u91CF",
@@ -2169,6 +2271,10 @@
       chain,
       zoom,
       stageMark,
+      best: w.best,
+      dashBites: w.dashBites,
+      bonus: w.bonus,
+      inventory: w.inventory.slice(),
       boss: { ...w.boss },
       opponent: { ...w.opponent },
       power: w.power.slice(),
@@ -2233,6 +2339,11 @@
     previous = now;
     const key = (a, b) => +(keys.has(a) || keys.has(b));
     const x = dx + key("ArrowRight", "KeyD") - key("ArrowLeft", "KeyA"), z = dz + key("ArrowDown", "KeyS") - key("ArrowUp", "KeyW"), len = Math.max(1, Math.hypot(x, z));
+    if (!moved && (x || z)) {
+      moved = true;
+      event("active_move", { seconds: Math.round(w.elapsed), guided: +coaching });
+    }
+    const oldBonus = w.bonus;
     const hp = w.boss.hp, before = w.count, oldScore = w.score;
     if (w.daily) {
       tickBudget += dt;
@@ -2247,6 +2358,10 @@
         if (commands.length === 1800) w.time = 0;
       }
     } else w.step(dt, x / len, z / len);
+    if (w.bonus && !oldBonus) {
+      event("mission_complete", { mission_type: w.mission?.type });
+      pop(760, "evolve");
+    }
     if (w.boss.hp < hp) pop(110, "boss");
     const kick = reduced.matches ? 0 : w.impact * 11;
     $("space").style.transform = kick ? "translate(" + kick * Math.sin(now * 0.08) + "px," + kick * Math.cos(now * 0.06) + "px)" : "";
@@ -2282,6 +2397,10 @@
         btn(skills[i], () => {
           if (w.daily) pendingSkill = i;
           w.choose(i);
+          if (coaching && w.rank === 1) {
+            save("cosmos_coached", true);
+            event("tutorial_complete", { seconds: Math.round(w.elapsed) });
+          }
           event("skill_pick", { skill: i, seconds: Math.round(w.elapsed) });
           pop(940, "evolve");
           resume();
@@ -2354,12 +2473,46 @@
   var race = params.has("race");
   if (Number.isInteger(level) && level >= 1 && level <= 100 && Number.isInteger(beat) && beat > 0 && beat < 1e7 && (!race || !daily && level % 10 === 1) && (!daily || Number(params.get("daily")) === day() && level === 11)) {
     dialog("challenge", t("\u597D\u53CB\u6311\u6218", "Friend challenge"));
+    event("challenge_view", {
+      level,
+      mode: race ? "race" : daily ? "daily" : "tour"
+    });
     node("p", region(level) + (race ? " \xB7 CPU" : " \xB7 " + level) + "   \u2605 " + beat);
     btn(
       t("\u63A5\u53D7\u6311\u6218", "Play challenge"),
-      () => start(level, daily, beat, race),
+      () => {
+        if (daily && Number(params.get("daily")) !== day()) {
+          location.reload();
+          return;
+        }
+        event("challenge_accept", {
+          level,
+          mode: race ? "race" : daily ? "daily" : "tour"
+        });
+        start(level, daily, beat, race);
+      },
       true
     );
+    btn(t("\u4E3B\u9875", "Home"), menu);
+  } else if (daily && level === 11 && Number.isInteger(Number(params.get("daily"))) && Number(params.get("daily")) > 0 && Number(params.get("daily")) < day() && Number.isInteger(beat) && beat < 1e7 && beat > 0 && !race) {
+    dialog("expired", t("\u6BCF\u65E5\u6311\u6218\u5DF2\u8FC7\u671F", "Daily challenge expired"));
+    node(
+      "p",
+      t(
+        "\u4ECA\u65E5\u5730\u56FE\u5DF2\u66F4\u65B0\uFF0C\u65E7\u6210\u7EE9\u4E0D\u53C2\u4E0E\u6BD4\u8F83\u3002",
+        "A new map is ready. Yesterday\u2019s score won\u2019t be compared."
+      )
+    );
+    btn(t("\u73A9\u4ECA\u65E5\u5730\u56FE", "Play today\u2019s map"), () => start(11, true), true);
+    btn(t("\u4E3B\u9875", "Home"), menu);
+  } else if (channel === "atlas" && Number.isInteger(level) && level >= 1 && level <= 91 && level % 10 === 1) {
+    dialog("preview", region(level));
+    node("p", rules[(level - 1) / 10]);
+    node(
+      "small",
+      t("90 \u79D2\u5185\u6BD4\u7535\u8111\u541E\u566C\u66F4\u591A\u76EE\u6807\u3002", "Eat more than the CPU in 90 seconds.")
+    );
+    btn(t("\u5F00\u59CB\u7ADE\u901F", "Start race"), () => start(level, false, 0, true), true);
     btn(t("\u4E3B\u9875", "Home"), menu);
   } else menu();
   requestAnimationFrame(frame);

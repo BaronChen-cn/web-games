@@ -66,6 +66,8 @@ const params = new URLSearchParams(location.search)
 const source = params.get('via') || ''
 const channel = [
   'brand',
+  'friend',
+  'atlas',
   'shorts',
   'tiktok',
   'instagram',
@@ -829,6 +831,9 @@ function menu() {
     node('small', t('今日最佳 ', 'Daily best ') + profile.best)
   const link = node('a', t('玩法攻略', 'How to play')) as HTMLAnchorElement
   link.href = '../guide/cosmos/index.html'
+  const atlas = node('a', t('关卡地图', 'Level atlas')) as HTMLAnchorElement
+  atlas.href = '../pocket-cosmos/worlds/'
+  atlas.style.cssText = 'display:inline-block;padding:4px 10px;font-size:13px'
   link.style.cssText =
     'display:inline-block;padding:4px 12px;margin-top:12px;font-size:13px'
   const trailer = node('a', t('观看预告', 'Watch trailer')) as HTMLAnchorElement
@@ -930,6 +935,78 @@ document
   ?.addEventListener('load', () => {
     if (state === 'run') initView()
   })
+let coaching = false,
+  moved = false
+function missionText() {
+  const m = w.mission
+  if (!m) return ''
+  const label =
+    m.type === 'combo'
+      ? t('连击纪录', 'Best combo')
+      : m.type === 'dash'
+        ? t('冲刺吞噬', 'Dash bites')
+        : t('吞噬建筑', 'Buildings')
+  return (
+    (w.bonus ? '✓ ' : '◇ ') +
+    label +
+    ' ' +
+    m.value +
+    '/' +
+    m.goal +
+    '  ★ +' +
+    m.reward
+  )
+}
+function coach(x: number, y: number) {
+  if (w.rank === 0) {
+    const gem = w.objects.reduce<(typeof w.objects)[number] | null>(
+      (best, o) =>
+        o.sink || o.k !== 0
+          ? best
+          : !best ||
+              Math.hypot(o.x - w.x, o.z - w.z) <
+                Math.hypot(best.x - w.x, best.z - w.z)
+            ? o
+            : best,
+      null,
+    )
+    if (gem) {
+      const u = (gem.x - w.x) * zoom,
+        v = (gem.z - w.z) * zoom * 0.8
+      const scale = Math.min(
+        1,
+        (x - 20) / Math.max(1, Math.abs(u)),
+        (y - 20) / Math.max(1, Math.abs(v)),
+      )
+      ctx.save()
+      ctx.translate(x + u * scale, y + v * scale)
+      ctx.beginPath()
+      ctx.arc(
+        0,
+        0,
+        15 + (reduced.matches ? 0 : 2 * Math.sin(w.elapsed * 5)),
+        0,
+        Math.PI * 2,
+      )
+      ctx.strokeStyle = '#102349'
+      ctx.lineWidth = 6
+      ctx.stroke()
+      ctx.strokeStyle = '#fff68b'
+      ctx.lineWidth = 3
+      ctx.stroke()
+      ctx.restore()
+    }
+    $('note').textContent =
+      t('拖动或按方向键 · 追黄圈进化 ', 'Drag or use arrows · Follow rings ') +
+      w.count +
+      '/8'
+  } else if (w.rank === 1 && w.cool <= 0 && w.dashBites === 0) {
+    $('note').textContent = t(
+      '对准一排目标，点冲刺或按空格',
+      'Aim along a row. Tap Dash or Space.',
+    )
+  }
+}
 function start(level: number, daily = false, challenge = 0, race = false) {
   $('city').style.visibility = 'visible'
   w = new World(level, daily ? day() : level * 6079, daily, race)
@@ -939,6 +1016,13 @@ function start(level: number, daily = false, challenge = 0, race = false) {
   pendingSkill = -1
   reel.length = 0
   target = challenge
+  moved = false
+  coaching =
+    level === 1 &&
+    !race &&
+    !daily &&
+    !profile.stars[1] &&
+    !read('cosmos_coached', false)
   initView()
   burst = delta = stageMark = 0
   resize()
@@ -951,7 +1035,8 @@ function start(level: number, daily = false, challenge = 0, race = false) {
     ].slice(0, 12),
   )
   resume()
-  event('game_start', { map_seed: w.seed })
+  event('game_start', { map_seed: w.seed, guided: +coaching })
+
   recordPlay()
   pop(470)
 }
@@ -1019,6 +1104,8 @@ function finish() {
   node('p', '🌱 +' + gains[0] + '   ⚙️ +' + gains[1] + '   🏙 +' + gains[2])
   node('small', '+' + earned + ' XP  ·  LV ' + rank(profile.xp))
   node('small', t('赛季积分 +', 'Season points +') + points)
+  if (w.mission) node('small', missionText())
+  if (target) event('challenge_result', { success: +(w.score > target) })
   if (target)
     node(
       'p',
@@ -1031,25 +1118,48 @@ function finish() {
     btn(t('下一关', 'Next level'), () => start(w.level + 1), true)
   btn(t('再玩一次', 'Replay'), () => {
     event('game_restart')
-    start(w.level, w.daily, target, w.race)
+    start(w.level, w.daily, w.daily && w.seed !== day() ? 0 : target, w.race)
   })
   btn(t('精彩回放', 'Watch highlights'), playback).id = 'highlights'
   btn(t('保存战绩海报', 'Save score poster'), poster).id = 'poster'
-  btn(t('复制挑战链接', 'Copy challenge link'), async () => {
+  if (w.score > 0) {
     const link = new URL(location.href)
+    link.hash = ''
     link.search = ''
+    link.searchParams.set('via', 'friend')
     link.searchParams.set('stage', String(w.level))
     if (w.race) link.searchParams.set('race', '1')
     if (w.daily) link.searchParams.set('daily', String(w.seed))
     link.searchParams.set('beat', String(w.score))
-    try {
-      await navigator.clipboard.writeText(link.href)
-      event('challenge_copy')
-      node('small', t('已复制', 'Copied'))
-    } catch {
-      prompt(t('复制链接', 'Copy link'), link.href)
-    }
-  })
+    const text =
+      region(w.level) +
+      ' · ' +
+      w.score +
+      t(' 分，来超越我！', ' points. Can you beat me?')
+    if (navigator.share)
+      btn(t('发起好友挑战', 'Challenge a friend'), async () => {
+        try {
+          await navigator.share({
+            title: t('吞噬宇宙', 'Pocket Cosmos'),
+            text,
+            url: link.href,
+          })
+          event('challenge_share')
+        } catch (error) {
+          if ((error as Error).name !== 'AbortError')
+            prompt(t('复制链接', 'Copy link'), link.href)
+        }
+      }).id = 'share'
+    btn(t('复制挑战链接', 'Copy challenge link'), async () => {
+      try {
+        await navigator.clipboard.writeText(link.href)
+        event('challenge_copy')
+        node('small', t('已复制', 'Copied'))
+      } catch {
+        prompt(t('复制链接', 'Copy link'), link.href)
+      }
+    }).id = 'copyChallenge'
+  }
   const row = node('div', '', card, 'row')
   btn(t('建设星球', 'Build planet'), () => planet(), false, row)
   btn(t('任务', 'Tasks'), tasks, false, row)
@@ -1297,6 +1407,16 @@ function draw(dt: number) {
                 (k) => k > w.radius + w.power[3] * 4,
               )
             ]
+  const gap = target - w.score
+  const chase = target
+    ? gap < 0
+      ? t('领先 ', 'Ahead by ') + -gap
+      : t('超越还需 ', 'To win +') + (gap + 1)
+    : ''
+  $('mission').textContent = [w.fighting ? '' : missionText(), chase]
+    .filter(Boolean)
+    .join(' · ')
+  if (coaching && state === 'run' && w.rank < 2) coach(x, y)
   if (w.race && w.elapsed < 5)
     $('note').textContent = t(
       '红点是对手 · 比拼吞噬数量',
@@ -1365,6 +1485,10 @@ function sample() {
     chain,
     zoom,
     stageMark,
+    best: w.best,
+    dashBites: w.dashBites,
+    bonus: w.bonus,
+    inventory: w.inventory.slice(),
     boss: { ...w.boss },
     opponent: { ...w.opponent },
     power: w.power.slice(),
@@ -1434,6 +1558,11 @@ function frame(now: number) {
   const x = dx + key('ArrowRight', 'KeyD') - key('ArrowLeft', 'KeyA'),
     z = dz + key('ArrowDown', 'KeyS') - key('ArrowUp', 'KeyW'),
     len = Math.max(1, Math.hypot(x, z))
+  if (!moved && (x || z)) {
+    moved = true
+    event('active_move', { seconds: Math.round(w.elapsed), guided: +coaching })
+  }
+  const oldBonus = w.bonus
   const hp = w.boss.hp,
     before = w.count,
     oldScore = w.score
@@ -1452,6 +1581,10 @@ function frame(now: number) {
       if (commands.length === 1800) w.time = 0
     }
   } else w.step(dt, x / len, z / len)
+  if (w.bonus && !oldBonus) {
+    event('mission_complete', { mission_type: w.mission?.type })
+    pop(760, 'evolve')
+  }
   if (w.boss.hp < hp) pop(110, 'boss')
   const kick = reduced.matches ? 0 : w.impact * 11
   $('space').style.transform = kick
@@ -1500,6 +1633,10 @@ function frame(now: number) {
       btn(skills[i], () => {
         if (w.daily) pendingSkill = i
         w.choose(i)
+        if (coaching && w.rank === 1) {
+          save('cosmos_coached', true)
+          event('tutorial_complete', { seconds: Math.round(w.elapsed) })
+        }
         event('skill_pick', { skill: i, seconds: Math.round(w.elapsed) })
         pop(940, 'evolve')
         resume()
@@ -1581,12 +1718,62 @@ if (
   (!daily || (Number(params.get('daily')) === day() && level === 11))
 ) {
   dialog('challenge', t('好友挑战', 'Friend challenge'))
+  event('challenge_view', {
+    level,
+    mode: race ? 'race' : daily ? 'daily' : 'tour',
+  })
   node('p', region(level) + (race ? ' · CPU' : ' · ' + level) + '   ★ ' + beat)
   btn(
     t('接受挑战', 'Play challenge'),
-    () => start(level, daily, beat, race),
+    () => {
+      if (daily && Number(params.get('daily')) !== day()) {
+        location.reload()
+        return
+      }
+      event('challenge_accept', {
+        level,
+        mode: race ? 'race' : daily ? 'daily' : 'tour',
+      })
+      start(level, daily, beat, race)
+    },
     true,
   )
+  btn(t('主页', 'Home'), menu)
+} else if (
+  daily &&
+  level === 11 &&
+  Number.isInteger(Number(params.get('daily'))) &&
+  Number(params.get('daily')) > 0 &&
+  Number(params.get('daily')) < day() &&
+  Number.isInteger(beat) &&
+  beat < 1e7 &&
+  beat > 0 &&
+  !race
+) {
+  dialog('expired', t('每日挑战已过期', 'Daily challenge expired'))
+  node(
+    'p',
+    t(
+      '今日地图已更新，旧成绩不参与比较。',
+      'A new map is ready. Yesterday’s score won’t be compared.',
+    ),
+  )
+  btn(t('玩今日地图', 'Play today’s map'), () => start(11, true), true)
+  btn(t('主页', 'Home'), menu)
+} else if (
+  channel === 'atlas' &&
+  Number.isInteger(level) &&
+  level >= 1 &&
+  level <= 91 &&
+  level % 10 === 1
+) {
+  dialog('preview', region(level))
+  node('p', rules[(level - 1) / 10])
+  node(
+    'small',
+    t('90 秒内比电脑吞噬更多目标。', 'Eat more than the CPU in 90 seconds.'),
+  )
+  btn(t('开始竞速', 'Start race'), () => start(level, false, 0, true), true)
   btn(t('主页', 'Home'), menu)
 } else menu()
 requestAnimationFrame(frame)

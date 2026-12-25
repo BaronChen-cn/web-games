@@ -28,6 +28,23 @@ export class World {
   last = -10
   dash = 0
   cool = 0
+  dashBites = 0
+  bonus = 0
+  get mission() {
+    if (this.daily || this.race) return null
+    const index = (this.level - 1) % 3
+    const type = ['combo', 'dash', 'buildings'][index]
+    const goal = [10 + this.biome * 3, 6 + this.biome * 2, 10 + this.biome * 5][
+      index
+    ]
+    const value = [this.best, this.dashBites, this.inventory[2]][index]
+    return {
+      type,
+      goal,
+      value: Math.min(goal, value),
+      reward: 500 + this.biome * 100,
+    }
+  }
   inventory = [0, 0, 0]
   power = Array(8).fill(0)
   choices: number[] = []
@@ -226,6 +243,7 @@ export class World {
       if (d > reach || sizes[o.k] > this.radius + this.power[3] * 4) continue
       o.sink = 0.001
       if (o.k >= 3) this.impact = Math.max(this.impact, o.k === 4 ? 0.22 : 0.12)
+      if (this.dash > 0) this.dashBites++
       this.count++
       this.chain++
       this.best = Math.max(this.best, this.chain)
@@ -237,6 +255,13 @@ export class World {
         78,
         this.radius + (0.26 + o.k * 0.048) * (1 + this.power[6] * 0.28),
       )
+    }
+    if (!this.bonus) {
+      const m = this.mission
+      if (m && m.value === m.goal) {
+        this.bonus = m.reward
+        this.score += m.reward
+      }
     }
     if (this.fighting) {
       const b = this.boss

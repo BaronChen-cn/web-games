@@ -10,6 +10,13 @@ const events = [
   'cosmos_first_play',
   'cosmos_d1',
   'cosmos_d7',
+  'active_move',
+  'tutorial_complete',
+  'mission_complete',
+  'challenge_copy',
+  'challenge_share',
+  'challenge_view',
+  'challenge_accept',
 ]
 const fields = [
   'country',
@@ -34,6 +41,19 @@ function sample() {
     ['Canada', 'en', 'reddit', 1, [80, 20, 14, 19, 17, 14, 12]],
     ['China', 'zh', 'bilibili', 12, [140, 90, 65, 96, 76, 60, 50, 9, 2]],
   ]) {
+    for (const [j, count] of [0.9, 0.31, 0.23, 0.1, 0.06].entries()) {
+      lines.push(
+        [
+          country,
+          lang,
+          'cosmos',
+          '',
+          events[9 + j],
+          Math.floor(counts[3] * count),
+          channel,
+        ].join(','),
+      )
+    }
     counts.forEach((count, i) =>
       lines.push(
         [
@@ -48,6 +68,10 @@ function sample() {
       ),
     )
   }
+  lines.push(
+    'Canada,en,cosmos,,challenge_view,12,friend',
+    'Canada,en,cosmos,,challenge_accept,9,friend',
+  )
   return lines.join('\n')
 }
 function parse(text) {
@@ -95,7 +119,9 @@ function metrics(rows) {
     rows.reduce(
       (s, r) =>
         s +
-        (r.event_name === events[i] && today - r.cohort > minAge ? r.count : 0),
+        (r.event_name === events[i] && (minAge < 0 || today - r.cohort > minAge)
+          ? r.count
+          : 0),
       0,
     )
   function rate(d) {
@@ -114,6 +140,15 @@ function metrics(rows) {
     n(6),
     rate(1),
     rate(7),
+    n(9),
+    pct(n(9), n(3)),
+    n(10),
+    n(11),
+    n(12),
+    n(13),
+    n(14),
+    n(15),
+    pct(n(15), n(14)),
   ]
 }
 const names = [
@@ -127,6 +162,15 @@ const names = [
   '首玩',
   'D1',
   'D7',
+  '主动移动',
+  '移动率',
+  '引导完成',
+  '奖励完成',
+  '复制链接',
+  '系统分享',
+  '挑战打开',
+  '接受挑战',
+  '接受率',
 ]
 function add(parent, tag, text) {
   const el = document.createElement(tag)
@@ -144,7 +188,10 @@ function table(id, rows, key) {
     const tr = add(t, 'tr', '')
     items.forEach((s) => add(tr, tag, s))
   }
-  line('th', [byDate ? '首玩日' : '国家', ...names.slice(start)])
+  line('th', [
+    byDate ? '首玩日' : '国家',
+    ...names.slice(start, byDate ? 10 : undefined),
+  ])
   const groups = new Map()
   for (const r of rows) {
     if (byDate && !r.event_name.startsWith('cosmos_')) continue
@@ -154,7 +201,7 @@ function table(id, rows, key) {
   for (const k of [...groups.keys()].sort().reverse()) {
     line('td', [
       byDate ? new Date(k * 86400000).toISOString().slice(0, 10) : k,
-      ...metrics(groups.get(k)).slice(start),
+      ...metrics(groups.get(k)).slice(start, byDate ? 10 : undefined),
     ])
   }
 }

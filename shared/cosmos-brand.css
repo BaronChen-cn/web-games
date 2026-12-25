@@ -132,3 +132,70 @@ footer {
     padding: 14px 18px;
   }
 }
+.atlas h1 {
+  font-size: clamp(36px, 6vw, 78px);
+  line-height: 1.15;
+}
+.atlas p {
+  max-width: 720px;
+  font-size: 17px;
+}
+.atlas nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.atlas nav a,
+.maps article {
+  background: #1b2045;
+  border: 1px solid #ffffff25;
+  border-radius: 20px;
+  padding: 8px 14px;
+}
+.maps {
+  margin-top: 24px;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr));
+}
+.maps article {
+  padding: 18px;
+  scroll-margin-top: 20px;
+}
+.maps article:target {
+  border-color: #78fadc;
+}
+.maps h2 {
+  font-size: 26px;
+  margin-top: 4px;
+}
+.maps p {
+  font-size: 15px;
+}
+.maps table {
+  width: 100%;
+  font-size: clamp(12px, 3.5vw, 15px);
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.maps td,
+.maps th {
+  padding: 6px 1px;
+  border-bottom: 1px solid #ffffff20;
+}
+.maps b {
+  color: #ff98ad;
+}
+.maps td:last-child,
+.maps th:last-child {
+  text-align: right;
+  color: #ffd67d;
+}
+.maps a,
+.atlasLink {
+  display: inline-block;
+  color: #83ffde;
+  margin: 18px 0 6px;
+  font-weight: 700;
+}

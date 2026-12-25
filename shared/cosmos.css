@@ -45,3 +45,5 @@ canvas.planet{width:min(100%,310px);height:auto;margin:auto;cursor:grab;filter:d
 .card input{display:block;width:100%;border-radius:12px;padding:12px;font:inherit;color:#fff;background:#111732;border:1px solid #646499;margin:8px 0;user-select:text}
 .card progress{width:100%;accent-color:#75ffca}
 #stats{color:#ffdc85;background:#332852}
+#mission:not(:empty){margin:5px auto;width:fit-content;font-size:13px;color:#ffeb98;background:#151331ed;border:1px solid #f2ca7555;border-radius:16px;padding:5px 12px;font-variant-numeric:tabular-nums}
+@media(max-height:510px){#mission:not(:empty){position:absolute;left:50%;bottom:10px;transform:translateX(-50%);max-width:48%;text-align:center;padding:3px 6px;font-size:11px}}
