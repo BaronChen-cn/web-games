@@ -110,6 +110,7 @@ function move(inputX, inputY) {
   const center = (system.windowWidth - W * scale) / 2;
   const x = (inputX - center) / scale;
   const y = inputY / scale;
+  if (x < 58 && y < 78) { state.screen = 'menu'; state.paused = false; touch = null; state.feedback = ''; return; }
   if (x > 292 && y < 70) { social.share({ level: state.level, mode: state.mode, score: state.score }); return; }
   if (x > 286 && y > 548) {
     if (state.cooldown <= 0) { state.dash = 1.1 + (state.powers.includes(6) ? 0.4 : 0); state.cooldown = Math.max(2.5, 5 - (state.powers.includes(3) ? 1.5 : 0)); }
@@ -281,7 +282,8 @@ function drawWorld() {
     ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = Math.max(1, scale); ctx.beginPath(); ctx.arc(screenX(touch.x), screenY(touch.y), 18 * scale, 0, Math.PI * 2); ctx.stroke();
   }
   ctx.save(); ctx.fillStyle = '#08152dcc'; ctx.strokeStyle = '#8ed8ff44'; ctx.lineWidth = 1 * scale; roundedRectPath(screenX(10), screenY(12), 340 * scale, 105 * scale, 18 * scale); ctx.fill(); ctx.stroke(); ctx.restore();
-  text('星辰吞吞', 18, 34, 18); text(state.mode === 'tour' ? `第 ${info.id}/150 关 · ${info.world}` : `${modes[state.mode].name} · 波次 ${state.wave}`, 18, 60, 13, info.color);
+  ctx.save(); ctx.fillStyle = '#ffffff12'; roundedRectPath(screenX(10), screenY(18), 34 * scale, 30 * scale, 10 * scale); ctx.fill(); ctx.strokeStyle = '#bcecff55'; ctx.lineWidth = scale; ctx.stroke(); ctx.restore(); text('‹', 27, 40, 26, '#d9f3ff', 'center');
+  text('星辰吞吞', 54, 34, 18); text(state.mode === 'tour' ? `第 ${info.id}/150 关 · ${info.world}` : `${modes[state.mode].name} · 波次 ${state.wave}`, 18, 60, 13, info.color);
   text('分享', 342, 34, 12, '#9bb9de', 'right');
   text(`吞噬 ${state.count}/${state.mode === 'race' ? state.opponent : info.goal}`, 18, 84, 13, '#ffd166'); text(`星尘 ${state.score}`, 342, 84, 13, '#eaf4ff', 'right');
   text(`体型 ${Math.floor(state.radius)}  ·  ${state.mode === 'survival' ? state.hearts + '♥' : state.mode === 'race' ? Math.max(0, Math.ceil(90 - state.elapsed)) + 's' : Math.max(0, Math.ceil(info.time - state.elapsed)) + 's'}`, 342, 108, 12, '#9bb9de', 'right');
@@ -334,14 +336,16 @@ function drawParticles(cameraX, cameraZ) {
   }
 }
 function drawOverlay(title, subtitle, color = '#7fe8ff') {
-  ctx.fillStyle = '#071329'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  text(title, 180, 230, 32, color, 'center'); text(subtitle, 180, 270, 14, '#9bb9de', 'center');
+  const bg = ctx.createLinearGradient(0, 0, 0, canvas.height); bg.addColorStop(0, '#15194b'); bg.addColorStop(0.52, '#080d2b'); bg.addColorStop(1, '#030616'); ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 60 * scale; ctx.beginPath(); ctx.arc(screenX(180), screenY(188), 74 * scale, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.strokeStyle = color + '66'; ctx.lineWidth = 1.5 * scale; ctx.beginPath(); ctx.arc(screenX(180), screenY(188), 58 * scale, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  text(title, 180, 235, 32, color, 'center'); text(subtitle, 180, 273, 14, '#c1d3ee', 'center');
 }
 function draw() {
   if (state.screen === 'play') drawWorld();
   else if (state.screen === 'menu') {
     drawOverlay('星辰吞吞', '从一粒星尘成长到整座城市'); text(`当前进度 ${state.level}/150 关`, 180, 300, 14, '#9bb9de', 'center');
-    Object.keys(modes).forEach((key, i) => { ctx.fillStyle = '#211e4b'; ctx.fillRect(screenX(30), screenY(330 + i * 58), 300 * scale, 44 * scale); text(modes[key].name, 48, 358 + i * 58, 15, modes[key].color); text(modes[key].desc, 320, 358 + i * 58, 11, '#9bb9de', 'right'); });
+    Object.keys(modes).forEach((key, i) => { const y = 330 + i * 58; ctx.save(); const g = ctx.createLinearGradient(screenX(30), screenY(y), screenX(330), screenY(y + 44)); g.addColorStop(0, '#25255dcc'); g.addColorStop(1, '#101738dd'); ctx.fillStyle = g; roundedRectPath(screenX(30), screenY(y), 300 * scale, 44 * scale, 14 * scale); ctx.fill(); ctx.strokeStyle = modes[key].color + '66'; ctx.lineWidth = scale; ctx.stroke(); ctx.restore(); ctx.fillStyle = modes[key].color; ctx.beginPath(); ctx.arc(screenX(52), screenY(y + 22), 5 * scale, 0, Math.PI * 2); ctx.fill(); text(modes[key].name, 68, y + 28, 15, '#f2f6ff'); text(modes[key].desc, 316, y + 28, 11, '#aabbd6', 'right'); });
   }
   else if (state.screen === 'win') { drawOverlay('过关!', `第 ${Math.max(1, state.level - 1)} 关完成 · 得分 ${state.score}`, '#ffd166'); text('点击进入下一关', 180, 365, 20, '#7fe8ff', 'center'); text('分享成绩', 180, 405, 14, '#9bb9de', 'center'); }
   else if (state.screen === 'fail') { drawOverlay('时间到', `本关吞噬 ${state.count} 个目标`, '#ff9d8c'); text('点击重试', 180, 365, 20, '#7fe8ff', 'center'); text('分享成绩', 180, 405, 14, '#9bb9de', 'center'); }
@@ -350,13 +354,15 @@ function draw() {
     ctx.fillStyle = '#071329ee'; ctx.fillRect(0, screenY(165), canvas.width, screenY(300));
     text('选择进化', 180, 205, 24, '#7fe8ff', 'center');
     state.choices.map(i => skills[i]).forEach((skill, i) => {
-      ctx.fillStyle = '#211e4b'; ctx.fillRect(screenX(24 + i * 106), screenY(255), 94 * scale, 125 * scale);
+      ctx.save(); const cg = ctx.createLinearGradient(screenX(24 + i * 106), screenY(255), screenX(24 + i * 106), screenY(380)); cg.addColorStop(0, '#30306bdd'); cg.addColorStop(1, '#111737ee'); ctx.fillStyle = cg; roundedRectPath(screenX(24 + i * 106), screenY(255), 94 * scale, 125 * scale, 16 * scale); ctx.fill(); ctx.strokeStyle = skill.color + '88'; ctx.lineWidth = scale; ctx.stroke(); ctx.restore();
       text(`${i + 1}`, 71 + i * 106, 290, 24, skill.color, 'center'); text(skill.name, 71 + i * 106, 326, 12, '#eaf4ff', 'center'); text(skill.desc, 71 + i * 106, 348, 10, '#9bb9de', 'center');
     });
   }
 }
 function tap(x, y) {
-  if (state.screen === 'menu') { const logicalY = y / scale; const keys = Object.keys(modes); const index = Math.floor((logicalY - 330) / 58); chooseMode(keys[index] || 'tour'); return; }
+  const logicalX = (x - (system.windowWidth - W * scale) / 2) / scale, logicalY = y / scale;
+  if (state.screen !== 'menu' && logicalX < 58 && logicalY < 78) { state.screen = 'menu'; state.paused = false; touch = null; return; }
+  if (state.screen === 'menu') { const keys = Object.keys(modes); const index = Math.floor((logicalY - 330) / 58); if (index >= 0 && index < keys.length) chooseMode(keys[index]); return; }
   if (state.screen === 'win') { if (y / scale > 390) social.share({ level: state.level - 1, mode: state.mode, score: state.score }); else nextStage(); return; }
   if (state.screen === 'fail') { if (y / scale > 390) social.share({ level: state.level, mode: state.mode, score: state.score }); else resetStage(); return; }
   if (state.choices.length) {
