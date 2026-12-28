@@ -1,0 +1,29 @@
+docs/wechat-release/cloud-security-checklist.md
+  s_0402593bb218d3::t_978ad2b96ddfcb 1-11
+docs/wechat-release/test-plan.md
+  s_0402593bb218d3::t_1908a878df8a39 1-25
+tests/wechat-production-gate.cjs
+  s_0402593bb218d3::t_711ee5adc0ac8c 1-31
+docs/wechat-release/privacy-policy.md
+  s_0402593bb218d3::t_976f27380a2ace 1-25
+wechatgame/pocket-cosmos/project.config.json
+  s_0402593bb218d3::t_42610944605523 16
+docs/wechat-release/README.md
+  s_0402593bb218d3::t_0e0ecf5b31312c 22-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "9c18f4751a671996ce08ca43768889a70f914272",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
