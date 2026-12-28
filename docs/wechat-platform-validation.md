@@ -14,17 +14,18 @@
 
 ## 开发者工具结果
 
-工具能打开本机工程环境，但当前登录状态为未登录。模拟器提示 `Login is required`，因此本轮没有伪造真机或模拟器通过结论。
+完成扫码登录后，工具可以进入小游戏导入流程。当前账号没有绑定小游戏 AppID，使用现有小程序 AppID 会被工具拒绝，提示 `Current dev is not bound to this AppID`。因此本轮没有伪造真机或模拟器通过结论。
 
 ## 登录后验证步骤
 
-1. 在微信开发者工具完成登录。
-2. 导入 `wechatgame/pocket-cosmos`。
-3. 将 `project.config.json` 中的 `appid` 替换为小游戏 AppID。
-4. 点击编译，确认模拟器显示 Pocket Cosmos 验证版。
-5. 点击三条轨道，验证触摸控制和星尘计分。
-6. 重启项目，确认最佳分数仍然存在。
-7. 使用“预览”扫码，在 iOS 和 Android 真机分别测试。
+1. 在微信公众平台创建或获取小游戏 AppID，并把当前微信号加入开发者成员。
+2. 在微信开发者工具完成登录。
+3. 导入 `wechatgame/pocket-cosmos`。
+4. 将 `project.config.json` 中的 `appid` 替换为小游戏 AppID。
+5. 点击编译，确认模拟器显示 Pocket Cosmos 验证版。
+6. 点击三条轨道，验证触摸控制和星尘计分。
+7. 重启项目，确认最佳分数仍然存在。
+8. 使用“预览”扫码，在 iOS 和 Android 真机分别测试。
 
 ## 验收指标
 
