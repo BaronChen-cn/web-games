@@ -7,7 +7,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', '
 const required = ['cosmos-save-profile', 'cosmos-submit-score', 'cosmos-leaderboard'];
 if (project.compileType !== 'game') throw new Error('compileType must be game');
 if (!project.appid || project.appid === 'touristappid') throw new Error('real AppID required');
-if (!game.cloud || project.cloudfunctionRoot !== 'cloudfunctions') throw new Error('cloud function configuration missing');
+if (!game.cloud || String(project.cloudfunctionRoot || '').replace(/\/+$/, '') !== 'cloudfunctions') throw new Error('cloud function configuration missing');
 for (const name of required) {
   const dir = path.join(root, 'cloudfunctions', name);
   if (!fs.existsSync(path.join(dir, 'index.js')) || !fs.existsSync(path.join(dir, 'package.json'))) throw new Error(`cloud function files missing: ${name}`);
