@@ -1,0 +1,19 @@
+docs/wechat-platform-validation.md
+  s_0402593bb218d3::t_4f4a9ef2ce5879 17,21-25,38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "4414d5ac63e4b1a17a2e5a04ead2847952e43535",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
