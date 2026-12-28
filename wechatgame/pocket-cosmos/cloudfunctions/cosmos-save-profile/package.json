@@ -2,6 +2,6 @@
   "name": "devour-cosmos-cloudfunctions",
   "private": true,
   "dependencies": {
-    "wx-server-sdk": "^2.6.3"
+    "@cloudbase/node-sdk": "^4.2.4"
   }
 }

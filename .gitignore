@@ -1,2 +1,8 @@
 # 方案文档，仅本地保留
 *.md
+
+# Local dependencies and WeChat DevTools state
+node_modules/
+**/node_modules/
+wechatgame/pocket-cosmos/project.private.config.json
+mini-games-collection/project.private.config.json

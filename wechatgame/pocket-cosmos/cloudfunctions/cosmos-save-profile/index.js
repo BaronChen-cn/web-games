@@ -1,8 +1,8 @@
-const cloud = require('wx-server-sdk');
-cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
-const db = cloud.database();
+const cloud = require('@cloudbase/node-sdk');
+const app = cloud.init({ env: process.env.CLOUDBASE_ENV_ID || process.env.TCB_ENV || process.env.TCB_ENV_ID || cloud.SYMBOL_CURRENT_ENV });
+const db = app.database();
 exports.main = async (event, context) => {
-  const openid = context.OPENID;
+  const openid = context.OPENID || context.openId || (event && event.userInfo && event.userInfo.openId) || 'anonymous';
   const level = Math.max(1, Math.min(150, Number(event.level) || 1));
   const best = Math.max(0, Math.floor(Number(event.best) || 0));
   const powers = Array.isArray(event.powers) ? event.powers.filter(v => Number.isInteger(v) && v >= 0 && v < 12).slice(0, 12) : [];
