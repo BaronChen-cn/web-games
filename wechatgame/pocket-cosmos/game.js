@@ -21,7 +21,7 @@ const state = {
   score: 0, best: saved.best || 0, count: 0, combo: 0, radius: 10,
   x: MAP / 2, z: MAP / 2, vx: 0, vz: 0, dash: 0, cooldown: 0,
   elapsed: 0, last: Date.now(), objects: [], stars: 0, choices: [],
-  paused: false, feedback: '', feedbackUntil: 0, seed: 1, powers: saved.powers || [], particles: [],
+  paused: false, feedback: '', feedbackUntil: 0, seed: 1, powers: saved.powers || [], particles: [], trail: [], shake: 0,
   boss: { x: 512, z: 512, hp: 3, phase: 0 }, hazard: { x: 0, z: 0, r: 0, left: 0 }, hearts: 3, opponent: 0
 };
 let touch = null;
@@ -55,7 +55,7 @@ function resetStage() {
   state.dash = 0; state.cooldown = 0; state.elapsed = 0; state.last = Date.now(); state.choices = [];
   state.hearts = 3; state.opponent = 0; state.hazard = { x: 0, z: 0, r: 0, left: 0 }; state.boss = { x: 512, z: 512, hp: 3, phase: 0 };
   state.feedback = state.mode === 'tour' ? `${info.world} · 第 ${info.id} 关` : modes[state.mode].name; state.feedbackUntil = Date.now() + 1400;
-  state.seed = info.id * 9176 + 41; state.objects = []; state.particles = [];
+  state.seed = info.id * 9176 + 41; state.objects = []; state.particles = []; state.trail = []; state.shake = 0;
   for (let i = 0; i < 260; i++) {
     const x = 24 + random() * (MAP - 48), z = 24 + random() * (MAP - 48);
     const distance = Math.hypot(x - state.x, z - state.z);
@@ -118,6 +118,10 @@ function move(inputX, inputY) {
   touch = { x: Math.max(0, Math.min(W, x)), y: Math.max(95, Math.min(535, y)) };
 }
 function update(dt) {
+  state.shake = Math.max(0, state.shake - dt * 10);
+  if (state.screen === 'play' && (Math.abs(state.vx) + Math.abs(state.vz) > 8)) { state.trail.unshift({ x: state.x, z: state.z, life: 0.42, max: 0.42 }); if (state.trail.length > 18) state.trail.pop(); }
+  for (const t of state.trail) t.life -= dt;
+  state.trail = state.trail.filter(t => t.life > 0);
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const p = state.particles[i]; p.life -= dt; p.x += p.vx * dt; p.y = (p.y || 0) + p.vz * dt; p.vz += 42 * dt;
     if (p.life <= 0) state.particles.splice(i, 1);
@@ -162,7 +166,7 @@ function update(dt) {
     state.score += gain; state.radius = Math.min(78, state.radius + 0.24 + object.kind * 0.05);
     burst(object.x, object.z, ['#ffe27a', '#62e6a8', '#68b9ff', '#ffb27d', '#cc8cff'][object.kind], object.kind >= 3 ? 18 : 11, `+${gain}`);
     if (state.powers.includes(4)) state.radius = Math.min(78, state.radius + 0.07);
-    state.feedback = `吞噬 +${gain}`; state.feedbackUntil = Date.now() + 450;
+    state.feedback = `吞噬 +${gain}`; state.feedbackUntil = Date.now() + 450; state.shake = Math.min(10, state.shake + 1.8);
     maybeEvolve();
   }
   const duel = state.mode === 'duel';
@@ -238,10 +242,12 @@ function drawWorld() {
   }
   ctx.restore();
   const cameraX = state.x, cameraZ = state.z;
-  ctx.strokeStyle = info.color + '24'; ctx.lineWidth = 1;
-  for (let x = -500; x <= 500; x += 64) { ctx.beginPath(); ctx.moveTo(screenX(180 + x * 0.58), screenY(90)); ctx.lineTo(screenX(180 + x * 0.58), screenY(560)); ctx.stroke(); }
-  for (let z = -500; z <= 500; z += 64) { ctx.beginPath(); ctx.moveTo(screenX(0), screenY(315 + z * 0.58)); ctx.lineTo(screenX(360), screenY(315 + z * 0.58)); ctx.stroke(); }
+  ctx.save(); if (state.shake > 0) ctx.translate((random() - 0.5) * state.shake * scale, (random() - 0.5) * state.shake * scale);
+  ctx.save(); ctx.globalAlpha = 0.16; ctx.strokeStyle = info.color; ctx.lineWidth = 1;
+  for (let z = -420; z <= 420; z += 84) { const yy = 315 + z * 0.58; ctx.beginPath(); ctx.moveTo(screenX(0), screenY(yy)); ctx.lineTo(screenX(360), screenY(yy)); ctx.stroke(); }
+  ctx.globalAlpha = 0.28; for (let i = 0; i < 46; i++) { const sx = screenX((i * 73 + info.id * 11) % 360), sy = screenY(112 + ((i * 37 + info.id * 17) % 405)); ctx.fillStyle = i % 4 ? '#b9d8ff' : info.color; ctx.beginPath(); ctx.arc(sx, sy, (i % 3 ? 0.7 : 1.3) * scale, 0, Math.PI * 2); ctx.fill(); } ctx.restore();
   for (const object of state.objects) if (!object.sink || object.sink < 1) drawObject(object, cameraX, cameraZ, info.color);
+  drawTrail(cameraX, cameraZ);
   drawParticles(cameraX, cameraZ);
   if (state.hazard.left > 0) {
     const hx = 180 + (state.hazard.x - cameraX) * 0.58, hy = 315 + (state.hazard.z - cameraZ) * 0.58;
@@ -274,16 +280,22 @@ function drawWorld() {
   if (touch) {
     ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = Math.max(1, scale); ctx.beginPath(); ctx.arc(screenX(touch.x), screenY(touch.y), 18 * scale, 0, Math.PI * 2); ctx.stroke();
   }
+  ctx.save(); ctx.fillStyle = '#08152dcc'; ctx.strokeStyle = '#8ed8ff44'; ctx.lineWidth = 1 * scale; roundedRectPath(screenX(10), screenY(12), 340 * scale, 105 * scale, 18 * scale); ctx.fill(); ctx.stroke(); ctx.restore();
   text('星辰吞吞', 18, 34, 18); text(state.mode === 'tour' ? `第 ${info.id}/150 关 · ${info.world}` : `${modes[state.mode].name} · 波次 ${state.wave}`, 18, 60, 13, info.color);
   text('分享', 342, 34, 12, '#9bb9de', 'right');
   text(`吞噬 ${state.count}/${state.mode === 'race' ? state.opponent : info.goal}`, 18, 84, 13, '#ffd166'); text(`星尘 ${state.score}`, 342, 84, 13, '#eaf4ff', 'right');
   text(`体型 ${Math.floor(state.radius)}  ·  ${state.mode === 'survival' ? state.hearts + '♥' : state.mode === 'race' ? Math.max(0, Math.ceil(90 - state.elapsed)) + 's' : Math.max(0, Math.ceil(info.time - state.elapsed)) + 's'}`, 342, 108, 12, '#9bb9de', 'right');
-  ctx.fillStyle = '#241f52'; ctx.fillRect(screenX(286), screenY(548), 58 * scale, 48 * scale);
+  ctx.save(); const dashGrad = ctx.createLinearGradient(screenX(286), screenY(548), screenX(344), screenY(596)); dashGrad.addColorStop(0, '#33276c'); dashGrad.addColorStop(1, '#151d4b'); ctx.fillStyle = dashGrad; roundedRectPath(screenX(286), screenY(548), 58 * scale, 48 * scale, 14 * scale); ctx.fill(); ctx.restore();
   ctx.strokeStyle = state.cooldown <= 0 ? '#ffd166' : '#77729d'; ctx.strokeRect(screenX(286), screenY(548), 58 * scale, 48 * scale);
   text(state.cooldown <= 0 ? '冲刺' : `${Math.ceil(state.cooldown)}`, 315, 579, 15, '#ffd166', 'center');
   if (state.combo > 1) text(`连击 x${state.combo}`, 18, 108, 12, '#ffd166');
   if (state.feedback && state.feedbackUntil > Date.now()) text(state.feedback, 180, 140, 16, '#eaf4ff', 'center');
+  ctx.restore();
 }
+function drawTrail(cameraX, cameraZ) {
+  for (const t of state.trail) { const a = t.life / t.max; const x = screenX(180 + (t.x - cameraX) * 0.58), y = screenY(315 + (t.z - cameraZ) * 0.58); ctx.save(); ctx.globalAlpha = a * 0.28; ctx.fillStyle = '#9c6bff'; ctx.shadowColor = '#70e9ff'; ctx.shadowBlur = 18 * scale; ctx.beginPath(); ctx.arc(x, y, Math.max(4, state.radius * 0.52 * a) * scale, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+}
+
 function drawTheme(biome) {
   const theme = [
     ['#6df9ff', '#ffdc7a'], ['#ff4da6', '#6742ff'], ['#45e0bd', '#ffe27a'], ['#b7f6ff', '#6b8cff'],
