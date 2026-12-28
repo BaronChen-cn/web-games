@@ -1,0 +1,25 @@
+wechatgame/pocket-cosmos/README.md
+  s_0402593bb218d3::t_ece19c61d917f9 3,27
+docs/wechat-platform-validation.md
+  s_0402593bb218d3::t_fdcf562db1992d 15,44
+tests/wechat-poc-audit.cjs
+  s_0402593bb218d3::t_118b3eea7b536e 8,22-23
+wechatgame/pocket-cosmos/game.js
+  s_0402593bb218d3::t_998eb857385c06 10,96,192,211-212,225-226,238-239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "11be52fb371b431e4c8a009aed9aa37f8c06e51b",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
