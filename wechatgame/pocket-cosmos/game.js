@@ -241,5 +241,12 @@ wx.onShow(() => { state.last = Date.now(); });
 social.init();
 social.login(() => {});
 cloud.init();
+cloud.persist({ level: state.level, best: state.best, powers: state.powers }).then(profile => {
+  if (!profile || !profile.ok) return;
+  state.level = Math.max(state.level, profile.level || 1);
+  state.best = Math.max(state.best, profile.best || 0);
+  state.powers = Array.isArray(profile.powers) ? profile.powers : state.powers;
+  wx.setStorageSync(SAVE_KEY, { level: state.level, best: state.best, powers: state.powers });
+});
 function frame() { const now = Date.now(); const dt = Math.min(0.05, (now - state.last) / 1000); state.last = now; update(dt); draw(); state.raf = requestAnimationFrame(frame); }
 frame();
