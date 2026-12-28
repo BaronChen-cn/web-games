@@ -25,7 +25,7 @@ const cloud = fs.readFileSync(path.join(root, 'cloud.js'), 'utf8');
 if (!cloud.includes('cosmos-save-profile') || !cloud.includes('cosmos-submit-score')) throw new Error('cloud integration missing');
 for (const fn of ['cosmos-save-profile', 'cosmos-submit-score', 'cosmos-leaderboard']) {
   const fnSource = fs.readFileSync(path.join(root, 'cloudfunctions', fn, 'index.js'), 'utf8');
-  if (!fnSource.includes('CLOUDBASE_ENV_ID') || !fs.existsSync(path.join(root, 'cloudfunctions', fn, 'package.json'))) throw new Error(`invalid cloud function: ${fn}`);
+  if (!fnSource.includes('SYMBOL_DEFAULT_ENV') || !fs.existsSync(path.join(root, 'cloudfunctions', fn, 'package.json'))) throw new Error(`invalid cloud function: ${fn}`);
 }
 if (!source.includes('吞噬宇宙') || !source.includes('state.radius')) throw new Error('devour loop missing');
 console.log(JSON.stringify({ ok: true, files: files.length, gameJsBytes: bytes, worlds: levels.worlds.length, stages: 150, skills: skills.length, modes: Object.keys(modes).length, orientation: config.deviceOrientation }));
