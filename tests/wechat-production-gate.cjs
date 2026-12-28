@@ -10,7 +10,7 @@ for (const file of requiredDocs) {
   if (!fs.existsSync(path.join(docsRoot, file))) throw new Error(`missing release document: ${file}`);
 }
 if (project.compileType !== 'game' || !project.appid || project.appid === 'touristappid') throw new Error('real game project configuration required');
-if (!game.cloud || project.cloudfunctionRoot !== 'cloudfunctions') throw new Error('cloud configuration incomplete');
+if (!game.cloud || String(project.cloudfunctionRoot || '').replace(/\/+$/, '') !== 'cloudfunctions') throw new Error('cloud configuration incomplete');
 if (project.setting.urlCheck !== true) throw new Error('production urlCheck must be enabled');
 const functions = ['cosmos-save-profile', 'cosmos-submit-score', 'cosmos-leaderboard'];
 for (const fn of functions) {
