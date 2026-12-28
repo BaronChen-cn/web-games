@@ -18,6 +18,6 @@ if (levels.worlds.length !== 15 || levels.stage(150).id !== 150) throw new Error
 const skills = require(path.join(root, 'skills.js'));
 if (skills.length < 12) throw new Error('skill catalog incomplete');
 const modes = require(path.join(root, 'modes.js'));
-if (!['tour', 'endless', 'survival', 'duel'].every(mode => modes[mode])) throw new Error('mode catalog incomplete');
+if (!['tour', 'endless', 'survival', 'duel', 'race'].every(mode => modes[mode])) throw new Error('mode catalog incomplete');
 if (!source.includes('吞噬宇宙') || !source.includes('state.radius')) throw new Error('devour loop missing');
 console.log(JSON.stringify({ ok: true, files: files.length, gameJsBytes: bytes, worlds: levels.worlds.length, stages: 150, skills: skills.length, modes: Object.keys(modes).length, orientation: config.deviceOrientation }));

@@ -20,7 +20,7 @@ const state = {
   x: MAP / 2, z: MAP / 2, vx: 0, vz: 0, dash: 0, cooldown: 0,
   elapsed: 0, last: Date.now(), objects: [], stars: 0, choices: [],
   paused: false, feedback: '', feedbackUntil: 0, seed: 1, powers: saved.powers || [],
-  boss: { x: 512, z: 512, hp: 3, phase: 0 }, hazard: { x: 0, z: 0, r: 0, left: 0 }, hearts: 3
+  boss: { x: 512, z: 512, hp: 3, phase: 0 }, hazard: { x: 0, z: 0, r: 0, left: 0 }, hearts: 3, opponent: 0
 };
 let touch = null;
 function stage() { return levels.stage(state.level); }
@@ -42,7 +42,7 @@ function resetStage() {
   state.screen = 'play'; state.paused = false; state.score = 0; state.count = 0; state.combo = 0;
   state.radius = 10; state.x = MAP / 2; state.z = MAP / 2; state.vx = 0; state.vz = 0;
   state.dash = 0; state.cooldown = 0; state.elapsed = 0; state.last = Date.now(); state.choices = [];
-  state.hearts = 3; state.hazard = { x: 0, z: 0, r: 0, left: 0 }; state.boss = { x: 512, z: 512, hp: 3, phase: 0 };
+  state.hearts = 3; state.opponent = 0; state.hazard = { x: 0, z: 0, r: 0, left: 0 }; state.boss = { x: 512, z: 512, hp: 3, phase: 0 };
   state.feedback = state.mode === 'tour' ? `${info.world} · 第 ${info.id} 关` : modes[state.mode].name; state.feedbackUntil = Date.now() + 1400;
   state.seed = info.id * 9176 + 41; state.objects = [];
   for (let i = 0; i < 260; i++) {
@@ -127,6 +127,7 @@ function update(dt) {
       if (state.hearts <= 0) { fail(); return; }
     }
   }
+  if (state.mode === 'race') state.opponent = Math.min(999, Math.floor(state.elapsed * (2.1 + info.biome * 0.12)));
   for (const object of state.objects) {
     if (object.sink) { object.sink = Math.min(1, object.sink + dt * 3); continue; }
     const limit = state.radius + (state.powers.includes(0) ? 8 : 0) + (state.dash > 0 ? 10 : 0);
@@ -149,6 +150,8 @@ function update(dt) {
       state.boss.hp -= 1; state.dash = 0; state.score += 1500; state.feedback = '首领受到重创';
     }
     if (state.boss.hp <= 0) win();
+  } else if (state.mode === 'race' && state.elapsed >= 90) {
+    if (state.count >= state.opponent) win(); else fail();
   } else if (state.mode === 'survival' && state.elapsed >= 75) win();
   else if (state.mode === 'endless' && state.count >= 65 + state.wave * 25) {
     state.wave += 1; state.level = Math.min(150, state.level + 10); state.score += state.wave * 500; resetStage();
@@ -184,8 +187,8 @@ function drawWorld() {
   ctx.fillStyle = '#ffdf68'; ctx.beginPath(); ctx.arc(screenX(180), screenY(315), Math.max(8, state.radius * 0.72 * scale), 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#fff2a8'; ctx.lineWidth = 2; ctx.stroke();
   text('吞噬宇宙', 18, 34, 18); text(state.mode === 'tour' ? `第 ${info.id}/150 关 · ${info.world}` : `${modes[state.mode].name} · 波次 ${state.wave}`, 18, 60, 13, info.color);
-  text(`吞噬 ${state.count}/${info.goal}`, 18, 84, 13, '#ffd166'); text(`星尘 ${state.score}`, 342, 84, 13, '#eaf4ff', 'right');
-  text(`体型 ${Math.floor(state.radius)}  ·  ${state.mode === 'survival' ? state.hearts + '♥' : Math.max(0, Math.ceil(info.time - state.elapsed)) + 's'}`, 342, 108, 12, '#9bb9de', 'right');
+  text(`吞噬 ${state.count}/${state.mode === 'race' ? state.opponent : info.goal}`, 18, 84, 13, '#ffd166'); text(`星尘 ${state.score}`, 342, 84, 13, '#eaf4ff', 'right');
+  text(`体型 ${Math.floor(state.radius)}  ·  ${state.mode === 'survival' ? state.hearts + '♥' : state.mode === 'race' ? Math.max(0, Math.ceil(90 - state.elapsed)) + 's' : Math.max(0, Math.ceil(info.time - state.elapsed)) + 's'}`, 342, 108, 12, '#9bb9de', 'right');
   ctx.fillStyle = '#241f52'; ctx.fillRect(screenX(286), screenY(548), 58 * scale, 48 * scale);
   ctx.strokeStyle = state.cooldown <= 0 ? '#ffd166' : '#77729d'; ctx.strokeRect(screenX(286), screenY(548), 58 * scale, 48 * scale);
   text(state.cooldown <= 0 ? '冲刺' : `${Math.ceil(state.cooldown)}`, 315, 579, 15, '#ffd166', 'center');
