@@ -21,7 +21,7 @@ const state = {
   score: 0, best: saved.best || 0, count: 0, combo: 0, radius: 10,
   x: MAP / 2, z: MAP / 2, vx: 0, vz: 0, dash: 0, cooldown: 0,
   elapsed: 0, last: Date.now(), objects: [], stars: 0, choices: [],
-  paused: false, feedback: '', feedbackUntil: 0, seed: 1, powers: saved.powers || [],
+  paused: false, feedback: '', feedbackUntil: 0, seed: 1, powers: saved.powers || [], particles: [],
   boss: { x: 512, z: 512, hp: 3, phase: 0 }, hazard: { x: 0, z: 0, r: 0, left: 0 }, hearts: 3, opponent: 0
 };
 let touch = null;
@@ -55,13 +55,19 @@ function resetStage() {
   state.dash = 0; state.cooldown = 0; state.elapsed = 0; state.last = Date.now(); state.choices = [];
   state.hearts = 3; state.opponent = 0; state.hazard = { x: 0, z: 0, r: 0, left: 0 }; state.boss = { x: 512, z: 512, hp: 3, phase: 0 };
   state.feedback = state.mode === 'tour' ? `${info.world} · 第 ${info.id} 关` : modes[state.mode].name; state.feedbackUntil = Date.now() + 1400;
-  state.seed = info.id * 9176 + 41; state.objects = [];
+  state.seed = info.id * 9176 + 41; state.objects = []; state.particles = [];
   for (let i = 0; i < 260; i++) {
     const x = 24 + random() * (MAP - 48), z = 24 + random() * (MAP - 48);
     const distance = Math.hypot(x - state.x, z - state.z);
     const q = random();
     const kind = distance < 90 ? 0 : q < 0.3 ? 0 : q < 0.52 ? 1 : q < 0.7 ? 2 : q < 0.9 ? 3 : 4;
     state.objects.push({ x, z, kind, sink: 0, hue: Math.floor(random() * 5) });
+  }
+}
+function burst(x, y, color, amount = 12, label = '') {
+  for (let i = 0; i < amount; i++) {
+    const angle = random() * Math.PI * 2, speed = 30 + random() * 90;
+    state.particles.push({ x, y, vx: Math.cos(angle) * speed, vz: Math.sin(angle) * speed, life: 0.55 + random() * 0.45, max: 0.55 + random() * 0.45, size: 2 + random() * 4, color, label: i === 0 ? label : '' });
   }
 }
 function start() { resetStage(); }
@@ -112,6 +118,10 @@ function move(inputX, inputY) {
   touch = { x: Math.max(0, Math.min(W, x)), y: Math.max(95, Math.min(535, y)) };
 }
 function update(dt) {
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const p = state.particles[i]; p.life -= dt; p.x += p.vx * dt; p.y = (p.y || 0) + p.vz * dt; p.vz += 42 * dt;
+    if (p.life <= 0) state.particles.splice(i, 1);
+  }
   if (state.screen !== 'play' || state.paused || state.choices.length) return;
   const info = stage(); state.elapsed += dt;
   state.cooldown = Math.max(0, state.cooldown - dt); state.dash = Math.max(0, state.dash - dt);
@@ -150,6 +160,7 @@ function update(dt) {
     object.sink = 0.01; state.count += 1; state.combo += 1; state.lastBite = state.elapsed;
     const gain = 10 * (object.kind + 1) + Math.min(20, state.combo - 1) + (state.powers.includes(5) ? 14 : 0) + (state.powers.includes(7) ? state.combo * 2 : 0) + (object.kind >= 3 && state.powers.includes(10) ? 35 : 0);
     state.score += gain; state.radius = Math.min(78, state.radius + 0.24 + object.kind * 0.05);
+    burst(object.x, object.z, ['#ffe27a', '#62e6a8', '#68b9ff', '#ffb27d', '#cc8cff'][object.kind], object.kind >= 3 ? 18 : 11, `+${gain}`);
     if (state.powers.includes(4)) state.radius = Math.min(78, state.radius + 0.07);
     state.feedback = `吞噬 +${gain}`; state.feedbackUntil = Date.now() + 450;
     maybeEvolve();
@@ -173,7 +184,9 @@ function update(dt) {
   if (state.elapsed >= timeLimit) fail();
 }
 function drawObject(object, cameraX, cameraZ, color) {
-  const x = 180 + (object.x - cameraX) * 0.58, y = 315 + (object.z - cameraZ) * 0.58;
+  const pull = object.sink ? Math.min(1, object.sink * 1.25) : 0;
+  const drawX = object.x + (cameraX - object.x) * pull, drawZ = object.z + (cameraZ - object.z) * pull;
+  const x = 180 + (drawX - cameraX) * 0.58, y = 315 + (drawZ - cameraZ) * 0.58;
   if (x < -30 || x > 390 || y < 80 || y > 560) return;
   const size = Math.max(7, sizes[object.kind] * 0.9) * (1 - object.sink);
   const px = screenX(x), py = screenY(y), r = size * scale;
@@ -215,6 +228,7 @@ function drawWorld() {
   const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
   bg.addColorStop(0, info.biome % 2 ? '#17153d' : '#071a35'); bg.addColorStop(0.58, '#090f25'); bg.addColorStop(1, '#050817');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  drawTheme(info.biome);
   ctx.save();
   for (let i = 0; i < 34; i++) {
     const sx = screenX((i * 83 + info.id * 19) % 360), sy = screenY(116 + ((i * 47 + info.id * 11) % 410));
@@ -228,6 +242,7 @@ function drawWorld() {
   for (let x = -500; x <= 500; x += 64) { ctx.beginPath(); ctx.moveTo(screenX(180 + x * 0.58), screenY(90)); ctx.lineTo(screenX(180 + x * 0.58), screenY(560)); ctx.stroke(); }
   for (let z = -500; z <= 500; z += 64) { ctx.beginPath(); ctx.moveTo(screenX(0), screenY(315 + z * 0.58)); ctx.lineTo(screenX(360), screenY(315 + z * 0.58)); ctx.stroke(); }
   for (const object of state.objects) if (!object.sink || object.sink < 1) drawObject(object, cameraX, cameraZ, info.color);
+  drawParticles(cameraX, cameraZ);
   if (state.hazard.left > 0) {
     const hx = 180 + (state.hazard.x - cameraX) * 0.58, hy = 315 + (state.hazard.z - cameraZ) * 0.58;
     ctx.strokeStyle = '#ff436e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(screenX(hx), screenY(hy), state.hazard.r * 0.58 * scale, 0, Math.PI * 2); ctx.stroke();
@@ -240,6 +255,10 @@ function drawWorld() {
   }
   const playerX = screenX(180), playerY = screenY(315), pr = Math.max(13, state.radius * 0.82) * scale;
   ctx.save();
+  ctx.globalAlpha = 0.28 + Math.sin(state.elapsed * 4) * 0.08;
+  ctx.strokeStyle = '#d9c7ff'; ctx.lineWidth = Math.max(1, 2 * scale); ctx.beginPath();
+  ctx.arc(playerX, playerY, pr * (1.42 + Math.sin(state.elapsed * 3) * 0.06), 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = 1;
   ctx.shadowColor = '#9c6bff'; ctx.shadowBlur = 22 * scale;
   ctx.fillStyle = '#a87cff'; ctx.beginPath(); ctx.arc(playerX, playerY, pr * 1.18, 0, Math.PI * 2); ctx.fill();
   ctx.shadowBlur = 0;
@@ -264,6 +283,43 @@ function drawWorld() {
   text(state.cooldown <= 0 ? '冲刺' : `${Math.ceil(state.cooldown)}`, 315, 579, 15, '#ffd166', 'center');
   if (state.combo > 1) text(`连击 x${state.combo}`, 18, 108, 12, '#ffd166');
   if (state.feedback && state.feedbackUntil > Date.now()) text(state.feedback, 180, 140, 16, '#eaf4ff', 'center');
+}
+function drawTheme(biome) {
+  const theme = [
+    ['#6df9ff', '#ffdc7a'], ['#ff4da6', '#6742ff'], ['#45e0bd', '#ffe27a'], ['#b7f6ff', '#6b8cff'],
+    ['#ff784b', '#ffcc66'], ['#2f92b7', '#9de7ff'], ['#ff69ae', '#8cff6a'], ['#8a6cff', '#55eaff'],
+    ['#54fff1', '#9b7cff'], ['#ffae31', '#ff5e66'], ['#63eeff', '#d7bcff'], ['#ff86ca', '#7fe8ff'],
+    ['#75f9ad', '#8ad7ff'], ['#d7bcff', '#ff86ca'], ['#44cfec', '#ffb15c']
+  ][biome] || ['#7fe8ff', '#d7bcff'];
+  const cx = screenX(180), cy = screenY(300);
+  ctx.save(); ctx.globalAlpha = 0.16;
+  const nebula = ctx.createRadialGradient(cx, cy, 0, cx, cy, 210 * scale);
+  nebula.addColorStop(0, theme[0]); nebula.addColorStop(1, 'transparent'); ctx.fillStyle = nebula; ctx.beginPath(); ctx.arc(cx, cy, 230 * scale, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.28; ctx.strokeStyle = theme[1]; ctx.lineWidth = 2 * scale;
+  if (biome === 0 || biome === 2 || biome === 6) {
+    ctx.beginPath(); ctx.moveTo(0, screenY(470));
+    for (let i = 0; i <= 12; i++) ctx.lineTo(screenX(i * 30), screenY(455 - Math.sin(i * 1.7 + state.elapsed * 0.12) * (biome === 6 ? 35 : 18)));
+    ctx.lineTo(canvas.width, canvas.height); ctx.lineTo(0, canvas.height); ctx.closePath(); ctx.fillStyle = theme[1]; ctx.fill();
+  } else if (biome === 4 || biome === 9) {
+    ctx.fillStyle = theme[0]; ctx.beginPath(); ctx.arc(screenX(304), screenY(178), 44 * scale, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = theme[1]; ctx.beginPath(); ctx.ellipse(screenX(304), screenY(178), 62 * scale, 14 * scale, -0.2, 0, Math.PI * 2); ctx.stroke();
+  } else if (biome === 8 || biome === 10 || biome === 14) {
+    ctx.strokeStyle = theme[0]; ctx.lineWidth = 1.5 * scale;
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(screenX(180), screenY(290), (115 + i * 22) * scale, i * 0.5, Math.PI * 1.55 + i * 0.25); ctx.stroke(); }
+  } else {
+    ctx.fillStyle = theme[0]; ctx.globalAlpha = 0.2;
+    for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(screenX(38 + i * 82), screenY(185 + (i % 2) * 80), (24 + i * 4) * scale, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.restore();
+}
+function drawParticles(cameraX, cameraZ) {
+  for (const p of state.particles) {
+    const x = 180 + (p.x - cameraX) * 0.58, y = 315 + (p.y - cameraZ) * 0.58;
+    if (x < -20 || x > 380 || y < 70 || y > 570) continue;
+    const alpha = Math.max(0, p.life / p.max); ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 8 * scale;
+    ctx.beginPath(); ctx.arc(screenX(x), screenY(y), Math.max(1, p.size * scale * alpha), 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    if (p.label && alpha > 0.45) text(p.label, x, y - 16, 11, '#fff4cf', 'center');
+  }
 }
 function drawOverlay(title, subtitle, color = '#7fe8ff') {
   ctx.fillStyle = '#071329'; ctx.fillRect(0, 0, canvas.width, canvas.height);
