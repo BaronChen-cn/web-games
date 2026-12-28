@@ -2,7 +2,7 @@
   "game": "吞噬宇宙",
   "projectRoot": "wechatgame/pocket-cosmos",
   "compileType": "game",
-  "appId": "wx7b9931f4b68ac49e",
+  "appId": "wx7fb717cc7c079bcc",
   "cloudEnv": "collective-manatee-d0cdj182e1937",
   "cloudFunctions": ["cosmos-save-profile", "cosmos-submit-score", "cosmos-leaderboard"],
   "collections": ["cosmos_profiles", "cosmos_scores"],
