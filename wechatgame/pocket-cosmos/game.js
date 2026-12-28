@@ -7,6 +7,7 @@ const sizes = [4, 8, 13, 23, 40];
 const levels = require('./levels');
 const skills = require('./skills');
 const modes = require('./modes');
+const social = require('./social');
 const system = wx.getSystemInfoSync();
 const canvas = wx.createCanvas();
 const ctx = canvas.getContext('2d');
@@ -92,6 +93,7 @@ function move(inputX, inputY) {
   const center = (system.windowWidth - W * scale) / 2;
   const x = (inputX - center) / scale;
   const y = inputY / scale;
+  if (x > 292 && y < 70) { social.share({ level: state.level, mode: state.mode, score: state.score }); return; }
   if (x > 286 && y > 548) {
     if (state.cooldown <= 0) { state.dash = 1.1 + (state.powers.includes(6) ? 0.4 : 0); state.cooldown = Math.max(2.5, 5 - (state.powers.includes(3) ? 1.5 : 0)); }
     return;
@@ -187,6 +189,7 @@ function drawWorld() {
   ctx.fillStyle = '#ffdf68'; ctx.beginPath(); ctx.arc(screenX(180), screenY(315), Math.max(8, state.radius * 0.72 * scale), 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#fff2a8'; ctx.lineWidth = 2; ctx.stroke();
   text('吞噬宇宙', 18, 34, 18); text(state.mode === 'tour' ? `第 ${info.id}/150 关 · ${info.world}` : `${modes[state.mode].name} · 波次 ${state.wave}`, 18, 60, 13, info.color);
+  text('分享', 342, 34, 12, '#9bb9de', 'right');
   text(`吞噬 ${state.count}/${state.mode === 'race' ? state.opponent : info.goal}`, 18, 84, 13, '#ffd166'); text(`星尘 ${state.score}`, 342, 84, 13, '#eaf4ff', 'right');
   text(`体型 ${Math.floor(state.radius)}  ·  ${state.mode === 'survival' ? state.hearts + '♥' : state.mode === 'race' ? Math.max(0, Math.ceil(90 - state.elapsed)) + 's' : Math.max(0, Math.ceil(info.time - state.elapsed)) + 's'}`, 342, 108, 12, '#9bb9de', 'right');
   ctx.fillStyle = '#241f52'; ctx.fillRect(screenX(286), screenY(548), 58 * scale, 48 * scale);
@@ -205,8 +208,8 @@ function draw() {
     drawOverlay('吞噬宇宙', '从一粒星尘成长到整座城市'); text(`当前进度 ${state.level}/150 关`, 180, 300, 14, '#9bb9de', 'center');
     Object.keys(modes).forEach((key, i) => { ctx.fillStyle = '#211e4b'; ctx.fillRect(screenX(30), screenY(330 + i * 58), 300 * scale, 44 * scale); text(modes[key].name, 48, 358 + i * 58, 15, modes[key].color); text(modes[key].desc, 320, 358 + i * 58, 11, '#9bb9de', 'right'); });
   }
-  else if (state.screen === 'win') { drawOverlay('过关!', `第 ${Math.max(1, state.level - 1)} 关完成 · 得分 ${state.score}`, '#ffd166'); text('点击进入下一关', 180, 365, 20, '#7fe8ff', 'center'); }
-  else if (state.screen === 'fail') { drawOverlay('时间到', `本关吞噬 ${state.count} 个目标`, '#ff9d8c'); text('点击重试', 180, 365, 20, '#7fe8ff', 'center'); }
+  else if (state.screen === 'win') { drawOverlay('过关!', `第 ${Math.max(1, state.level - 1)} 关完成 · 得分 ${state.score}`, '#ffd166'); text('点击进入下一关', 180, 365, 20, '#7fe8ff', 'center'); text('分享成绩', 180, 405, 14, '#9bb9de', 'center'); }
+  else if (state.screen === 'fail') { drawOverlay('时间到', `本关吞噬 ${state.count} 个目标`, '#ff9d8c'); text('点击重试', 180, 365, 20, '#7fe8ff', 'center'); text('分享成绩', 180, 405, 14, '#9bb9de', 'center'); }
   if (state.paused && state.screen === 'play') { ctx.fillStyle = '#071329cc'; ctx.fillRect(0, 0, canvas.width, canvas.height); text('已暂停', 180, 290, 28, '#7fe8ff', 'center'); text('回到微信继续吞噬', 180, 325, 14, '#9bb9de', 'center'); }
   if (state.choices.length) {
     ctx.fillStyle = '#071329ee'; ctx.fillRect(0, screenY(165), canvas.width, screenY(300));
@@ -219,8 +222,8 @@ function draw() {
 }
 function tap(x, y) {
   if (state.screen === 'menu') { const logicalY = y / scale; const keys = Object.keys(modes); const index = Math.floor((logicalY - 330) / 58); chooseMode(keys[index] || 'tour'); return; }
-  if (state.screen === 'win') { nextStage(); return; }
-  if (state.screen === 'fail') { resetStage(); return; }
+  if (state.screen === 'win') { if (y / scale > 390) social.share({ level: state.level - 1, mode: state.mode, score: state.score }); else nextStage(); return; }
+  if (state.screen === 'fail') { if (y / scale > 390) social.share({ level: state.level, mode: state.mode, score: state.score }); else resetStage(); return; }
   if (state.choices.length) {
     const logicalX = (x - (system.windowWidth - W * scale) / 2) / scale;
     const index = logicalX < 130 ? 0 : logicalX < 240 ? 1 : 2; choose(index); return;
@@ -232,5 +235,7 @@ wx.onTouchMove(e => { const p = e.touches && e.touches[0]; if (p) move(p.clientX
 wx.onTouchEnd(() => { touch = null; });
 wx.onHide(() => { if (state.screen === 'play') state.paused = true; });
 wx.onShow(() => { state.last = Date.now(); });
+social.init();
+social.login(() => {});
 function frame() { const now = Date.now(); const dt = Math.min(0.05, (now - state.last) / 1000); state.last = now; update(dt); draw(); state.raf = requestAnimationFrame(frame); }
 frame();

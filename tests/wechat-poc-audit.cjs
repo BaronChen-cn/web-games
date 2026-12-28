@@ -5,7 +5,7 @@ const files = fs.readdirSync(root);
 for (const required of ['game.json', 'game.js', 'project.config.json', 'README.md']) {
   if (!files.includes(required)) throw new Error(`missing ${required}`);
 }
-if (!files.includes('levels.js') || !files.includes('skills.js') || !files.includes('modes.js')) throw new Error('missing game data');
+if (!files.includes('levels.js') || !files.includes('skills.js') || !files.includes('modes.js') || !files.includes('social.js')) throw new Error('missing game data');
 const source = fs.readFileSync(path.join(root, 'game.js'), 'utf8');
 for (const forbidden of ['document.', 'localStorage', 'fetch(', 'AudioContext']) {
   if (source.includes(forbidden)) throw new Error(`browser API found: ${forbidden}`);
@@ -19,5 +19,7 @@ const skills = require(path.join(root, 'skills.js'));
 if (skills.length < 12) throw new Error('skill catalog incomplete');
 const modes = require(path.join(root, 'modes.js'));
 if (!['tour', 'endless', 'survival', 'duel', 'race'].every(mode => modes[mode])) throw new Error('mode catalog incomplete');
+const social = fs.readFileSync(path.join(root, 'social.js'), 'utf8');
+if (!social.includes('shareAppMessage') || !social.includes('wx.login')) throw new Error('social integration missing');
 if (!source.includes('吞噬宇宙') || !source.includes('state.radius')) throw new Error('devour loop missing');
 console.log(JSON.stringify({ ok: true, files: files.length, gameJsBytes: bytes, worlds: levels.worlds.length, stages: 150, skills: skills.length, modes: Object.keys(modes).length, orientation: config.deviceOrientation }));
