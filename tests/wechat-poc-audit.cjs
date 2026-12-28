@@ -5,7 +5,7 @@ const files = fs.readdirSync(root);
 for (const required of ['game.json', 'game.js', 'project.config.json', 'README.md']) {
   if (!files.includes(required)) throw new Error(`missing ${required}`);
 }
-if (!files.includes('levels.js')) throw new Error('missing levels.js');
+if (!files.includes('levels.js') || !files.includes('skills.js')) throw new Error('missing game data');
 const source = fs.readFileSync(path.join(root, 'game.js'), 'utf8');
 for (const forbidden of ['document.', 'localStorage', 'fetch(', 'AudioContext']) {
   if (source.includes(forbidden)) throw new Error(`browser API found: ${forbidden}`);
@@ -15,5 +15,7 @@ if (!['portrait', 'landscape'].includes(config.deviceOrientation)) throw new Err
 const bytes = fs.statSync(path.join(root, 'game.js')).size;
 const levels = require(path.join(root, 'levels.js'));
 if (levels.worlds.length !== 15 || levels.stage(150).id !== 150) throw new Error('invalid 150-level catalog');
+const skills = require(path.join(root, 'skills.js'));
+if (skills.length < 12) throw new Error('skill catalog incomplete');
 if (!source.includes('吞噬宇宙') || !source.includes('state.radius')) throw new Error('devour loop missing');
-console.log(JSON.stringify({ ok: true, files: files.length, gameJsBytes: bytes, worlds: levels.worlds.length, stages: 150, orientation: config.deviceOrientation }));
+console.log(JSON.stringify({ ok: true, files: files.length, gameJsBytes: bytes, worlds: levels.worlds.length, stages: 150, skills: skills.length, orientation: config.deviceOrientation }));

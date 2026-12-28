@@ -5,6 +5,7 @@ const MAP = 1024;
 const SAVE_KEY = 'devour_cosmos_wechat_v1';
 const sizes = [4, 8, 13, 23, 40];
 const levels = require('./levels');
+const skills = require('./skills');
 const system = wx.getSystemInfoSync();
 const canvas = wx.createCanvas();
 const ctx = canvas.getContext('2d');
@@ -17,7 +18,7 @@ const state = {
   score: 0, best: saved.best || 0, count: 0, combo: 0, radius: 10,
   x: MAP / 2, z: MAP / 2, vx: 0, vz: 0, dash: 0, cooldown: 0,
   elapsed: 0, last: Date.now(), objects: [], stars: 0, choices: [],
-  paused: false, feedback: '', feedbackUntil: 0, seed: 1,
+  paused: false, feedback: '', feedbackUntil: 0, seed: 1, powers: saved.powers || [],
   boss: { x: 512, z: 512, hp: 3, phase: 0 }
 };
 let touch = null;
@@ -33,7 +34,7 @@ function random() {
   return state.seed / 4294967296;
 }
 function save() {
-  wx.setStorageSync(SAVE_KEY, { level: state.level, best: state.best });
+  wx.setStorageSync(SAVE_KEY, { level: state.level, best: state.best, powers: state.powers });
 }
 function resetStage() {
   const info = stage();
@@ -51,7 +52,7 @@ function resetStage() {
   }
 }
 function start() { resetStage(); }
-function newGame() { state.level = 1; save(); resetStage(); }
+function newGame() { state.level = 1; state.powers = []; save(); resetStage(); }
 function nextStage() { if (state.level < 150) state.level += 1; save(); resetStage(); }
 function fail() { state.screen = 'fail'; state.paused = false; }
 function win() {
@@ -62,17 +63,26 @@ function win() {
 function choose(index) {
   if (!state.choices.length) return;
   const selected = state.choices[index];
-  if (selected === 0) state.radius += 5;
-  if (selected === 1) state.cooldown = 0;
-  if (selected === 2) state.score += 300;
+  if (selected === undefined) return;
+  if (!state.powers.includes(selected)) state.powers.push(selected);
+  if (selected === 0) state.radius += 8;
+  if (selected === 4) state.radius += 5;
+  if (selected === 8) state.stageTimeBonus = 8;
+  if (selected === 9) state.radius += 5;
+  if (selected === 3) state.cooldown = 0;
+  if (selected === 5) state.score += 300;
+  save();
   state.choices = [];
-  state.feedback = ['引力范围扩大', '冲刺已充能', '星尘奖励 +300'][index];
+  state.feedback = skills[selected].name;
   state.feedbackUntil = Date.now() + 1000;
 }
 function maybeEvolve() {
   const thresholds = [8, 32, 80];
   const idx = thresholds.indexOf(state.count);
-  if (idx >= 0 && !state.choices.length) state.choices = [0, 1, 2];
+  if (idx >= 0 && !state.choices.length) {
+    const pool = skills.map((_, i) => i).filter(i => !state.powers.includes(i));
+    state.choices = pool.sort(() => random() - 0.5).slice(0, 3);
+  }
 }
 function move(inputX, inputY) {
   if (state.screen !== 'play' || state.paused || state.choices.length) return;
@@ -80,7 +90,7 @@ function move(inputX, inputY) {
   const x = (inputX - center) / scale;
   const y = inputY / scale;
   if (x > 286 && y > 548) {
-    if (state.cooldown <= 0) { state.dash = 1.1; state.cooldown = 5; }
+    if (state.cooldown <= 0) { state.dash = 1.1 + (state.powers.includes(6) ? 0.4 : 0); state.cooldown = Math.max(2.5, 5 - (state.powers.includes(3) ? 1.5 : 0)); }
     return;
   }
   touch = { x: Math.max(0, Math.min(W, x)), y: Math.max(95, Math.min(535, y)) };
@@ -96,18 +106,24 @@ function update(dt) {
   } else {
     state.vx *= 0.94; state.vz *= 0.94;
   }
-  const speed = state.dash > 0 ? 1.85 : 1;
+  const ice = info.biome === 3 && state.dash <= 0 ? 0.62 : 1;
+  const current = info.biome === 5 ? Math.sin(state.elapsed * 0.9) * 0.18 : 0;
+  const pulse = info.biome === 9 && state.elapsed % 10 >= 6 ? 1.28 : 1;
+  const crosswind = info.biome === 13 && state.dash <= 0 ? Math.sin(state.elapsed * 1.5) * 0.16 : 0;
+  const speed = (state.dash > 0 ? 1.85 : 1) * (state.powers.includes(1) ? 1.18 : 1) * ice * pulse;
   state.x = Math.max(8, Math.min(MAP - 8, state.x + state.vx * dt * speed));
-  state.z = Math.max(8, Math.min(MAP - 8, state.z + state.vz * dt * speed));
+  state.z = Math.max(8, Math.min(MAP - 8, state.z + (state.vz + crosswind * 100) * dt * speed));
   if (state.combo && state.elapsed - (state.lastBite || 0) > 2) state.combo = 0;
   for (const object of state.objects) {
     if (object.sink) { object.sink = Math.min(1, object.sink + dt * 3); continue; }
-    const limit = state.radius + (state.dash > 0 ? 10 : 0);
-    if (sizes[object.kind] > limit) continue;
+    const limit = state.radius + (state.powers.includes(0) ? 8 : 0) + (state.dash > 0 ? 10 : 0);
+    const crushLimit = limit + (state.powers.includes(2) ? 6 : 0);
+    if (sizes[object.kind] > crushLimit) continue;
     if (Math.hypot(object.x - state.x, object.z - state.z) > limit + sizes[object.kind]) continue;
     object.sink = 0.01; state.count += 1; state.combo += 1; state.lastBite = state.elapsed;
-    const gain = 10 * (object.kind + 1) + Math.min(20, state.combo - 1);
+    const gain = 10 * (object.kind + 1) + Math.min(20, state.combo - 1) + (state.powers.includes(5) ? 14 : 0) + (state.powers.includes(7) ? state.combo * 2 : 0) + (object.kind >= 3 && state.powers.includes(10) ? 35 : 0);
     state.score += gain; state.radius = Math.min(78, state.radius + 0.24 + object.kind * 0.05);
+    if (state.powers.includes(4)) state.radius = Math.min(78, state.radius + 0.07);
     state.feedback = `吞噬 +${gain}`; state.feedbackUntil = Date.now() + 450;
     maybeEvolve();
   }
@@ -120,7 +136,8 @@ function update(dt) {
     }
     if (state.boss.hp <= 0) win();
   } else if (state.count >= info.goal) win();
-  if (state.elapsed >= info.time) fail();
+  const timeLimit = info.time + (state.powers.includes(8) ? 8 : 0);
+  if (state.elapsed >= timeLimit) fail();
 }
 function drawObject(object, cameraX, cameraZ, color) {
   const x = 180 + (object.x - cameraX) * 0.58, y = 315 + (object.z - cameraZ) * 0.58;
@@ -166,9 +183,9 @@ function draw() {
   if (state.choices.length) {
     ctx.fillStyle = '#071329ee'; ctx.fillRect(0, screenY(165), canvas.width, screenY(300));
     text('选择进化', 180, 205, 24, '#7fe8ff', 'center');
-    ['引力范围扩大', '冲刺立即充能', '星尘奖励 +300'].forEach((label, i) => {
+    state.choices.map(i => skills[i]).forEach((skill, i) => {
       ctx.fillStyle = '#211e4b'; ctx.fillRect(screenX(24 + i * 106), screenY(255), 94 * scale, 125 * scale);
-      text(`${i + 1}`, 71 + i * 106, 290, 24, '#ffd166', 'center'); text(label, 71 + i * 106, 330, 12, '#eaf4ff', 'center');
+      text(`${i + 1}`, 71 + i * 106, 290, 24, skill.color, 'center'); text(skill.name, 71 + i * 106, 326, 12, '#eaf4ff', 'center'); text(skill.desc, 71 + i * 106, 348, 10, '#9bb9de', 'center');
     });
   }
 }
