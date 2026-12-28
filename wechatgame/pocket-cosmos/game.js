@@ -8,6 +8,7 @@ const levels = require('./levels');
 const skills = require('./skills');
 const modes = require('./modes');
 const social = require('./social');
+const cloud = require('./cloud');
 const system = wx.getSystemInfoSync();
 const canvas = wx.createCanvas();
 const ctx = canvas.getContext('2d');
@@ -37,6 +38,7 @@ function random() {
 }
 function save() {
   wx.setStorageSync(SAVE_KEY, { level: state.level, best: state.best, powers: state.powers });
+  cloud.persist({ level: state.level, best: state.best, powers: state.powers });
 }
 function resetStage() {
   const info = stage();
@@ -63,6 +65,7 @@ function win() {
   state.screen = 'win'; state.paused = false; state.best = Math.max(state.best, state.score);
   if (state.level >= saved.level) state.level = Math.min(150, state.level + 1);
   save();
+  cloud.submitScore(state.score);
 }
 function choose(index) {
   if (!state.choices.length) return;
@@ -237,5 +240,6 @@ wx.onHide(() => { if (state.screen === 'play') state.paused = true; });
 wx.onShow(() => { state.last = Date.now(); });
 social.init();
 social.login(() => {});
+cloud.init();
 function frame() { const now = Date.now(); const dt = Math.min(0.05, (now - state.last) / 1000); state.last = now; update(dt); draw(); state.raf = requestAnimationFrame(frame); }
 frame();
