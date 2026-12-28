@@ -1,0 +1,19 @@
+wechatgame/pocket-cosmos/game.js
+  s_0402593bb218d3::t_31cc8b1fae6fc9 35-42,178-211,215-225,241-257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "b1ccd54209a5305619ee38e629b86236a90396f6",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
