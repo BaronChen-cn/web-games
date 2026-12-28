@@ -1,0 +1,9 @@
+{
+  "description": "Pocket Cosmos 微信小游戏平台验证",
+  "packOptions": { "ignore": [{ "value": "README.md", "type": "file" }] },
+  "setting": { "es6": true, "postcss": true, "minified": true, "urlCheck": false },
+  "compileType": "game",
+  "libVersion": "3.8.0",
+  "appid": "touristappid",
+  "projectname": "pocket-cosmos-wechat-poc"
+}
