@@ -40,5 +40,6 @@
   "projectname": "pocket-cosmos-wechat-poc",
   "simulatorPluginLibVersion": {},
   "isGameTourist": false,
-  "editorSetting": {}
+  "editorSetting": {},
+  "cloudfunctionRoot": "cloudfunctions"
 }
