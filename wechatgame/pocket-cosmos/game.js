@@ -1,109 +1,191 @@
-/* Pocket Cosmos native WeChat Mini Game. No DOM/BOM dependency. */
+/* 吞噬宇宙 native WeChat Mini Game migration. Canvas only. */
 const W = 360;
 const H = 640;
-const STORAGE_KEY = 'pocket_cosmos_wechat_poc';
+const MAP = 1024;
+const SAVE_KEY = 'devour_cosmos_wechat_v1';
+const sizes = [4, 8, 13, 23, 40];
 const levels = require('./levels');
-
 const system = wx.getSystemInfoSync();
 const canvas = wx.createCanvas();
 const ctx = canvas.getContext('2d');
 const scale = Math.min(system.windowWidth / W, system.windowHeight / H);
 canvas.width = system.windowWidth;
 canvas.height = system.windowHeight;
-
-const saved = wx.getStorageSync(STORAGE_KEY) || {};
+const saved = wx.getStorageSync(SAVE_KEY) || {};
 const state = {
-  score: 0, combo: 0, best: saved.best || 0, levelIndex: 0, stars: [], lane: 1,
-  started: false, over: false, paused: false, startAt: 0, elapsed: 0,
-  last: Date.now(), raf: 0, feedback: '', feedbackUntil: 0
+  screen: 'menu', level: Math.max(1, Math.min(150, saved.level || 1)),
+  score: 0, best: saved.best || 0, count: 0, combo: 0, radius: 10,
+  x: MAP / 2, z: MAP / 2, vx: 0, vz: 0, dash: 0, cooldown: 0,
+  elapsed: 0, last: Date.now(), objects: [], stars: 0, choices: [],
+  paused: false, feedback: '', feedbackUntil: 0, seed: 1,
+  boss: { x: 512, z: 512, hp: 3, phase: 0 }
 };
-
-function currentLevel() { return levels[state.levelIndex]; }
-function dprX(x) { return x * scale + (system.windowWidth - W * scale) / 2; }
-function dprY(y) { return y * scale; }
+let touch = null;
+function stage() { return levels.stage(state.level); }
+function screenX(x) { return x * scale + (system.windowWidth - W * scale) / 2; }
+function screenY(y) { return y * scale; }
 function text(value, x, y, size, color = '#eaf4ff', align = 'left') {
   ctx.fillStyle = color; ctx.font = `${Math.round(size * scale)}px sans-serif`; ctx.textAlign = align;
-  ctx.fillText(value, dprX(x), dprY(y));
+  ctx.fillText(value, screenX(x), screenY(y));
 }
-function reset() {
-  state.score = 0; state.combo = 0; state.stars = []; state.lane = 1;
-  state.levelIndex = 0; state.started = true; state.over = false; state.paused = false;
-  state.startAt = Date.now(); state.last = Date.now(); state.feedback = '';
+function random() {
+  state.seed = (Math.imul(1664525, state.seed) + 1013904223) >>> 0;
+  return state.seed / 4294967296;
 }
-function spawn() {
-  const level = currentLevel();
-  state.stars.push({
-    lane: Math.floor(Math.random() * 3), y: -20,
-    speed: level.speedMin + Math.random() * (level.speedMax - level.speedMin)
-  });
+function save() {
+  wx.setStorageSync(SAVE_KEY, { level: state.level, best: state.best });
 }
-function finish() {
-  state.over = true; state.paused = false;
-  if (state.score > state.best) {
-    state.best = state.score;
-    wx.setStorageSync(STORAGE_KEY, { best: state.best });
+function resetStage() {
+  const info = stage();
+  state.screen = 'play'; state.paused = false; state.score = 0; state.count = 0; state.combo = 0;
+  state.radius = 10; state.x = MAP / 2; state.z = MAP / 2; state.vx = 0; state.vz = 0;
+  state.dash = 0; state.cooldown = 0; state.elapsed = 0; state.last = Date.now(); state.choices = [];
+  state.feedback = `${info.world} · 第 ${info.id} 关`; state.feedbackUntil = Date.now() + 1400;
+  state.seed = info.id * 9176 + 41; state.objects = [];
+  for (let i = 0; i < 260; i++) {
+    const x = 24 + random() * (MAP - 48), z = 24 + random() * (MAP - 48);
+    const distance = Math.hypot(x - state.x, z - state.z);
+    const q = random();
+    const kind = distance < 90 ? 0 : q < 0.3 ? 0 : q < 0.52 ? 1 : q < 0.7 ? 2 : q < 0.9 ? 3 : 4;
+    state.objects.push({ x, z, kind, sink: 0, hue: Math.floor(random() * 5) });
   }
 }
-function advanceLevelIfNeeded() {
-  if (state.levelIndex >= levels.length - 1) return;
-  if (state.elapsed >= currentLevel().duration) {
-    state.levelIndex += 1;
-    state.feedback = `进入 ${currentLevel().name}`;
-    state.feedbackUntil = Date.now() + 1400;
+function start() { resetStage(); }
+function newGame() { state.level = 1; save(); resetStage(); }
+function nextStage() { if (state.level < 150) state.level += 1; save(); resetStage(); }
+function fail() { state.screen = 'fail'; state.paused = false; }
+function win() {
+  state.screen = 'win'; state.paused = false; state.best = Math.max(state.best, state.score);
+  if (state.level >= saved.level) state.level = Math.min(150, state.level + 1);
+  save();
+}
+function choose(index) {
+  if (!state.choices.length) return;
+  const selected = state.choices[index];
+  if (selected === 0) state.radius += 5;
+  if (selected === 1) state.cooldown = 0;
+  if (selected === 2) state.score += 300;
+  state.choices = [];
+  state.feedback = ['引力范围扩大', '冲刺已充能', '星尘奖励 +300'][index];
+  state.feedbackUntil = Date.now() + 1000;
+}
+function maybeEvolve() {
+  const thresholds = [8, 32, 80];
+  const idx = thresholds.indexOf(state.count);
+  if (idx >= 0 && !state.choices.length) state.choices = [0, 1, 2];
+}
+function move(inputX, inputY) {
+  if (state.screen !== 'play' || state.paused || state.choices.length) return;
+  const center = (system.windowWidth - W * scale) / 2;
+  const x = (inputX - center) / scale;
+  const y = inputY / scale;
+  if (x > 286 && y > 548) {
+    if (state.cooldown <= 0) { state.dash = 1.1; state.cooldown = 5; }
+    return;
   }
+  touch = { x: Math.max(0, Math.min(W, x)), y: Math.max(95, Math.min(535, y)) };
+}
+function update(dt) {
+  if (state.screen !== 'play' || state.paused || state.choices.length) return;
+  const info = stage(); state.elapsed += dt;
+  state.cooldown = Math.max(0, state.cooldown - dt); state.dash = Math.max(0, state.dash - dt);
+  if (touch) {
+    const targetX = (touch.x - 180) * 2.9, targetZ = (touch.y - 315) * 2.9;
+    state.vx += (targetX - state.vx) * Math.min(1, dt * 6);
+    state.vz += (targetZ - state.vz) * Math.min(1, dt * 6);
+  } else {
+    state.vx *= 0.94; state.vz *= 0.94;
+  }
+  const speed = state.dash > 0 ? 1.85 : 1;
+  state.x = Math.max(8, Math.min(MAP - 8, state.x + state.vx * dt * speed));
+  state.z = Math.max(8, Math.min(MAP - 8, state.z + state.vz * dt * speed));
+  if (state.combo && state.elapsed - (state.lastBite || 0) > 2) state.combo = 0;
+  for (const object of state.objects) {
+    if (object.sink) { object.sink = Math.min(1, object.sink + dt * 3); continue; }
+    const limit = state.radius + (state.dash > 0 ? 10 : 0);
+    if (sizes[object.kind] > limit) continue;
+    if (Math.hypot(object.x - state.x, object.z - state.z) > limit + sizes[object.kind]) continue;
+    object.sink = 0.01; state.count += 1; state.combo += 1; state.lastBite = state.elapsed;
+    const gain = 10 * (object.kind + 1) + Math.min(20, state.combo - 1);
+    state.score += gain; state.radius = Math.min(78, state.radius + 0.24 + object.kind * 0.05);
+    state.feedback = `吞噬 +${gain}`; state.feedbackUntil = Date.now() + 450;
+    maybeEvolve();
+  }
+  if (info.boss && state.count >= info.goal) {
+    state.boss.phase += dt;
+    state.boss.x = 512 + Math.cos(state.boss.phase * 0.5) * 160;
+    state.boss.z = 512 + Math.sin(state.boss.phase * 0.7) * 130;
+    if (state.dash > 0 && Math.hypot(state.x - state.boss.x, state.z - state.boss.z) < state.radius + 44) {
+      state.boss.hp -= 1; state.dash = 0; state.score += 1500; state.feedback = '首领受到重创';
+    }
+    if (state.boss.hp <= 0) win();
+  } else if (state.count >= info.goal) win();
+  if (state.elapsed >= info.time) fail();
+}
+function drawObject(object, cameraX, cameraZ, color) {
+  const x = 180 + (object.x - cameraX) * 0.58, y = 315 + (object.z - cameraZ) * 0.58;
+  if (x < -30 || x > 390 || y < 80 || y > 560) return;
+  const size = sizes[object.kind] * 0.72 * (1 - object.sink);
+  ctx.fillStyle = [color, '#9bf6ff', '#ffd166', '#ff9d8c', '#d7bcff'][object.hue % 5];
+  ctx.beginPath(); ctx.arc(screenX(x), screenY(y), Math.max(2, size * scale), 0, Math.PI * 2); ctx.fill();
+}
+function drawWorld() {
+  const info = stage();
+  ctx.fillStyle = info.biome % 2 ? '#12112e' : '#071329'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const cameraX = state.x, cameraZ = state.z;
+  ctx.strokeStyle = info.color + '24'; ctx.lineWidth = 1;
+  for (let x = -500; x <= 500; x += 64) { ctx.beginPath(); ctx.moveTo(screenX(180 + x * 0.58), screenY(90)); ctx.lineTo(screenX(180 + x * 0.58), screenY(560)); ctx.stroke(); }
+  for (let z = -500; z <= 500; z += 64) { ctx.beginPath(); ctx.moveTo(screenX(0), screenY(315 + z * 0.58)); ctx.lineTo(screenX(360), screenY(315 + z * 0.58)); ctx.stroke(); }
+  for (const object of state.objects) if (!object.sink || object.sink < 1) drawObject(object, cameraX, cameraZ, info.color);
+  if (info.boss && state.count >= info.goal && state.boss.hp > 0) {
+    const bx = 180 + (state.boss.x - cameraX) * 0.58, by = 315 + (state.boss.z - cameraZ) * 0.58;
+    ctx.fillStyle = '#ff3253'; ctx.beginPath(); ctx.arc(screenX(bx), screenY(by), 26 * scale, 0, Math.PI * 2); ctx.fill();
+    text(`首领 ${state.boss.hp}/3`, bx, by - 34, 12, '#ffb4c4', 'center');
+  }
+  ctx.fillStyle = '#ffdf68'; ctx.beginPath(); ctx.arc(screenX(180), screenY(315), Math.max(8, state.radius * 0.72 * scale), 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#fff2a8'; ctx.lineWidth = 2; ctx.stroke();
+  text('吞噬宇宙', 18, 34, 18); text(`第 ${info.id}/150 关 · ${info.world}`, 18, 60, 13, info.color);
+  text(`吞噬 ${state.count}/${info.goal}`, 18, 84, 13, '#ffd166'); text(`星尘 ${state.score}`, 342, 84, 13, '#eaf4ff', 'right');
+  text(`体型 ${Math.floor(state.radius)}  ·  ${Math.max(0, Math.ceil(info.time - state.elapsed))}s`, 342, 108, 12, '#9bb9de', 'right');
+  ctx.fillStyle = '#241f52'; ctx.fillRect(screenX(286), screenY(548), 58 * scale, 48 * scale);
+  ctx.strokeStyle = state.cooldown <= 0 ? '#ffd166' : '#77729d'; ctx.strokeRect(screenX(286), screenY(548), 58 * scale, 48 * scale);
+  text(state.cooldown <= 0 ? '冲刺' : `${Math.ceil(state.cooldown)}`, 315, 579, 15, '#ffd166', 'center');
+  if (state.combo > 1) text(`连击 x${state.combo}`, 18, 108, 12, '#ffd166');
+  if (state.feedback && state.feedbackUntil > Date.now()) text(state.feedback, 180, 140, 16, '#eaf4ff', 'center');
+}
+function drawOverlay(title, subtitle, color = '#7fe8ff') {
+  ctx.fillStyle = '#071329'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  text(title, 180, 230, 32, color, 'center'); text(subtitle, 180, 270, 14, '#9bb9de', 'center');
 }
 function draw() {
-  const level = currentLevel();
-  ctx.fillStyle = '#071329'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const offset = (system.windowWidth - W * scale) / 2;
-  ctx.save(); ctx.translate(offset, 0); ctx.scale(scale, scale);
-  ctx.strokeStyle = '#17396b'; ctx.lineWidth = 2;
-  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(60 + i * 80, 0); ctx.lineTo(60 + i * 80, H); ctx.stroke(); }
-  for (const star of state.stars) {
-    ctx.fillStyle = level.color; ctx.beginPath(); ctx.arc(100 + star.lane * 80, star.y, 10, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(100 + state.lane * 80, 555, 18, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-  text('POCKET COSMOS · 微信验证版', 18, 34, 16);
-  text(`星尘 ${state.score}`, 18, 62, 14, '#ffd166');
-  text(`最佳 ${state.best}`, 342, 62, 14, '#9bb9de', 'right');
-  text(`关卡 ${level.id} · ${level.name}`, 18, 88, 12, level.color);
-  if (state.combo > 1) text(`连击 x${state.combo}`, 342, 88, 12, '#ffd166', 'right');
-  if (!state.started) { text('点击开始', 180, 290, 28, '#7fe8ff', 'center'); text('左右滑动或点击三条轨道', 180, 325, 14, '#9bb9de', 'center'); }
-  if (state.paused) { text('已暂停', 180, 290, 28, '#7fe8ff', 'center'); text('回到微信继续挑战', 180, 325, 14, '#9bb9de', 'center'); }
-  if (state.over) { text('本轮结束', 180, 290, 28, '#ff9d8c', 'center'); text('再次点击重新挑战', 180, 325, 14, '#9bb9de', 'center'); }
-  if (state.feedback && state.feedbackUntil > Date.now()) text(state.feedback, 180, 145, 16, '#eaf4ff', 'center');
-}
-function frame() {
-  const now = Date.now();
-  const dt = Math.min((now - state.last) / 1000, 0.05);
-  state.last = now;
-  if (state.started && !state.over && !state.paused) {
-    state.elapsed = (now - state.startAt) / 1000;
-    advanceLevelIfNeeded();
-    const level = currentLevel();
-    if (Math.random() < dt * level.spawnRate) spawn();
-    for (const star of state.stars) star.y += star.speed * dt;
-    state.stars = state.stars.filter(star => {
-      if (star.y > 540 && star.lane === state.lane) {
-        state.score += 1 + Math.min(state.combo, 4); state.combo += 1;
-        state.feedback = `+${1 + Math.min(state.combo - 1, 4)}`; state.feedbackUntil = now + 500;
-        return false;
-      }
-      if (star.y > 540 && star.lane !== state.lane) state.combo = 0;
-      return star.y < 680;
+  if (state.screen === 'play') drawWorld();
+  else if (state.screen === 'menu') { drawOverlay('吞噬宇宙', '从一粒星尘成长到整座城市'); text(`当前进度 ${state.level}/150 关`, 180, 335, 14, '#9bb9de', 'center'); text('点击开始吞噬', 180, 390, 22, '#ffd166', 'center'); }
+  else if (state.screen === 'win') { drawOverlay('过关!', `第 ${Math.max(1, state.level - 1)} 关完成 · 得分 ${state.score}`, '#ffd166'); text('点击进入下一关', 180, 365, 20, '#7fe8ff', 'center'); }
+  else if (state.screen === 'fail') { drawOverlay('时间到', `本关吞噬 ${state.count} 个目标`, '#ff9d8c'); text('点击重试', 180, 365, 20, '#7fe8ff', 'center'); }
+  if (state.paused && state.screen === 'play') { ctx.fillStyle = '#071329cc'; ctx.fillRect(0, 0, canvas.width, canvas.height); text('已暂停', 180, 290, 28, '#7fe8ff', 'center'); text('回到微信继续吞噬', 180, 325, 14, '#9bb9de', 'center'); }
+  if (state.choices.length) {
+    ctx.fillStyle = '#071329ee'; ctx.fillRect(0, screenY(165), canvas.width, screenY(300));
+    text('选择进化', 180, 205, 24, '#7fe8ff', 'center');
+    ['引力范围扩大', '冲刺立即充能', '星尘奖励 +300'].forEach((label, i) => {
+      ctx.fillStyle = '#211e4b'; ctx.fillRect(screenX(24 + i * 106), screenY(255), 94 * scale, 125 * scale);
+      text(`${i + 1}`, 71 + i * 106, 290, 24, '#ffd166', 'center'); text(label, 71 + i * 106, 330, 12, '#eaf4ff', 'center');
     });
-    if (state.elapsed >= levels.reduce((sum, item) => sum + item.duration, 0)) finish();
   }
-  draw(); state.raf = requestAnimationFrame(frame);
 }
-function tap(x) {
-  if (!state.started || state.over) { reset(); return; }
-  if (state.paused) return;
-  state.lane = Math.max(0, Math.min(2, Math.floor((x - (system.windowWidth - W * scale) / 2) / (80 * scale))));
+function tap(x, y) {
+  if (state.screen === 'menu') { start(); return; }
+  if (state.screen === 'win') { nextStage(); return; }
+  if (state.screen === 'fail') { resetStage(); return; }
+  if (state.choices.length) {
+    const logicalX = (x - (system.windowWidth - W * scale) / 2) / scale;
+    const index = logicalX < 130 ? 0 : logicalX < 240 ? 1 : 2; choose(index); return;
+  }
+  move(x, y);
 }
-wx.onTouchStart(e => { const p = e.touches && e.touches[0]; if (p) tap(p.clientX); });
-wx.onTouchMove(e => { const p = e.touches && e.touches[0]; if (p && state.started && !state.over) tap(p.clientX); });
-wx.onHide(() => { if (state.started && !state.over) state.paused = true; });
+wx.onTouchStart(e => { const p = e.touches && e.touches[0]; if (p) tap(p.clientX, p.clientY); });
+wx.onTouchMove(e => { const p = e.touches && e.touches[0]; if (p) move(p.clientX, p.clientY); });
+wx.onTouchEnd(() => { touch = null; });
+wx.onHide(() => { if (state.screen === 'play') state.paused = true; });
 wx.onShow(() => { state.last = Date.now(); });
+function frame() { const now = Date.now(); const dt = Math.min(0.05, (now - state.last) / 1000); state.last = now; update(dt); draw(); state.raf = requestAnimationFrame(frame); }
 frame();
