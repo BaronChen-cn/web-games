@@ -204,6 +204,30 @@ function drawObject(object, cameraX, cameraZ, color) {
   if (object.kind >= 2) { ctx.strokeStyle = '#ffffff88'; ctx.lineWidth = Math.max(1, scale); ctx.beginPath(); ctx.arc(px, py, r*.48, 0.3, 2.3); ctx.stroke(); }
   ctx.restore();
 }
+function drawPlayerAura(playerX, playerY, pr) {
+  const speed = Math.hypot(state.vx, state.vz);
+  const angle = Math.atan2(state.vz, state.vx || 1);
+  ctx.save();
+  ctx.translate(playerX, playerY);
+  if (speed > 8) {
+    ctx.rotate(angle);
+    const tail = ctx.createLinearGradient(-pr * 4.8, 0, pr * 0.2, 0);
+    tail.addColorStop(0, '#69eaff00'); tail.addColorStop(0.5, '#69eaff22'); tail.addColorStop(1, '#d9ffffaa');
+    ctx.fillStyle = tail;
+    ctx.beginPath(); ctx.moveTo(-pr * 4.8, 0); ctx.lineTo(-pr * 0.1, -pr * .72); ctx.lineTo(pr * .2, 0); ctx.lineTo(-pr * 0.1, pr * .72); ctx.closePath(); ctx.fill();
+    ctx.restore(); ctx.save(); ctx.translate(playerX, playerY);
+  }
+  for (let i = 0; i < 12; i++) {
+    const t = (state.elapsed * (0.22 + i * 0.008) + i / 12) % 1;
+    const orbit = pr * (1.45 + t * 1.8);
+    const a = state.elapsed * (0.7 + i * 0.03) + i * 2.4;
+    ctx.globalAlpha = (1 - t) * 0.52;
+    ctx.fillStyle = i % 3 === 0 ? '#ffe4a6' : '#8cecff';
+    ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10 * scale;
+    ctx.beginPath(); ctx.arc(Math.cos(a) * orbit, Math.sin(a) * orbit * .62, Math.max(1.2, pr * .045 * (1 - t)), 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
 function drawWorld() {
   const info = stage();
   const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
@@ -237,6 +261,7 @@ function drawWorld() {
     text(`首领 ${state.boss.hp}/3`, bx, by - 34, 12, '#ffb4c4', 'center');
   }
   const playerX = screenX(180), playerY = screenY(315), pr = Math.max(13, state.radius * 0.82) * scale;
+  drawPlayerAura(playerX, playerY, pr);
   ctx.save();
   ctx.globalAlpha = 0.28 + Math.sin(state.elapsed * 4) * 0.08;
   ctx.strokeStyle = '#d9c7ff'; ctx.lineWidth = Math.max(1, 2 * scale); ctx.beginPath();
@@ -257,6 +282,10 @@ function drawWorld() {
   if (touch) {
     ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = Math.max(1, scale); ctx.beginPath(); ctx.arc(screenX(touch.x), screenY(touch.y), 18 * scale, 0, Math.PI * 2); ctx.stroke();
   }
+  ctx.save();
+  const vignette = ctx.createRadialGradient(screenX(180), screenY(305), 90 * scale, screenX(180), screenY(305), 360 * scale);
+  vignette.addColorStop(0, '#00000000'); vignette.addColorStop(.7, '#00030b22'); vignette.addColorStop(1, '#00030bcc');
+  ctx.fillStyle = vignette; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
   ctx.save(); ctx.fillStyle = '#08152dcc'; ctx.strokeStyle = '#8ed8ff44'; ctx.lineWidth = 1 * scale; roundedRectPath(screenX(10), screenY(12), 340 * scale, 105 * scale, 18 * scale); ctx.fill(); ctx.stroke(); ctx.restore();
   ctx.save(); ctx.fillStyle = '#ffffff12'; roundedRectPath(screenX(10), screenY(18), 34 * scale, 30 * scale, 10 * scale); ctx.fill(); ctx.strokeStyle = '#bcecff55'; ctx.lineWidth = scale; ctx.stroke(); ctx.restore(); text('‹', 27, 40, 26, '#d9f3ff', 'center');
   text('星辰吞吞', 54, 34, 18); text(state.mode === 'tour' ? `第 ${info.id}/150 关 · ${info.world}` : `${modes[state.mode].name} · 波次 ${state.wave}`, 18, 60, 13, info.color);
