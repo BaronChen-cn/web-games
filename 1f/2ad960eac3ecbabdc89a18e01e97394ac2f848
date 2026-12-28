@@ -1,0 +1,25 @@
+wechatgame/pocket-cosmos/cloudfunctions/cosmos-submit-score/index.js
+  s_0402593bb218d3::t_95d733d91771be 4-7,12-14
+wechatgame/pocket-cosmos/cloudfunctions/cosmos-save-profile/index.js
+  s_0402593bb218d3::t_0996db1a049af0 4-7,9-10
+wechatgame/pocket-cosmos/game.js
+  s_0402593bb218d3::t_b787a6912c4ed4 244-250
+wechatgame/pocket-cosmos/cloud.js
+  s_0402593bb218d3::t_b7dc25f78dcacf 3,12-15,20-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "1f2ad960eac3ecbabdc89a18e01e97394ac2f848",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
