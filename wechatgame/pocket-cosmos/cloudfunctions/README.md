@@ -12,3 +12,6 @@
 - Document 插件集合：`cosmos_profiles`、`cosmos_scores`
 
 函数通过 `@cloudbase/node-sdk` 访问 Document 插件。微信小游戏真实调用会携带微信云调用上下文，CLI 的管理员模拟调用不包含该上下文，因此不能作为小游戏身份链路的最终验证。
+
+- CloudBase V2 API Key 已创建并绑定到三个函数的 `CLOUDBASE_APIKEY` 环境变量。
+- 函数在入口内使用当前调用上下文初始化 SDK，真机微信调用需要继续验证用户身份和数据库读写结果。
