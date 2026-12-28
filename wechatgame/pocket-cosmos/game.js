@@ -32,6 +32,14 @@ function text(value, x, y, size, color = '#eaf4ff', align = 'left') {
   ctx.fillStyle = color; ctx.font = `${Math.round(size * scale)}px sans-serif`; ctx.textAlign = align;
   ctx.fillText(value, screenX(x), screenY(y));
 }
+function roundedRectPath(x, y, w, h, r) {
+  const radius = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  ctx.beginPath(); ctx.moveTo(x + radius, y); ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius); ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h); ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius); ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y); ctx.closePath();
+}
 function random() {
   state.seed = (Math.imul(1664525, state.seed) + 1013904223) >>> 0;
   return state.seed / 4294967296;
@@ -167,13 +175,54 @@ function update(dt) {
 function drawObject(object, cameraX, cameraZ, color) {
   const x = 180 + (object.x - cameraX) * 0.58, y = 315 + (object.z - cameraZ) * 0.58;
   if (x < -30 || x > 390 || y < 80 || y > 560) return;
-  const size = sizes[object.kind] * 0.72 * (1 - object.sink);
-  ctx.fillStyle = [color, '#9bf6ff', '#ffd166', '#ff9d8c', '#d7bcff'][object.hue % 5];
-  ctx.beginPath(); ctx.arc(screenX(x), screenY(y), Math.max(2, size * scale), 0, Math.PI * 2); ctx.fill();
+  const size = Math.max(7, sizes[object.kind] * 0.9) * (1 - object.sink);
+  const px = screenX(x), py = screenY(y), r = size * scale;
+  const palette = ['#ffe27a', '#62e6a8', '#68b9ff', '#ffb27d', '#cc8cff'];
+  const fill = palette[object.kind];
+  ctx.save();
+  ctx.globalAlpha = Math.max(0.18, 1 - object.sink * 0.8);
+  ctx.shadowColor = fill; ctx.shadowBlur = 10 * scale;
+  ctx.fillStyle = fill; ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = Math.max(1, 1.5 * scale);
+  ctx.beginPath();
+  if (object.kind === 0) {
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r;
+      const xx = px + Math.cos(a) * rr, yy = py + Math.sin(a) * rr;
+      i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (object.kind === 1) {
+    roundedRectPath(px - r * 0.2, py - r * 0.05, r * 0.4, r * 0.9, r * 0.08); ctx.fill();
+    ctx.beginPath(); ctx.arc(px - r * 0.34, py - r * 0.2, r * 0.52, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(px + r * 0.28, py - r * 0.28, r * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (object.kind === 2) {
+    roundedRectPath(px - r * 0.9, py - r * 0.32, r * 1.8, r * 0.72, r * 0.22); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#142650'; ctx.fillRect(px - r * 0.46, py - r * 0.2, r * 0.34, r * 0.18); ctx.fillRect(px + r * 0.12, py - r * 0.2, r * 0.34, r * 0.18);
+    ctx.fillStyle = '#17203d'; ctx.beginPath(); ctx.arc(px - r * 0.55, py + r * 0.35, r * 0.18, 0, Math.PI * 2); ctx.arc(px + r * 0.55, py + r * 0.35, r * 0.18, 0, Math.PI * 2); ctx.fill();
+  } else if (object.kind === 3) {
+    ctx.rect(px - r * 0.72, py - r * 0.45, r * 1.44, r * 0.9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffe6a6'; ctx.beginPath(); ctx.moveTo(px - r * 0.9, py - r * 0.45); ctx.lineTo(px, py - r * 0.95); ctx.lineTo(px + r * 0.9, py - r * 0.45); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#5365a8'; ctx.fillRect(px - r * 0.42, py - r * 0.18, r * 0.2, r * 0.22); ctx.fillRect(px + r * 0.22, py - r * 0.18, r * 0.2, r * 0.22); ctx.fillStyle = '#51395d'; ctx.fillRect(px - r * 0.13, py + r * 0.14, r * 0.26, r * 0.31);
+  } else {
+    ctx.arc(px, py, r * 0.78, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#f1ddff'; ctx.lineWidth = Math.max(1, 2 * scale); ctx.beginPath(); ctx.ellipse(px, py, r * 1.12, r * 0.34, -0.28, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#40245c'; ctx.beginPath(); ctx.arc(px - r * 0.2, py - r * 0.14, r * 0.12, 0, Math.PI * 2); ctx.arc(px + r * 0.22, py + r * 0.17, r * 0.1, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
 }
 function drawWorld() {
   const info = stage();
-  ctx.fillStyle = info.biome % 2 ? '#12112e' : '#071329'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  bg.addColorStop(0, info.biome % 2 ? '#17153d' : '#071a35'); bg.addColorStop(0.58, '#090f25'); bg.addColorStop(1, '#050817');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  for (let i = 0; i < 34; i++) {
+    const sx = screenX((i * 83 + info.id * 19) % 360), sy = screenY(116 + ((i * 47 + info.id * 11) % 410));
+    const twinkle = 0.45 + 0.35 * Math.sin(state.elapsed * 1.8 + i);
+    ctx.globalAlpha = twinkle; ctx.fillStyle = i % 5 === 0 ? '#8ff4ff' : '#ffffff';
+    ctx.beginPath(); ctx.arc(sx, sy, (i % 3 ? 1.1 : 1.8) * scale, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
   const cameraX = state.x, cameraZ = state.z;
   ctx.strokeStyle = info.color + '24'; ctx.lineWidth = 1;
   for (let x = -500; x <= 500; x += 64) { ctx.beginPath(); ctx.moveTo(screenX(180 + x * 0.58), screenY(90)); ctx.lineTo(screenX(180 + x * 0.58), screenY(560)); ctx.stroke(); }
@@ -189,8 +238,23 @@ function drawWorld() {
     ctx.fillStyle = '#ff3253'; ctx.beginPath(); ctx.arc(screenX(bx), screenY(by), 26 * scale, 0, Math.PI * 2); ctx.fill();
     text(`首领 ${state.boss.hp}/3`, bx, by - 34, 12, '#ffb4c4', 'center');
   }
-  ctx.fillStyle = '#ffdf68'; ctx.beginPath(); ctx.arc(screenX(180), screenY(315), Math.max(8, state.radius * 0.72 * scale), 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#fff2a8'; ctx.lineWidth = 2; ctx.stroke();
+  const playerX = screenX(180), playerY = screenY(315), pr = Math.max(13, state.radius * 0.82) * scale;
+  ctx.save();
+  ctx.shadowColor = '#9c6bff'; ctx.shadowBlur = 22 * scale;
+  ctx.fillStyle = '#a87cff'; ctx.beginPath(); ctx.arc(playerX, playerY, pr * 1.18, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  const core = ctx.createRadialGradient(playerX - pr * 0.35, playerY - pr * 0.45, 0, playerX, playerY, pr);
+  core.addColorStop(0, '#6b4aa8'); core.addColorStop(0.5, '#24184d'); core.addColorStop(1, '#070615');
+  ctx.fillStyle = core; ctx.beginPath(); ctx.arc(playerX, playerY, pr, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#efe7ff'; ctx.lineWidth = Math.max(1.5, 2.5 * scale);
+  ctx.beginPath(); ctx.ellipse(playerX, playerY, pr * 1.28, pr * 0.38, -0.25, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(playerX - pr * 0.34, playerY - pr * 0.1, pr * 0.18, 0, Math.PI * 2); ctx.arc(playerX + pr * 0.34, playerY - pr * 0.1, pr * 0.18, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#17102e'; ctx.beginPath(); ctx.arc(playerX - pr * 0.3, playerY - pr * 0.08, pr * 0.08, 0, Math.PI * 2); ctx.arc(playerX + pr * 0.3, playerY - pr * 0.08, pr * 0.08, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ff9ec3'; ctx.lineWidth = Math.max(1, 2 * scale); ctx.beginPath(); ctx.arc(playerX, playerY + pr * 0.1, pr * 0.27, 0.15, Math.PI - 0.15); ctx.stroke();
+  ctx.restore();
+  if (touch) {
+    ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = Math.max(1, scale); ctx.beginPath(); ctx.arc(screenX(touch.x), screenY(touch.y), 18 * scale, 0, Math.PI * 2); ctx.stroke();
+  }
   text('吞噬宇宙', 18, 34, 18); text(state.mode === 'tour' ? `第 ${info.id}/150 关 · ${info.world}` : `${modes[state.mode].name} · 波次 ${state.wave}`, 18, 60, 13, info.color);
   text('分享', 342, 34, 12, '#9bb9de', 'right');
   text(`吞噬 ${state.count}/${state.mode === 'race' ? state.opponent : info.goal}`, 18, 84, 13, '#ffd166'); text(`星尘 ${state.score}`, 342, 84, 13, '#eaf4ff', 'right');
