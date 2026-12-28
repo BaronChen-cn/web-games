@@ -1,4 +1,4 @@
-/* 吞噬宇宙 native WeChat Mini Game migration. Canvas only. */
+/* 星辰吞吞 native WeChat Mini Game migration. Canvas only. */
 const W = 360;
 const H = 640;
 const MAP = 1024;
@@ -274,7 +274,7 @@ function drawWorld() {
   if (touch) {
     ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = Math.max(1, scale); ctx.beginPath(); ctx.arc(screenX(touch.x), screenY(touch.y), 18 * scale, 0, Math.PI * 2); ctx.stroke();
   }
-  text('吞噬宇宙', 18, 34, 18); text(state.mode === 'tour' ? `第 ${info.id}/150 关 · ${info.world}` : `${modes[state.mode].name} · 波次 ${state.wave}`, 18, 60, 13, info.color);
+  text('星辰吞吞', 18, 34, 18); text(state.mode === 'tour' ? `第 ${info.id}/150 关 · ${info.world}` : `${modes[state.mode].name} · 波次 ${state.wave}`, 18, 60, 13, info.color);
   text('分享', 342, 34, 12, '#9bb9de', 'right');
   text(`吞噬 ${state.count}/${state.mode === 'race' ? state.opponent : info.goal}`, 18, 84, 13, '#ffd166'); text(`星尘 ${state.score}`, 342, 84, 13, '#eaf4ff', 'right');
   text(`体型 ${Math.floor(state.radius)}  ·  ${state.mode === 'survival' ? state.hearts + '♥' : state.mode === 'race' ? Math.max(0, Math.ceil(90 - state.elapsed)) + 's' : Math.max(0, Math.ceil(info.time - state.elapsed)) + 's'}`, 342, 108, 12, '#9bb9de', 'right');
@@ -328,7 +328,7 @@ function drawOverlay(title, subtitle, color = '#7fe8ff') {
 function draw() {
   if (state.screen === 'play') drawWorld();
   else if (state.screen === 'menu') {
-    drawOverlay('吞噬宇宙', '从一粒星尘成长到整座城市'); text(`当前进度 ${state.level}/150 关`, 180, 300, 14, '#9bb9de', 'center');
+    drawOverlay('星辰吞吞', '从一粒星尘成长到整座城市'); text(`当前进度 ${state.level}/150 关`, 180, 300, 14, '#9bb9de', 'center');
     Object.keys(modes).forEach((key, i) => { ctx.fillStyle = '#211e4b'; ctx.fillRect(screenX(30), screenY(330 + i * 58), 300 * scale, 44 * scale); text(modes[key].name, 48, 358 + i * 58, 15, modes[key].color); text(modes[key].desc, 320, 358 + i * 58, 11, '#9bb9de', 'right'); });
   }
   else if (state.screen === 'win') { drawOverlay('过关!', `第 ${Math.max(1, state.level - 1)} 关完成 · 得分 ${state.score}`, '#ffd166'); text('点击进入下一关', 180, 365, 20, '#7fe8ff', 'center'); text('分享成绩', 180, 405, 14, '#9bb9de', 'center'); }

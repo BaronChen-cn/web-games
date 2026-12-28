@@ -1,4 +1,4 @@
-const SOCIAL_TITLE = '吞噬宇宙 · 从一粒星尘成长到整座城市';
+const SOCIAL_TITLE = '星辰吞吞 · 从一粒星尘成长到整座城市';
 function init() {
   if (wx.showShareMenu) wx.showShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] });
   if (wx.onShareAppMessage) wx.onShareAppMessage(() => ({ title: SOCIAL_TITLE, query: 'via=menu' }));
