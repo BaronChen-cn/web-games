@@ -1,4 +1,4 @@
-const CLOUD_ENV = '';
+const CLOUD_ENV = 'collective-manatee-d0cdj182e1937';
 let enabled = false;
 function init() {
   if (!CLOUD_ENV || !wx.cloud || !wx.cloud.init) return false;
