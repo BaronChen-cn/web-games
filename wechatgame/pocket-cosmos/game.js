@@ -34,7 +34,7 @@ const state = {
   elapsed: 0, last: Date.now(), objects: [], stars: 0, choices: [],
   paused: false, feedback: '', feedbackUntil: 0, seed: 1, powers: saved.powers || [], particles: [], trail: [], shake: 0,
   boss: { x: 512, z: 512, hp: 3, phase: 0 }, hazard: { x: 0, z: 0, r: 0, left: 0 }, hearts: 3, opponent: 0,
-  impact: 0, impactColor: '#7fe8ff'
+  impact: 0, impactColor: '#7fe8ff', comboPulse: 0, bossFlash: 0
 };
 let touch = null;
 function stage() { return levels.stage(state.level); }
@@ -133,6 +133,8 @@ function move(inputX, inputY) {
 function update(dt) {
   state.shake = Math.max(0, state.shake - dt * 10);
   state.impact = Math.max(0, state.impact - dt * 2.8);
+  state.comboPulse = Math.max(0, state.comboPulse - dt * 3.2);
+  state.bossFlash = Math.max(0, state.bossFlash - dt * 4.5);
   if (state.screen === 'play' && (Math.abs(state.vx) + Math.abs(state.vz) > 8)) { state.trail.unshift({ x: state.x, z: state.z, life: 0.42, max: 0.42 }); if (state.trail.length > 18) state.trail.pop(); }
   for (const t of state.trail) t.life -= dt;
   state.trail = state.trail.filter(t => t.life > 0);
@@ -178,7 +180,7 @@ function update(dt) {
     object.sink = 0.01; state.count += 1; state.combo += 1; state.lastBite = state.elapsed;
     const gain = 10 * (object.kind + 1) + Math.min(20, state.combo - 1) + (state.powers.includes(5) ? 14 : 0) + (state.powers.includes(7) ? state.combo * 2 : 0) + (object.kind >= 3 && state.powers.includes(10) ? 35 : 0);
     state.score += gain; state.radius = Math.min(78, state.radius + 0.24 + object.kind * 0.05);
-    state.impact = Math.min(1, state.impact + 0.72); state.impactColor = ['#ffe27a', '#62e6a8', '#68b9ff', '#ffb27d', '#cc8cff'][object.kind];
+    state.impact = Math.min(1, state.impact + 0.72); state.comboPulse = 1; state.impactColor = ['#ffe27a', '#62e6a8', '#68b9ff', '#ffb27d', '#cc8cff'][object.kind];
     burst(object.x, object.z, state.impactColor, object.kind >= 3 ? 18 : 11, `+${gain}`);
     if (state.powers.includes(4)) state.radius = Math.min(78, state.radius + 0.07);
     state.feedback = `吞噬 +${gain}`; state.feedbackUntil = Date.now() + 450; state.shake = Math.min(10, state.shake + 1.8);
@@ -190,7 +192,7 @@ function update(dt) {
     state.boss.x = 512 + Math.cos(state.boss.phase * 0.5) * 160;
     state.boss.z = 512 + Math.sin(state.boss.phase * 0.7) * 130;
     if (state.dash > 0 && Math.hypot(state.x - state.boss.x, state.z - state.boss.z) < state.radius + 44) {
-      state.boss.hp -= 1; state.dash = 0; state.score += 1500; state.feedback = '首领受到重创';
+      state.boss.hp -= 1; state.dash = 0; state.score += 1500; state.bossFlash = 1; state.impact = 1; state.impactColor = '#ff496e'; state.feedback = '首领受到重创';
     }
     if (state.boss.hp <= 0) win();
   } else if (state.mode === 'race' && state.elapsed >= 90) {
@@ -284,7 +286,7 @@ function drawWorld() {
   }
   if (info.boss && state.count >= info.goal && state.boss.hp > 0) {
     const bx = 180 + (state.boss.x - cameraX) * 0.58, by = 315 + (state.boss.z - cameraZ) * 0.58;
-    if (eventHorizonBoss && eventHorizonBoss.width) ctx.drawImage(eventHorizonBoss, screenX(bx - 42), screenY(by - 42), 84 * scale, 84 * scale);
+    if (eventHorizonBoss && eventHorizonBoss.width) { ctx.save(); ctx.globalAlpha = state.bossFlash ? .55 + state.bossFlash * .45 : 1; ctx.globalCompositeOperation = state.bossFlash ? 'screen' : 'source-over'; ctx.drawImage(eventHorizonBoss, screenX(bx - 42), screenY(by - 42), 84 * scale, 84 * scale); ctx.restore(); }
     else { ctx.fillStyle = '#ff3253'; ctx.beginPath(); ctx.arc(screenX(bx), screenY(by), 26 * scale, 0, Math.PI * 2); ctx.fill(); }
     text(`首领 ${state.boss.hp}/3`, bx, by - 34, 12, '#ffb4c4', 'center');
   }
@@ -324,7 +326,10 @@ function drawWorld() {
   ctx.save(); const dashGrad = ctx.createLinearGradient(screenX(286), screenY(548), screenX(344), screenY(596)); dashGrad.addColorStop(0, '#33276c'); dashGrad.addColorStop(1, '#151d4b'); ctx.fillStyle = dashGrad; roundedRectPath(screenX(286), screenY(548), 58 * scale, 48 * scale, 14 * scale); ctx.fill(); ctx.restore();
   ctx.strokeStyle = state.cooldown <= 0 ? '#ffd166' : '#77729d'; ctx.strokeRect(screenX(286), screenY(548), 58 * scale, 48 * scale);
   text(state.cooldown <= 0 ? '冲刺' : `${Math.ceil(state.cooldown)}`, 315, 579, 15, '#ffd166', 'center');
-  if (state.combo > 1) text(`连击 x${state.combo}`, 18, 108, 12, '#ffd166');
+  if (state.combo > 1) {
+    const pulse = 1 + state.comboPulse * .16;
+    ctx.save(); ctx.translate(screenX(18), screenY(108)); ctx.scale(pulse, pulse); ctx.textAlign = 'left'; ctx.font = `${Math.round(12 * scale)}px sans-serif`; ctx.fillStyle = state.combo >= 8 ? '#ff8bd8' : '#ffd166'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10 * scale; ctx.fillText(`连击 x${state.combo}`, 0, 0); ctx.restore();
+  }
   if (state.feedback && state.feedbackUntil > Date.now()) text(state.feedback, 180, 140, 16, '#eaf4ff', 'center');
   ctx.restore();
 }
