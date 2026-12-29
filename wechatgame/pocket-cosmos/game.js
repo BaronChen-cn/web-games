@@ -18,6 +18,11 @@ const eventHorizonPlayer = wx.createImage ? wx.createImage() : null;
 if (eventHorizonPlayer) eventHorizonPlayer.src = 'assets/event-horizon-player.png';
 const eventHorizonBoss = wx.createImage ? wx.createImage() : null;
 if (eventHorizonBoss) eventHorizonBoss.src = 'assets/event-horizon-boss.png';
+const targetSprites = ['dust', 'satellite', 'planet', 'nebula', 'starcore'].map(name => {
+  const image = wx.createImage ? wx.createImage() : null;
+  if (image) image.src = `assets/event-horizon-target-${name}.png`;
+  return image;
+});
 const scale = Math.min(system.windowWidth / W, system.windowHeight / H);
 canvas.width = system.windowWidth;
 canvas.height = system.windowHeight;
@@ -214,6 +219,8 @@ function drawObject(object, cameraX, cameraZ, color) {
   else if (object.kind >= 3) { for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + i * Math.PI / 4, rr = i % 2 ? r * .78 : r; const xx = px + Math.cos(a) * rr, yy = py + Math.sin(a) * rr; i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.closePath(); }
   else ctx.arc(px, py, r, 0, Math.PI * 2);
   ctx.fill();
+  const sprite = targetSprites[object.kind];
+  if (sprite && sprite.width) { ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .78; ctx.drawImage(sprite, px - r * 1.45, py - r * 1.45, r * 2.9, r * 2.9); ctx.restore(); }
   ctx.shadowBlur = 0; ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = Math.max(1, scale); ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = palette[0] + 'cc'; ctx.lineWidth = Math.max(1, 1.8 * scale); ctx.beginPath(); ctx.ellipse(px, py, r*1.38, r*.34, -0.28 + object.kind*.12, 0, Math.PI*2); ctx.stroke();
   if (object.kind >= 2) { ctx.strokeStyle = '#ffffff88'; ctx.lineWidth = Math.max(1, scale); ctx.beginPath(); ctx.arc(px, py, r*.48, 0.3, 2.3); ctx.stroke(); }
