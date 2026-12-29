@@ -12,6 +12,8 @@ const cloud = require('./cloud');
 const system = wx.getSystemInfoSync();
 const canvas = wx.createCanvas();
 const ctx = canvas.getContext('2d');
+const eventHorizonBg = wx.createImage ? wx.createImage() : null;
+if (eventHorizonBg) eventHorizonBg.src = 'assets/event-horizon-bg.png';
 const scale = Math.min(system.windowWidth / W, system.windowHeight / H);
 canvas.width = system.windowWidth;
 canvas.height = system.windowHeight;
@@ -330,6 +332,7 @@ function drawTheme(biome) {
   nebula.addColorStop(0, theme[0]); nebula.addColorStop(1, 'transparent'); ctx.fillStyle = nebula; ctx.beginPath(); ctx.arc(cx, cy, 230 * scale, 0, Math.PI * 2); ctx.fill();
   ctx.globalAlpha = 0.28; ctx.strokeStyle = theme[1]; ctx.lineWidth = 2 * scale;
   if (biome === 0) {
+    if (eventHorizonBg && eventHorizonBg.width) { ctx.save(); ctx.globalAlpha = .18; ctx.drawImage(eventHorizonBg, 0, 0, canvas.width, canvas.height); ctx.restore(); }
     const hx = screenX(292), hy = screenY(184);
     ctx.save(); ctx.globalAlpha = .34;
     const corona = ctx.createRadialGradient(hx, hy, 8 * scale, hx, hy, 92 * scale);
