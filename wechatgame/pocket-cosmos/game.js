@@ -224,7 +224,7 @@ function drawObject(object, cameraX, cameraZ, color) {
   else ctx.arc(px, py, r, 0, Math.PI * 2);
   ctx.fill();
   const sprite = targetSprites[object.kind];
-  if (sprite && sprite.width) { ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .78; ctx.drawImage(sprite, px - r * 1.45, py - r * 1.45, r * 2.9, r * 2.9); ctx.restore(); }
+  if (sprite && sprite.width) { ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = .58; ctx.drawImage(sprite, px - r * 1.05, py - r * 1.05, r * 2.1, r * 2.1); ctx.restore(); }
   ctx.shadowBlur = 0; ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = Math.max(1, scale); ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = palette[0] + 'cc'; ctx.lineWidth = Math.max(1, 1.8 * scale); ctx.beginPath(); ctx.ellipse(px, py, r*1.38, r*.34, -0.28 + object.kind*.12, 0, Math.PI*2); ctx.stroke();
   if (object.kind >= 2) { ctx.strokeStyle = '#ffffff88'; ctx.lineWidth = Math.max(1, scale); ctx.beginPath(); ctx.arc(px, py, r*.48, 0.3, 2.3); ctx.stroke(); }
@@ -303,7 +303,7 @@ function drawWorld() {
   const halo = ctx.createRadialGradient(playerX, playerY, pr*.3, playerX, playerY, pr*1.5); halo.addColorStop(0, '#baf7ff'); halo.addColorStop(.35, '#5de7ff'); halo.addColorStop(1, '#5de7ff00'); ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(playerX, playerY, pr * 1.5, 0, Math.PI * 2); ctx.fill();
   ctx.shadowBlur = 0;
   if (eventHorizonPlayer && eventHorizonPlayer.width) {
-    ctx.drawImage(eventHorizonPlayer, playerX - pr * 1.75, playerY - pr * 1.75, pr * 3.5, pr * 3.5);
+    ctx.drawImage(eventHorizonPlayer, playerX - pr * 1.42, playerY - pr * 1.42, pr * 2.84, pr * 2.84);
   } else {
     const core = ctx.createRadialGradient(playerX - pr * 0.35, playerY - pr * 0.45, 0, playerX, playerY, pr);
     core.addColorStop(0, '#27385f'); core.addColorStop(0.45, '#080d1e'); core.addColorStop(1, '#010207');
