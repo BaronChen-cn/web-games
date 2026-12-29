@@ -14,6 +14,10 @@ const canvas = wx.createCanvas();
 const ctx = canvas.getContext('2d');
 const eventHorizonBg = wx.createImage ? wx.createImage() : null;
 if (eventHorizonBg) eventHorizonBg.src = 'assets/event-horizon-bg.png';
+const eventHorizonPlayer = wx.createImage ? wx.createImage() : null;
+if (eventHorizonPlayer) eventHorizonPlayer.src = 'assets/event-horizon-player.png';
+const eventHorizonBoss = wx.createImage ? wx.createImage() : null;
+if (eventHorizonBoss) eventHorizonBoss.src = 'assets/event-horizon-boss.png';
 const scale = Math.min(system.windowWidth / W, system.windowHeight / H);
 canvas.width = system.windowWidth;
 canvas.height = system.windowHeight;
@@ -273,7 +277,8 @@ function drawWorld() {
   }
   if (info.boss && state.count >= info.goal && state.boss.hp > 0) {
     const bx = 180 + (state.boss.x - cameraX) * 0.58, by = 315 + (state.boss.z - cameraZ) * 0.58;
-    ctx.fillStyle = '#ff3253'; ctx.beginPath(); ctx.arc(screenX(bx), screenY(by), 26 * scale, 0, Math.PI * 2); ctx.fill();
+    if (eventHorizonBoss && eventHorizonBoss.width) ctx.drawImage(eventHorizonBoss, screenX(bx - 42), screenY(by - 42), 84 * scale, 84 * scale);
+    else { ctx.fillStyle = '#ff3253'; ctx.beginPath(); ctx.arc(screenX(bx), screenY(by), 26 * scale, 0, Math.PI * 2); ctx.fill(); }
     text(`首领 ${state.boss.hp}/3`, bx, by - 34, 12, '#ffb4c4', 'center');
   }
   const playerX = screenX(180), playerY = screenY(315), pr = Math.max(13, state.radius * 0.82) * scale;
@@ -286,14 +291,15 @@ function drawWorld() {
   ctx.shadowColor = '#5de7ff'; ctx.shadowBlur = 30 * scale;
   const halo = ctx.createRadialGradient(playerX, playerY, pr*.3, playerX, playerY, pr*1.5); halo.addColorStop(0, '#baf7ff'); halo.addColorStop(.35, '#5de7ff'); halo.addColorStop(1, '#5de7ff00'); ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(playerX, playerY, pr * 1.5, 0, Math.PI * 2); ctx.fill();
   ctx.shadowBlur = 0;
-  const core = ctx.createRadialGradient(playerX - pr * 0.35, playerY - pr * 0.45, 0, playerX, playerY, pr);
-  core.addColorStop(0, '#27385f'); core.addColorStop(0.45, '#080d1e'); core.addColorStop(1, '#010207');
-  ctx.fillStyle = core; ctx.beginPath(); ctx.arc(playerX, playerY, pr, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#efe7ff'; ctx.lineWidth = Math.max(1.5, 2.5 * scale);
-  ctx.beginPath(); ctx.ellipse(playerX, playerY, pr * 1.28, pr * 0.38, -0.25, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(playerX - pr * 0.34, playerY - pr * 0.1, pr * 0.18, 0, Math.PI * 2); ctx.arc(playerX + pr * 0.34, playerY - pr * 0.1, pr * 0.18, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#17102e'; ctx.beginPath(); ctx.arc(playerX - pr * 0.3, playerY - pr * 0.08, pr * 0.08, 0, Math.PI * 2); ctx.arc(playerX + pr * 0.3, playerY - pr * 0.08, pr * 0.08, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#ff9ec3'; ctx.lineWidth = Math.max(1, 2 * scale); ctx.beginPath(); ctx.arc(playerX, playerY + pr * 0.1, pr * 0.27, 0.15, Math.PI - 0.15); ctx.stroke();
+  if (eventHorizonPlayer && eventHorizonPlayer.width) {
+    ctx.drawImage(eventHorizonPlayer, playerX - pr * 1.75, playerY - pr * 1.75, pr * 3.5, pr * 3.5);
+  } else {
+    const core = ctx.createRadialGradient(playerX - pr * 0.35, playerY - pr * 0.45, 0, playerX, playerY, pr);
+    core.addColorStop(0, '#27385f'); core.addColorStop(0.45, '#080d1e'); core.addColorStop(1, '#010207');
+    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(playerX, playerY, pr, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#efe7ff'; ctx.lineWidth = Math.max(1.5, 2.5 * scale);
+    ctx.beginPath(); ctx.ellipse(playerX, playerY, pr * 1.28, pr * 0.38, -0.25, 0, Math.PI * 2); ctx.stroke();
+  }
   ctx.restore();
   if (touch) {
     ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = Math.max(1, scale); ctx.beginPath(); ctx.arc(screenX(touch.x), screenY(touch.y), 18 * scale, 0, Math.PI * 2); ctx.stroke();
