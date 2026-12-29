@@ -22,7 +22,8 @@ const state = {
   x: MAP / 2, z: MAP / 2, vx: 0, vz: 0, dash: 0, cooldown: 0,
   elapsed: 0, last: Date.now(), objects: [], stars: 0, choices: [],
   paused: false, feedback: '', feedbackUntil: 0, seed: 1, powers: saved.powers || [], particles: [], trail: [], shake: 0,
-  boss: { x: 512, z: 512, hp: 3, phase: 0 }, hazard: { x: 0, z: 0, r: 0, left: 0 }, hearts: 3, opponent: 0
+  boss: { x: 512, z: 512, hp: 3, phase: 0 }, hazard: { x: 0, z: 0, r: 0, left: 0 }, hearts: 3, opponent: 0,
+  impact: 0, impactColor: '#7fe8ff'
 };
 let touch = null;
 function stage() { return levels.stage(state.level); }
@@ -120,6 +121,7 @@ function move(inputX, inputY) {
 }
 function update(dt) {
   state.shake = Math.max(0, state.shake - dt * 10);
+  state.impact = Math.max(0, state.impact - dt * 2.8);
   if (state.screen === 'play' && (Math.abs(state.vx) + Math.abs(state.vz) > 8)) { state.trail.unshift({ x: state.x, z: state.z, life: 0.42, max: 0.42 }); if (state.trail.length > 18) state.trail.pop(); }
   for (const t of state.trail) t.life -= dt;
   state.trail = state.trail.filter(t => t.life > 0);
@@ -165,7 +167,8 @@ function update(dt) {
     object.sink = 0.01; state.count += 1; state.combo += 1; state.lastBite = state.elapsed;
     const gain = 10 * (object.kind + 1) + Math.min(20, state.combo - 1) + (state.powers.includes(5) ? 14 : 0) + (state.powers.includes(7) ? state.combo * 2 : 0) + (object.kind >= 3 && state.powers.includes(10) ? 35 : 0);
     state.score += gain; state.radius = Math.min(78, state.radius + 0.24 + object.kind * 0.05);
-    burst(object.x, object.z, ['#ffe27a', '#62e6a8', '#68b9ff', '#ffb27d', '#cc8cff'][object.kind], object.kind >= 3 ? 18 : 11, `+${gain}`);
+    state.impact = Math.min(1, state.impact + 0.72); state.impactColor = ['#ffe27a', '#62e6a8', '#68b9ff', '#ffb27d', '#cc8cff'][object.kind];
+    burst(object.x, object.z, state.impactColor, object.kind >= 3 ? 18 : 11, `+${gain}`);
     if (state.powers.includes(4)) state.radius = Math.min(78, state.radius + 0.07);
     state.feedback = `吞噬 +${gain}`; state.feedbackUntil = Date.now() + 450; state.shake = Math.min(10, state.shake + 1.8);
     maybeEvolve();
@@ -193,12 +196,18 @@ function drawObject(object, cameraX, cameraZ, color) {
   const drawX = object.x + (cameraX - object.x) * pull, drawZ = object.z + (cameraZ - object.z) * pull;
   const x = 180 + (drawX - cameraX) * 0.58, y = 315 + (drawZ - cameraZ) * 0.58;
   if (x < -40 || x > 400 || y < 70 || y > 570) return;
-  const size = Math.max(9, sizes[object.kind] * 1.18) * (1 - object.sink);
+  const size = Math.max(9, sizes[object.kind] * 1.18) * (1 - object.sink * .92);
   const px = screenX(x), py = screenY(y), r = size * scale;
   const palette = [['#ffdd8a','#ff9f5c'],['#7cf5d2','#2cc9c4'],['#8bc8ff','#5275ff'],['#ffb5e8','#a66bff'],['#e5c8ff','#744dff']][object.kind];
   ctx.save(); ctx.globalAlpha = Math.max(0.2, 1 - object.sink * 0.8);
   const aura = ctx.createRadialGradient(px, py, r * .25, px, py, r * 2.2); aura.addColorStop(0, palette[0] + '55'); aura.addColorStop(1, palette[0] + '00'); ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(px, py, r * 2.2, 0, Math.PI * 2); ctx.fill();
-  const orb = ctx.createRadialGradient(px - r*.38, py - r*.45, r*.08, px, py, r); orb.addColorStop(0, '#ffffff'); orb.addColorStop(.16, palette[0]); orb.addColorStop(.62, palette[1]); orb.addColorStop(1, '#11152f'); ctx.fillStyle = orb; ctx.shadowColor = palette[0]; ctx.shadowBlur = 16 * scale; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+  const orb = ctx.createRadialGradient(px - r*.38, py - r*.45, r*.08, px, py, r); orb.addColorStop(0, '#ffffff'); orb.addColorStop(.16, palette[0]); orb.addColorStop(.62, palette[1]); orb.addColorStop(1, '#11152f'); ctx.fillStyle = orb; ctx.shadowColor = palette[0]; ctx.shadowBlur = 16 * scale;
+  ctx.beginPath();
+  if (object.kind === 1) { for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * Math.PI / 3; const xx = px + Math.cos(a) * r, yy = py + Math.sin(a) * r; i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.closePath(); }
+  else if (object.kind === 2) { ctx.ellipse(px, py, r * 1.12, r * .82, -.32, 0, Math.PI * 2); }
+  else if (object.kind >= 3) { for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + i * Math.PI / 4, rr = i % 2 ? r * .78 : r; const xx = px + Math.cos(a) * rr, yy = py + Math.sin(a) * rr; i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.closePath(); }
+  else ctx.arc(px, py, r, 0, Math.PI * 2);
+  ctx.fill();
   ctx.shadowBlur = 0; ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = Math.max(1, scale); ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = palette[0] + 'cc'; ctx.lineWidth = Math.max(1, 1.8 * scale); ctx.beginPath(); ctx.ellipse(px, py, r*1.38, r*.34, -0.28 + object.kind*.12, 0, Math.PI*2); ctx.stroke();
   if (object.kind >= 2) { ctx.strokeStyle = '#ffffff88'; ctx.lineWidth = Math.max(1, scale); ctx.beginPath(); ctx.arc(px, py, r*.48, 0.3, 2.3); ctx.stroke(); }
@@ -250,6 +259,11 @@ function drawWorld() {
   for (const object of state.objects) if (!object.sink || object.sink < 1) drawObject(object, cameraX, cameraZ, info.color);
   drawTrail(cameraX, cameraZ);
   drawParticles(cameraX, cameraZ);
+  if (state.impact > 0) {
+    const ir = (Math.max(14, state.radius * .9) + (1 - state.impact) * 92) * scale;
+    ctx.save(); ctx.globalAlpha = state.impact * .7; ctx.strokeStyle = state.impactColor; ctx.lineWidth = Math.max(1, state.impact * 3 * scale);
+    ctx.shadowColor = state.impactColor; ctx.shadowBlur = 18 * scale; ctx.beginPath(); ctx.arc(screenX(180), screenY(315), ir, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
   if (state.hazard.left > 0) {
     const hx = 180 + (state.hazard.x - cameraX) * 0.58, hy = 315 + (state.hazard.z - cameraZ) * 0.58;
     ctx.strokeStyle = '#ff436e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(screenX(hx), screenY(hy), state.hazard.r * 0.58 * scale, 0, Math.PI * 2); ctx.stroke();
