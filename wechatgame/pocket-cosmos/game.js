@@ -329,7 +329,23 @@ function drawTheme(biome) {
   const nebula = ctx.createRadialGradient(cx, cy, 0, cx, cy, 210 * scale);
   nebula.addColorStop(0, theme[0]); nebula.addColorStop(1, 'transparent'); ctx.fillStyle = nebula; ctx.beginPath(); ctx.arc(cx, cy, 230 * scale, 0, Math.PI * 2); ctx.fill();
   ctx.globalAlpha = 0.28; ctx.strokeStyle = theme[1]; ctx.lineWidth = 2 * scale;
-  if (biome === 0 || biome === 2 || biome === 6) {
+  if (biome === 0) {
+    const hx = screenX(292), hy = screenY(184);
+    ctx.save(); ctx.globalAlpha = .34;
+    const corona = ctx.createRadialGradient(hx, hy, 8 * scale, hx, hy, 92 * scale);
+    corona.addColorStop(0, '#050611'); corona.addColorStop(.42, '#050611'); corona.addColorStop(.58, '#ffb96b55'); corona.addColorStop(1, '#ff76d000');
+    ctx.fillStyle = corona; ctx.beginPath(); ctx.arc(hx, hy, 94 * scale, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = .62; ctx.strokeStyle = '#ffc078'; ctx.lineWidth = 2.2 * scale;
+    ctx.beginPath(); ctx.ellipse(hx, hy, 68 * scale, 18 * scale, -.16, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = .24; ctx.lineWidth = 8 * scale;
+    ctx.beginPath(); ctx.ellipse(hx, hy, 78 * scale, 24 * scale, -.16, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    ctx.globalAlpha = .28; ctx.strokeStyle = '#6cecff'; ctx.lineWidth = 1 * scale;
+    for (let i = 0; i < 5; i++) {
+      const y = 132 + i * 46 + Math.sin(state.elapsed * .35 + i) * 8;
+      ctx.beginPath(); ctx.moveTo(screenX(8), screenY(y)); ctx.lineTo(screenX(160 + i * 26), screenY(y - 14)); ctx.stroke();
+    }
+  } else if (biome === 2 || biome === 6) {
     ctx.beginPath(); ctx.moveTo(0, screenY(470));
     for (let i = 0; i <= 12; i++) ctx.lineTo(screenX(i * 30), screenY(455 - Math.sin(i * 1.7 + state.elapsed * 0.12) * (biome === 6 ? 35 : 18)));
     ctx.lineTo(canvas.width, canvas.height); ctx.lineTo(0, canvas.height); ctx.closePath(); ctx.fillStyle = theme[1]; ctx.fill();
