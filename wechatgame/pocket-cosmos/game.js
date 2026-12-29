@@ -9,6 +9,7 @@ const skills = require('./skills');
 const modes = require('./modes');
 const social = require('./social');
 const cloud = require('./cloud');
+const audio = require('./audio');
 const system = wx.getSystemInfoSync();
 const canvas = wx.createCanvas();
 const ctx = canvas.getContext('2d');
@@ -86,8 +87,9 @@ function start() { resetStage(); }
 function newGame() { state.level = 1; state.powers = []; save(); resetStage(); }
 function nextStage() { if (state.level < 150) state.level += 1; save(); resetStage(); }
 function chooseMode(mode) { state.mode = mode; state.wave = 1; resetStage(); }
-function fail() { state.screen = 'fail'; state.paused = false; }
+function fail() { audio.play('result'); state.screen = 'fail'; state.paused = false; }
 function win() {
+  audio.play('result');
   state.screen = 'win'; state.paused = false; state.best = Math.max(state.best, state.score);
   if (state.level >= saved.level) state.level = Math.min(150, state.level + 1);
   save();
@@ -125,7 +127,7 @@ function move(inputX, inputY) {
   if (x < 58 && y < 78) { state.screen = 'menu'; state.paused = false; touch = null; state.feedback = ''; return; }
   if (x > 292 && y < 70) { social.share({ level: state.level, mode: state.mode, score: state.score }); return; }
   if (x > 286 && y > 548) {
-    if (state.cooldown <= 0) { state.dash = 1.1 + (state.powers.includes(6) ? 0.4 : 0); state.cooldown = Math.max(2.5, 5 - (state.powers.includes(3) ? 1.5 : 0)); }
+    if (state.cooldown <= 0) { audio.play('dash'); state.dash = 1.1 + (state.powers.includes(6) ? 0.4 : 0); state.cooldown = Math.max(2.5, 5 - (state.powers.includes(3) ? 1.5 : 0)); }
     return;
   }
   touch = { x: Math.max(0, Math.min(W, x)), y: Math.max(95, Math.min(535, y)) };
@@ -180,7 +182,7 @@ function update(dt) {
     object.sink = 0.01; state.count += 1; state.combo += 1; state.lastBite = state.elapsed;
     const gain = 10 * (object.kind + 1) + Math.min(20, state.combo - 1) + (state.powers.includes(5) ? 14 : 0) + (state.powers.includes(7) ? state.combo * 2 : 0) + (object.kind >= 3 && state.powers.includes(10) ? 35 : 0);
     state.score += gain; state.radius = Math.min(78, state.radius + 0.24 + object.kind * 0.05);
-    state.impact = Math.min(1, state.impact + 0.72); state.comboPulse = 1; state.impactColor = ['#ffe27a', '#62e6a8', '#68b9ff', '#ffb27d', '#cc8cff'][object.kind];
+    audio.play('bite'); state.impact = Math.min(1, state.impact + 0.72); state.comboPulse = 1; state.impactColor = ['#ffe27a', '#62e6a8', '#68b9ff', '#ffb27d', '#cc8cff'][object.kind];
     burst(object.x, object.z, state.impactColor, object.kind >= 3 ? 18 : 11, `+${gain}`);
     if (state.powers.includes(4)) state.radius = Math.min(78, state.radius + 0.07);
     state.feedback = `吞噬 +${gain}`; state.feedbackUntil = Date.now() + 450; state.shake = Math.min(10, state.shake + 1.8);
@@ -192,7 +194,7 @@ function update(dt) {
     state.boss.x = 512 + Math.cos(state.boss.phase * 0.5) * 160;
     state.boss.z = 512 + Math.sin(state.boss.phase * 0.7) * 130;
     if (state.dash > 0 && Math.hypot(state.x - state.boss.x, state.z - state.boss.z) < state.radius + 44) {
-      state.boss.hp -= 1; state.dash = 0; state.score += 1500; state.bossFlash = 1; state.impact = 1; state.impactColor = '#ff496e'; state.feedback = '首领受到重创';
+      audio.play('bossHit'); state.boss.hp -= 1; state.dash = 0; state.score += 1500; state.bossFlash = 1; state.impact = 1; state.impactColor = '#ff496e'; state.feedback = '首领受到重创';
     }
     if (state.boss.hp <= 0) win();
   } else if (state.mode === 'race' && state.elapsed >= 90) {
@@ -433,6 +435,7 @@ wx.onTouchEnd(() => { touch = null; });
 wx.onHide(() => { if (state.screen === 'play') state.paused = true; });
 wx.onShow(() => { state.last = Date.now(); });
 social.init();
+audio.init();
 social.login(() => {});
 cloud.init();
 cloud.persist({ level: state.level, best: state.best, powers: state.powers }).then(profile => {
