@@ -1,0 +1,19 @@
+scripts/release-readiness.cjs
+  s_0402593bb218d3::t_a39cbf9b70e6fb 27-30,37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "cb826bb5c19b8f18952dfb5d23272b423966ff62",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
