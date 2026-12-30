@@ -77,7 +77,8 @@ function finish(title,score,detail='',next=null){
  eventLog('game_end',{score})
  if(challenge&&/^\d{1,8}$/.test(challenge))detail+=score>Number(challenge)?' · 挑战成功':' · 挑战目标 '+challenge
  const badges=read('badges',{});badges[id]=true;write('badges',badges)
- dialog(title,detail+'　得分 '+score+' · 最高 '+best,next?'下一关 ›':'再玩一次',next||reset)
+ const replay=next||reset
+ dialog(title,detail+'　得分 '+score+' · 最高 '+best,next?'下一关 ›':'再玩一次',()=>{if(window.WebGamesAds)window.WebGamesAds.replay(replay,next?'next_level':'replay');else replay()})
  const share=document.createElement('button')
  share.id='share';share.textContent='复制成绩挑战链接'
  share.onclick=async()=>{
@@ -87,6 +88,7 @@ function finish(title,score,detail='',next=null){
   catch{window.prompt('复制挑战链接',url.href)}
  }
  $('overlay').append(share)
+ window.WebGamesAds?.onLevelComplete({score,gameId:id})
  if(typeof dailyClub!=='undefined')dailyClub?.recommend()
 }
 function pause(){

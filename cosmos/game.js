@@ -2946,6 +2946,13 @@
       "end",
       w.expedition ? trips[w.expedition] + (w.endless ? " \xB7 " + t("\u7B2C ", "Wave ") + w.wave : won ? " \u2713" : t(" \xB7 \u672A\u901A\u8FC7", " \xB7 Try again")) : w.hunt ? won ? t("\u8FFD\u661F\u6210\u529F", "Star hunt won") : t("\u8FFD\u661F\u7ED3\u675F", "Hunt complete") : w.race ? won ? t("\u7ADE\u901F\u83B7\u80DC", "Race won") : w.count === w.opponent.count ? t("\u5E73\u5C40", "Draw") : t("\u7535\u8111\u83B7\u80DC", "CPU wins") : won ? t("\u661F\u9645\u5F81\u670D\u8005", "World devoured") : t("\u65C5\u7A0B\u7ED3\u7B97", "Round complete")
     );
+    if (window.WebGamesAds && !w.expedition && !w.hunt && !w.race) {
+      card.append(window.WebGamesAds.rewardButton(t("看广告领取 25 份星尘", "Watch an ad for 25 star dust"), () => {
+        profile.stock[0] += 25;
+        persist();
+        event("ad_reward_granted", { reward: 25, resource: "dust" });
+      }));
+    }
     node(
       "p",
       "\u2605 " + w.score + "  \xB7  " + w.progress + (w.race ? " vs CPU " + w.opponent.count : "/" + (w.duel ? w.maxHP : w.goal)) + "  \xB7  " + t("\u8FDE\u51FB ", "Combo ") + w.best
