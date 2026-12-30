@@ -20,6 +20,8 @@ jobs:
           node-version: 20
       - name: SEO and index audit
         run: node scripts/seo-audit.cjs --strict --out /tmp/seo-audit.json
+      - name: Public release readiness gate
+        run: node scripts/release-readiness.cjs
       - name: Gameplay regression checks
         run: |
           node tests/bus.cjs
