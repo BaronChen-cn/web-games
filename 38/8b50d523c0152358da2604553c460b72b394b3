@@ -1,0 +1,27 @@
+.github/workflows/web-games-automation.yml
+  s_0402593bb218d3::t_d9517fea342af0 1-43
+scripts/seo-audit.cjs
+  s_0402593bb218d3::t_77bd93a0f4ceb2 1-88
+scripts/promo-kit.cjs
+  s_0402593bb218d3::t_bb40c459475b55 1-25
+scripts/ops-report.cjs
+  s_0402593bb218d3::t_60faa0c9d41525 1-27
+.gitignore
+  s_0402593bb218d3::t_9f1c6e042a17ba 9-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "388b50d523c0152358da2604553c460b72b394b3",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
