@@ -1,0 +1,27 @@
+.github/workflows/web-games-automation.yml
+  s_0402593bb218d3::t_c17828800b1f51 32
+tests/nightmarket.cjs
+  s_0402593bb218d3::t_be24679f94053c 1-21
+en/nightmarket/index.html
+  s_0402593bb218d3::t_e0b030f2f39249 10-12,15-16,40
+nightmarket/index.html
+  s_0402593bb218d3::t_667a5a30d84665 16-23,40
+scripts/release-readiness.cjs
+  s_0402593bb218d3::t_c2dd76805fcb96 33,36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "79e53c81d9e73de67bef99ab88ec258908308c68",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
