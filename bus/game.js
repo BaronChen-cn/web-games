@@ -24,6 +24,11 @@ function createGame(){
  let hover=-1,flash=0,hintLane=-1,hintTTL=0,departing=null
  const palette=['#4de1c1','#ffbd68','#ff789a','#80b8ff','#c29bff']
  const patterns=['◆','●','✦','✚','⬢']
+ function busSound(kind){
+  const tones={dispatch:460,board:760,hint:540,fail:190,clear:1080}
+  tone(tones[kind]||620)
+  if(kind==='clear'&&typeof setTimeout==='function')setTimeout(()=>tone(1320),95)
+ }
  const chapter=Math.floor((level-1)/10)+1
  const chapters=[['晨光总站','Morning Hub'],['海风码头','Seaside Terminal'],['霓虹环线','Neon Loop'],['云端枢纽','Cloud Junction'],['星夜总站','Starlight Hub'],['终点广场','Grand Terminal']]
  const chapterTitle=T(chapters[chapter-1][0],chapters[chapter-1][1])
@@ -46,7 +51,7 @@ function createGame(){
  }
  function checkDeadlock(){
   if(queue.length&&waiting.length===2&&suggestedLane()<0){
-   if(typeof eventLog==='function')eventLog('bus_deadlock',{level,remaining:queue.length})
+   if(typeof eventLog==='function')eventLog('bus_deadlock',{level,remaining:queue.length});busSound('fail')
    finish(T('无路可走','No way forward'),100*(total-queue.length),T('候车位已接近满载，请撤回上一步','Undo the previous move to free a bay'))
    return true
   }
@@ -57,24 +62,25 @@ function createGame(){
   if(i<0||i>=n||!stacks[i]?.length)return
   history.push(snapshot())
   dispatchCount++
+  busSound('dispatch')
   const departingColor=stacks[i][0]
   departing={lane:i,color:departingColor,ttl:.52}
   waiting.push(stacks[i].shift())
   let boarded=0
   while(queue.length&&waiting.includes(queue[0])){
    const color=queue.shift(),slot=waiting.indexOf(color)
-   waiting.splice(slot,1);boarded++;tone(760+boarded*90)
+   waiting.splice(slot,1);boarded++;busSound('board')
   }
   if(typeof eventLog==='function')eventLog('bus_dispatch',{level,station:i,remaining:queue.length,waiting:waiting.length,moves:dispatchCount})
   flash=1
-  if(!queue.length){win(100*level+Math.max(0,3-waiting.length)*25);return}
+  if(!queue.length){busSound('clear');win(100*level+Math.max(0,3-waiting.length)*25);return}
   if(waiting.length===3)finish(T('车位已满','No free bay'),100*(total-queue.length),T('先接队首乘客，避免车位被占满','Take the front passenger first to keep a bay free'))
   else checkDeadlock()
  }
  action(T('提示','Hint'),()=>{
   const lane=suggestedLane()
   if(lane<0){hint(T('先撤回上一步，候车位已经接近满载','Undo the previous move, the bays are nearly full'));return}
-  hintLane=lane;hintTTL=2.4;hintUsed=true;if(typeof eventLog==='function')eventLog('bus_hint',{level,station:lane+1});hint(T('建议发车：站台 '+(lane+1),'Suggested move: Bay '+(lane+1)));tone(540)
+  hintLane=lane;hintTTL=2.4;hintUsed=true;busSound('hint');if(typeof eventLog==='function')eventLog('bus_hint',{level,station:lane+1});hint(T('建议发车：站台 '+(lane+1),'Suggested move: Bay '+(lane+1)));tone(540)
   paint()
  })
  if(dailyMode){
