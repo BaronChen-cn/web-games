@@ -1,0 +1,21 @@
+scripts/release-readiness.cjs
+  s_0402593bb218d3::t_2fddb433aa552a 1-57
+.github/workflows/web-games-automation.yml
+  s_0402593bb218d3::t_2cfef0771ba3b9 23-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "63b4f089c6813f8090d31a2195274ac90c60d4f8",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
