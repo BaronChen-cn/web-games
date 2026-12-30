@@ -1,8 +1,8 @@
 function createGame(){
  const T=typeof L==='function'?L:(zh)=>zh
  const dailyMode=typeof location!=='undefined'&&String(location.search||'').includes('daily')
- let hintUsed=false
- const rating=()=>{const stars=hintUsed?2:3;if(typeof eventLog==='function')eventLog('bus_rating',{stars,daily:dailyMode});return hintUsed?T('关卡评价　★★☆　使用过提示','Rating  ★★☆  Hint used'):T('关卡评价　★★★','Rating  ★★★')}
+ let hintUsed=false,dispatchCount=0
+ const rating=()=>{const stars=hintUsed?2:3;if(typeof eventLog==='function')eventLog('bus_rating',{stars,daily:dailyMode,moves:dispatchCount});const moveText=T('　发车 '+dispatchCount+' 次','　'+dispatchCount+' dispatches');return (hintUsed?T('关卡评价　★★☆　使用过提示','Rating  ★★☆  Hint used'):T('关卡评价　★★★','Rating  ★★★'))+moveText}
  const progression=campaign(60,()=>rating())
  const level=dailyMode?1:progression.level
  const rng=dailyMode?random(daySeed*7919+17):progression.rng
@@ -56,6 +56,7 @@ function createGame(){
  function boardBus(i){
   if(i<0||i>=n||!stacks[i]?.length)return
   history.push(snapshot())
+  dispatchCount++
   const departingColor=stacks[i][0]
   departing={lane:i,color:departingColor,ttl:.52}
   waiting.push(stacks[i].shift())
@@ -64,7 +65,7 @@ function createGame(){
    const color=queue.shift(),slot=waiting.indexOf(color)
    waiting.splice(slot,1);boarded++;tone(760+boarded*90)
   }
-  if(typeof eventLog==='function')eventLog('bus_dispatch',{level,station:i,remaining:queue.length,waiting:waiting.length})
+  if(typeof eventLog==='function')eventLog('bus_dispatch',{level,station:i,remaining:queue.length,waiting:waiting.length,moves:dispatchCount})
   flash=1
   if(!queue.length){win(100*level+Math.max(0,3-waiting.length)*25);return}
   if(waiting.length===3)finish(T('车位已满','No free bay'),100*(total-queue.length),T('先接队首乘客，避免车位被占满','Take the front passenger first to keep a bay free'))
