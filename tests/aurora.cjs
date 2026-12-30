@@ -1,0 +1,11 @@
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const game=fs.readFileSync('aurora/game.js','utf8'),zh=fs.readFileSync('aurora/index.html','utf8'),en=fs.readFileSync('en/aurora/index.html','utf8'),home=fs.readFileSync('index.html','utf8')
+assert.match(game,/const SAVE='aurora-rally-save'/)
+assert.match(game,/const makeTrack=n/)
+assert.match(game,/track\.n===60/)
+assert.match(game,/function selectCar/)
+assert.match(game,/function finishRace/)
+assert.match(home,/"path": "aurora\/index\.html"/)
+assert.match(home,/FIFTH FLAGSHIP/)
+for(const html of [zh,en]){assert.match(html,/shared\/monetization\.js/);assert.match(html,/adsbygoogle\.js\?client=ca-pub-4328689115224962/);assert.match(html,/application\/ld\+json/);assert.doesNotMatch(html,/placeholder|ca-pub-0{6,}/i)}
+console.log('aurora rally source, metadata and entry checks passed')

@@ -76,3 +76,4 @@ Laberinto|Labyrinth|Labyrinthe
 Cosmos de bolsillo|Taschenkosmos|Cosmos miniature
 
 Tide Tactics|Tide Tactics|Tide Tactics
+Aurora Rally|Aurora Rally|Aurora Rally
