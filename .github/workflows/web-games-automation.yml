@@ -1,0 +1,43 @@
+name: Web games automation
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: SEO and index audit
+        run: node scripts/seo-audit.cjs --strict --out /tmp/seo-audit.json
+      - name: Gameplay regression checks
+        run: |
+          node tests/bus.cjs
+          node tests/bus-playthrough.cjs
+          node tests/catalog.cjs
+          node tests/collections.cjs
+          node tests/features.cjs
+      - name: Build operations snapshot
+        run: node scripts/ops-report.cjs --write
+      - name: Build promotion kit
+        run: node scripts/promo-kit.cjs --write
+      - name: Upload audit artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-games-automation-${{ github.sha }}
+          path: |
+            /tmp/seo-audit.json
+            reports/ops-report.json
+            reports/ops-report.md
+            reports/promo-kit.json
+            reports/promo-kit.md
