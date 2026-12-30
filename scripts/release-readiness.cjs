@@ -24,13 +24,17 @@ const adsTxt = read('ads.txt').trim()
 check('ads.txt publisher record', adsTxt === `google.com, ${publisherId}, DIRECT, f08c47fec0942fa0`, adsTxt)
 
 for (const page of ['privacy.html', 'en/privacy.html']) {
-  check(`${page} exists`, exists(page), page)
+  const html = exists(page) ? read(page) : ''
+  check(`${page} exists`, Boolean(html), page)
+  check(`${page} names analytics and ads`, /Google Analytics/i.test(html) && /Google AdSense/i.test(html), 'Google Analytics + Google AdSense')
+  check(`${page} explains local data`, /local storage|本地存储|browser keeps|浏览器.*保存/i.test(html), 'local storage disclosure')
 }
 
 for (const page of ['bus/index.html', 'cosmos/index.html', 'en/bus/index.html', 'en/cosmos/index.html']) {
   const html = exists(page) ? read(page) : ''
   check(`${page} monetization adapter`, html.includes('shared/monetization.js'), 'shared/monetization.js')
   check(`${page} analytics or game id`, /data-id=["'](?:bus|cosmos)["']/.test(html), 'data-id attribute')
+  check(`${page} no placeholder ad id`, !/placeholder|ca-pub-0{6,}/i.test(html), 'production ad configuration')
 }
 
 for (const asset of ['shared/monetization.js', 'shared/arcade.js', 'sitemap.xml', 'robots.txt']) {
