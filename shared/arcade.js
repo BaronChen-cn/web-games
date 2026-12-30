@@ -137,12 +137,12 @@ reset();requestAnimationFrame(loop)
 const challenge=new URLSearchParams(location.search).get('challenge')
 if(challenge&&/^\d{1,8}$/.test(challenge))hint('好友挑战 · 超过 '+challenge+' 分！ '+$('hint').textContent)
 
-function campaign(max=20){
+function campaign(max=20,detail=()=> ''){
  const key=id+'-level',level=clamp(Number(read(key,1))||1,1,max)
  function change(n){write(key,n);reset()}
  if(level>1)action('上一关',()=>change(level-1))
  return {level,rng:random(level*5517),win(score){
   if(level<max)write(key,level+1)
-  finish(level===max?'全部通关':'第 '+level+' 关通过',score,'',level<max?()=>change(level+1):null)
+  finish(level===max?'全部通关':'第 '+level+' 关通过',score,detail(score),level<max?()=>change(level+1):null)
  }}
 }

@@ -26,7 +26,7 @@ pixel|Pixel Frontier|Pick a material and paint your own island. Changes save loc
 garden|Bloom Blocks|Select a shape and tap a cell, or drag it into place. Fill rows and columns to grow combos.
 drift|Cloud Drift|Hold to turn right and release to turn left. Skim the edges to earn bonus coins.
 nightmarket|Island Market|Prepare ingredients, then serve the leftmost order. Run your market for five days with local saves.
-bus|Bus Bay|Send the front bus from any lane to the matching group. Keep a parking spot free.
+bus|Bus Bay Stories|Dispatch buses to match the front passengers, clear chapters, and take on a daily challenge.
 arrows|Arrow Exit|Tap arrows with a clear path ahead. Empty the entire board.
 sand|Sand Sort|Pour into an empty bottle or onto a matching color. Fill each bottle with one color.
 swing|Star Swing|Hold to catch a star anchor and release to soar. Chain swings across the abyss.
