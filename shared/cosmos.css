@@ -64,3 +64,4 @@ canvas.planet{width:min(100%,310px);height:auto;margin:auto;cursor:grab;filter:d
 .festival.theme6{--tint:#7349b4;--shine:#ffb7ef}
 .festival.theme7{--tint:#9f4661;--shine:#ffdb8a}
 .closet button{overflow-wrap:anywhere}
+.ad-reward{margin:10px auto;padding:10px 14px;border:1px solid #8de8ff66;border-radius:12px;background:#123253;color:#dffaff;font:inherit;cursor:pointer}.ad-reward:disabled{opacity:.6;cursor:wait}

@@ -13,3 +13,7 @@ node_modules/
 **/node_modules/
 wechatgame/pocket-cosmos/project.private.config.json
 mini-games-collection/project.private.config.json
+reports/ops-report.json
+reports/ops-report.md
+reports/promo-kit.json
+reports/promo-kit.md
