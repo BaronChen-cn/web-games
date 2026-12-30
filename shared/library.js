@@ -19,7 +19,7 @@ function refresh(){
  else if(filter==='我的收藏')list=list.filter(g=>favorites.has(slug(g)))
  else if(filter==='本机常玩')list=list.filter(g=>plays[slug(g)]).sort((a,b)=>plays[slug(b)]-plays[slug(a)])
  else if(filter==='体验勋章')list=list.filter(g=>badges[slug(g)])
- else if(filter==='新游')list=list.filter(g=>slug(g)==='cosmos'||GAMES.indexOf(g)<GAMES.length-61)
+ else if(filter==='新游')list=list.filter(g=>['cosmos','bus','nightmarket'].includes(slug(g))||GAMES.indexOf(g)<GAMES.length-61)
  else if(filter!=='全部')list=list.filter(g=>g.tags.includes(filter))
  else if(!q){
   const offset=Math.floor(Date.now()/86400000)%(GAMES.length-61)
@@ -61,7 +61,10 @@ function featureGames(){
  const affinity=new Map()
  for(const g of GAMES)for(const tag of g.tags)affinity.set(tag,(affinity.get(tag)||0)+Math.log1p(plays[slug(g)]||0))
  const picks=GAMES.filter(g=>!plays[slug(g)]).map(g=>({g,value:g.tags.reduce((n,t)=>n+affinity.get(t),0)})).sort((a,b)=>b.value-a.value)
- const list=picks.length>=3&&picks[0].value>0?picks.slice(0,3).map(p=>p.g):['meadow','pool','farm'].map(k=>GAMES.find(g=>slug(g)===k))
+ const nightMarket=GAMES.find(g=>slug(g)==='nightmarket')
+ const fallback=['meadow','pool','farm'].map(k=>GAMES.find(g=>slug(g)===k))
+ const affinityPicks=picks.length>=3&&picks[0].value>0?picks.slice(0,3).map(p=>p.g):fallback
+ const list=[nightMarket,...affinityPicks.filter(g=>g&&slug(g)!=='nightmarket')].slice(0,3)
  const spot=find('spot')
  spot.replaceChildren()
  for(const g of list){
