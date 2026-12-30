@@ -1,0 +1,29 @@
+shared/arcade.js
+  s_0402593bb218d3::t_9162adc5b74be8 80-81,91
+cosmos/index.html
+  s_0402593bb218d3::t_a92d757a9ea873 17-18,31
+bus/index.html
+  s_0402593bb218d3::t_3447cc405ac7f4 21-22,48
+en/cosmos/index.html
+  s_0402593bb218d3::t_380c126d7ef9df 19-20,34
+shared/monetization.js
+  s_0402593bb218d3::t_b7b0066faf6e67 1-49
+en/bus/index.html
+  s_0402593bb218d3::t_9dfaea555d777a 16-17,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "948a439b7648aec4d22344af46e1f1573e59c0f2",
+  "prompts": {},
+  "sessions": {
+    "s_0402593bb218d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27810-35a4-7251-a794-cf5257763949",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "didi <didi@bogon.didichuxing.com>"
+    }
+  }
+}
