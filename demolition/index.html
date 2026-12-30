@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<!-- locale -->
+<link rel="alternate" hreflang="zh-CN" href="https://play.mini-games.win/demolition/">
+<link rel="alternate" hreflang="en" href="https://play.mini-games.win/en/demolition/">
+<link rel="stylesheet" href="../shared/locale.css">
+
+<script src="../shared/locale.js" data-page="demolition" data-other="../en/demolition/index.html"></script>
+<!-- /locale -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>爆破工程师在线玩 · 迷你游戏合集</title>
+<meta name="description" content="点击积木释放冲击，三次内让二十块积木掉落或移除。">
+<link rel="canonical" href="https://play.mini-games.win/demolition/">
+<link rel="stylesheet" href="../shared/arcade.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-X9Q3GDPLZC"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X9Q3GDPLZC')</script>
+</head>
+<body data-id="demolition" style="--sky:#775545;--accent:#92f7bd">
+<main>
+<header><a href="../index.html">‹ 合集</a><h1>爆破工程师</h1><nav><button id="sound">静音</button><button id="pause">暂停</button></nav></header>
+<section>
+<canvas id="stage" width="800" height="1000" aria-label="点击积木释放冲击，三次内让二十块积木掉落或移除。"></canvas>
+<aside id="overlay" hidden><h2 id="title"></h2><p id="desc"></p><button class="active" id="again"></button></aside>
+</section>
+<footer><div id="actions"></div><button id="restart">↻ 重开</button></footer>
+<p id="hint"></p>
+</main>
+<script src="../shared/vendor/matter.min.js"></script>
+<script src="game.js"></script>
+<script src="../shared/arcade.js"></script>
+</body></html>

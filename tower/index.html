@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="zh">
 <head>
+<!-- locale -->
+<link rel="alternate" hreflang="zh-CN" href="https://play.mini-games.win/tower/">
+<link rel="alternate" hreflang="en" href="https://play.mini-games.win/en/tower/">
+<link rel="stylesheet" href="../shared/locale.css">
+
+<script src="../shared/locale.js" data-page="tower" data-other="../en/tower/index.html"></script>
+<!-- /locale -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>塔防游戏在线玩 - 免费Tower Defense策略游戏，支持手机电脑</title>
@@ -422,6 +429,7 @@ h1 {
   ]
 }
 </script>
+<script src="../shared/session.js" data-game="tower"></script>
 </head>
 <body>
 <a href="../" id="back-home" title="返回游戏中心"><svg viewBox="0 0 24 24" width="16" height="16" fill="rgba(255,255,255,0.8)" xmlns="http://www.w3.org/2000/svg"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></a>
@@ -701,6 +709,7 @@ const btnSell = document.getElementById('btn-sell');
 
 // ─── Init / Reset ─────────────────────────────────────────────────────────
 function init() {
+    window.recordRound?.('reset');
   gold = 200; hp = 20; wave = 1; score = 0;
   towers = []; enemies = []; bullets = []; particles = []; laserBeams = [];
   selectedCell = null; selectedTowerType = null; hoverCell = null;
@@ -754,6 +763,7 @@ function buildWave(waveNum) {
 function startWave() {
   if (waveInProgress || gameOver) return;
   waveInProgress = true;
+    window.recordRound?.('start');
   waveEnded = false;
   waveTimerActive = false;
   waveTimerEl.textContent = '';
@@ -1157,6 +1167,7 @@ function updateWave(dt) {
 function triggerGameOver() {
   if (gameOver) return;
   gameOver = true;
+    window.recordRound?.('end');
   waveInProgress = false;
   btnStartWave.disabled = true;
   overlayTitle.textContent = '游戏结束';

@@ -1,0 +1,7 @@
+{
+  "name": "devour-cosmos-cloudfunctions",
+  "private": true,
+  "dependencies": {
+    "@cloudbase/node-sdk": "^4.2.4"
+  }
+}
