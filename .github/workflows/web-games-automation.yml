@@ -29,6 +29,7 @@ jobs:
           node tests/catalog.cjs
           node tests/collections.cjs
           node tests/features.cjs
+          node tests/nightmarket.cjs
       - name: Build operations snapshot
         run: node scripts/ops-report.cjs --write
       - name: Build promotion kit

@@ -75,17 +75,17 @@ function finish(title,score,detail='',next=null){
  const today=Math.floor(Date.now()/86400000),week=Math.floor((today+3)/7)
  write('scores_'+id,{today,week,daily:Math.max(score,scores.today===today?scores.daily:0),weekly:Math.max(score,scores.week===week?scores.weekly:0),best:Math.max(score,scores.best||0)})
  eventLog('game_end',{score})
- if(challenge&&/^\d{1,8}$/.test(challenge))detail+=score>Number(challenge)?' · 挑战成功':' · 挑战目标 '+challenge
+ if(challenge&&/^\d{1,8}$/.test(challenge))detail+=(score>Number(challenge)?L(' · 挑战成功',' · Challenge cleared'):L(' · 挑战目标 ',' · Challenge target ')+challenge)
  const badges=read('badges',{});badges[id]=true;write('badges',badges)
  const replay=next||reset
- dialog(title,detail+'　得分 '+score+' · 最高 '+best,next?'下一关 ›':'再玩一次',()=>{if(window.WebGamesAds)window.WebGamesAds.replay(replay,next?'next_level':'replay');else replay()})
+ dialog(title,detail+L('　得分 ','　Score ')+score+L(' · 最高 ',' · Best ')+best,next?L('下一关 ›','Next level ›'):L('再玩一次','Play again'),()=>{if(window.WebGamesAds)window.WebGamesAds.replay(replay,next?'next_level':'replay');else replay()})
  const share=document.createElement('button')
- share.id='share';share.textContent='复制成绩挑战链接'
+ share.id='share';share.textContent=L('复制成绩挑战链接','Copy challenge link')
  share.onclick=async()=>{
   const url=new URL(document.querySelector('link[rel=canonical]').href)
   url.searchParams.set('challenge',score)
-  try{await navigator.clipboard.writeText(url.href);share.textContent='链接已复制'}
-  catch{window.prompt('复制挑战链接',url.href)}
+  try{await navigator.clipboard.writeText(url.href);share.textContent=L('链接已复制','Link copied')}
+  catch{window.prompt(L('复制挑战链接','Copy challenge link'),url.href)}
  }
  $('overlay').append(share)
  window.WebGamesAds?.onLevelComplete({score,gameId:id})
@@ -94,7 +94,7 @@ function finish(title,score,detail='',next=null){
 function pause(){
  if(ended||paused)return;
  paused=true;keys.clear();game.cancel?.()
- dialog('已暂停','进度保留在本页','继续',()=>{paused=false;closeDialog()})
+ dialog(L('已暂停','Paused'),L('进度保留在本页','Progress stays on this page'),L('继续','Resume'),()=>{paused=false;closeDialog()})
 }
 function reset(){
  $('quest')?.dispose?.()
