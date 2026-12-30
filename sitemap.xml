@@ -252,6 +252,7 @@
 <url><loc>https://play.mini-games.win/ludo/</loc></url>
 <url><loc>https://play.mini-games.win/landlord/</loc></url>
 <url><loc>https://play.mini-games.win/cosmos/</loc></url>
+  <url><loc>https://play.mini-games.win/tide/</loc><lastmod>2026-12-30</lastmod></url>
 <!-- English -->
   <url><loc>https://play.mini-games.win/en/</loc></url>
   <url><loc>https://play.mini-games.win/en/meadow/</loc></url>
@@ -539,4 +540,5 @@
 <url><loc>https://play.mini-games.win/en/collections/learn-chinese/</loc></url>
 <url><loc>https://play.mini-games.win/en/collections/bricks-and-blocks/</loc></url>
 <url><loc>https://play.mini-games.win/en/collections/</loc></url>
+  <url><loc>https://play.mini-games.win/en/tide/</loc></url>
 </urlset>

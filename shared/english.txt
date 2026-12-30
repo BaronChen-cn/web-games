@@ -74,3 +74,5 @@ wordle|Wordle|Guess the hidden word in six tries. Use the colored tiles to narro
 memory|Memory|Turn over two cards at a time and remember where matching pairs are hidden.
 maze|Maze|Swipe or use the arrow keys to reach the exit in as few moves as possible.
 cosmos|Pocket Cosmos|Drag or use arrow keys to swallow cities and stars. Explore 150 levels, build a planet and collect seasonal skins.
+
+tide|Tide Tactics|Move two explorers through changing tides, collect crystals and clear 60 hand-designed strategy levels.

@@ -74,3 +74,5 @@ Wordle|Wordle|Wordle
 Memoria|Gedächtnisspiel|Mémoire
 Laberinto|Labyrinth|Labyrinthe
 Cosmos de bolsillo|Taschenkosmos|Cosmos miniature
+
+Tide Tactics|Tide Tactics|Tide Tactics
