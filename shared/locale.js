@@ -12,7 +12,7 @@
   location.replace(target)
  }
  if(en){
-  const translate=window.arcadeTranslate
+  const translate=window.arcadeTranslate||((value)=>value)
   const update=node=>{
    if(node.nodeType===3){
     if(node.parentElement?.id==="locale-link"||!node.parentElement||node.parentElement.closest('script,style,textarea,[contenteditable]'))return
