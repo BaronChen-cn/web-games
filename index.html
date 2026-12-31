@@ -441,7 +441,7 @@
   "name": "免费在线小游戏合集",
   "description": "79款免费在线HTML5小游戏",
   "url": "https://play.mini-games.win/",
-  "numberOfItems": 79,
+  "numberOfItems": 80,
   "itemListElement": [
     {"@type": "ListItem", "name": "草原消消乐", "url": "https://play.mini-games.win/meadow/", "position": 1},
     {"@type": "ListItem", "name": "隐藏物品侦探", "url": "https://play.mini-games.win/hunt/", "position": 2},
@@ -473,7 +473,8 @@
     {"@type": "ListItem", "position": 28, "name": "海岛夜市", "url": "https://play.mini-games.win/nightmarket/"},
     {"@type": "ListItem", "position": 29, "name": "潮汐棋局", "url": "https://play.mini-games.win/tide/"},
     {"@type": "ListItem", "position": 30, "name": "极光拉力赛", "url": "https://play.mini-games.win/aurora/"},
-    {"@type": "ListItem", "position": 31, "name": "拾光工坊", "url": "https://play.mini-games.win/lightbound/"},
+    {"@type": "ListItem", "position": 31, "name": "双星协奏", "url": "https://play.mini-games.win/twinsparks/"},
+    {"@type": "ListItem", "position": 32, "name": "拾光工坊", "url": "https://play.mini-games.win/lightbound/"},
     {"@type": "ListItem", "position": 29, "name": "巴士站物语", "url": "https://play.mini-games.win/bus/"},
     {"@type": "ListItem", "position": 30, "name": "箭头突围", "url": "https://play.mini-games.win/arrows/"},
     {"@type": "ListItem", "position": 31, "name": "彩砂分瓶", "url": "https://play.mini-games.win/sand/"},
@@ -562,6 +563,7 @@
   <a class="bus-hero market-hero" href="nightmarket/index.html"><span><small>✦ THIRD FLAGSHIP</small><strong>海岛夜市</strong><em>五天经营 · 订单交付 · 升级你的海岛夜市</em><b>立即开玩　▶</b></span></a>
   <a class="bus-hero market-hero" href="tide/index.html"><span><small>✦ FOURTH FLAGSHIP</small><strong>潮汐棋局</strong><em>双角色策略 · 潮汐机关 · 60 个手工关卡</em><b>立即挑战　▶</b></span></a>
   <a class="bus-hero market-hero" href="aurora/index.html"><span><small>✦ FIFTH FLAGSHIP</small><strong>极光拉力赛</strong><em>极光天气 · 车辆收集 · 60 条手工赛道</em><b>立即冲线　▶</b></span></a>
+  <a class="bus-hero market-hero" href="twinsparks/index.html"><span><small>✦ SEVENTH FLAGSHIP</small><strong>双星协奏</strong><em>双人协作 · 星港机关 · 60 个协作关卡</em><b>开始协作　▶</b></span></a>
   <nav class="orbit-actions"><a href="collections/">游戏专题</a><a href="cosmos/?event=expeditions">∞ 星际探险</a><a href="cosmos/?event=hunt">✦ 追星行动</a><a href="pocket-cosmos/clips/">15 个世界短片</a><a href="pocket-cosmos/index.html">观看吞噬宇宙预告片 · 15 秒</a></nav>
   <details id="passport"><summary>玩家护照</summary><div></div></details>
   <div id="spot"></div>
@@ -614,6 +616,7 @@ const GAMES = [
   {"name": "海岛夜市", "nameEn": "Island Market", "desc": "点餐台备料，再点顾客交付最左订单。经营五天，自动存档。", "path": "nightmarket/index.html", "icon": "🏮", "tags": ["经营", "休闲"], "previewBg": "radial-gradient(ellipse at bottom,#165648,#101329)", "btnGradient": "linear-gradient(120deg,#165648,#4856af)"},
   {"name": "潮汐棋局", "nameEn": "Tide Tactics", "desc": "移动两位探险家，躲开潮汐、收集晶体，挑战60个手工策略关卡。", "path": "tide/index.html", "icon": "🌊", "tags": ["益智", "策略"], "previewBg": "radial-gradient(ellipse at bottom,#174f77,#101329)", "btnGradient": "linear-gradient(120deg,#174f77,#4c76d9)"},
   {"name": "极光拉力赛", "nameEn": "Aurora Rally", "desc": "左右操控入弯，挑战60条手工拉力赛道，收集车辆并刷新幽灵计时。", "path": "aurora/index.html", "icon": "🏁", "tags": ["赛车", "竞技"], "previewBg": "radial-gradient(ellipse at bottom,#245a6f,#101329)", "btnGradient": "linear-gradient(120deg,#245a6f,#4c9bd9)"},
+  {"name": "双星协奏", "nameEn": "Twin Sparks", "desc": "双人协作操控蓝橙双核心，穿越星港机关，挑战60个协作关卡。", "path": "twinsparks/index.html", "icon": "✦", "tags": ["双人", "动作"], "previewBg": "radial-gradient(ellipse at bottom,#24486b,#101329)", "btnGradient": "linear-gradient(120deg,#24486b,#d86d91)"},
   {"name": "拾光工坊", "nameEn": "Lightbound Atelier", "desc": "旋转光片修复星灯与玻璃画，完成45件手工光影谜题，收藏漂浮展馆。", "path": "lightbound/index.html", "icon": "✦", "tags": ["益智", "收藏"], "previewBg": "radial-gradient(ellipse at bottom,#284d72,#101329)", "btnGradient": "linear-gradient(120deg,#284d72,#8b6bd9)"},
   {"name": "巴士站物语", "nameEn": "Bus Bay Stories", "desc": "安排巴士接走队首乘客，解锁章节并挑战每日关卡。", "path": "bus/index.html", "icon": "🚌", "tags": ["益智", "闯关"], "previewBg": "radial-gradient(ellipse at bottom,#534589,#101329)", "btnGradient": "linear-gradient(120deg,#534589,#4856af)"},
   {"name": "箭头突围", "nameEn": "Arrow Exit", "desc": "点击前方无阻挡的箭头，让所有箭头离开棋盘。", "path": "arrows/index.html", "icon": "↗️", "tags": ["解谜", "益智"], "previewBg": "radial-gradient(ellipse at bottom,#773753,#101329)", "btnGradient": "linear-gradient(120deg,#773753,#4856af)"},

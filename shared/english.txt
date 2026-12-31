@@ -79,3 +79,5 @@ tide|Tide Tactics|Move two explorers through changing tides, collect crystals an
 aurora|Aurora Rally|Steer into bends, race 60 hand-designed tracks, collect cars and beat your ghost times.
 
 lightbound|Lightbound Atelier|Rotate light shards, restore 45 handmade puzzles and build your own floating gallery.
+
+twinsparks|Twin Sparks|Guide twin cores through starport mechanisms in 60 cooperative levels.
