@@ -1,0 +1,11 @@
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const game=fs.readFileSync('lightbound/game.js','utf8'),zh=fs.readFileSync('lightbound/index.html','utf8'),en=fs.readFileSync('en/lightbound/index.html','utf8'),home=fs.readFileSync('index.html','utf8')
+assert.match(game,/lightbound-atelier-save/)
+assert.match(game,/function makePuzzle/)
+assert.match(game,/function connected/)
+assert.match(game,/function finishLevel/)
+assert.match(game,/45/)
+assert.match(game,/gallery/)
+assert.match(home,/"path": "lightbound\/index\.html"/)
+for(const html of [zh,en]){assert.match(html,/shared\/monetization\.js/);assert.match(html,/adsbygoogle\.js\?client=ca-pub-4328689115224962/);assert.match(html,/application\/ld\+json/);assert.doesNotMatch(html,/placeholder|ca-pub-0{6,}/i)}
+console.log('lightbound atelier source, puzzle and entry checks passed')

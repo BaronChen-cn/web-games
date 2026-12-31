@@ -77,3 +77,5 @@ cosmos|Pocket Cosmos|Drag or use arrow keys to swallow cities and stars. Explore
 
 tide|Tide Tactics|Move two explorers through changing tides, collect crystals and clear 60 hand-designed strategy levels.
 aurora|Aurora Rally|Steer into bends, race 60 hand-designed tracks, collect cars and beat your ghost times.
+
+lightbound|Lightbound Atelier|Rotate light shards, restore 45 handmade puzzles and build your own floating gallery.
