@@ -1,0 +1,1 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');const g=fs.readFileSync('stardustdeck/game.js','utf8'),h=fs.readFileSync('index.html','utf8');assert.match(g,/stardust-deck-save/);assert.match(g,/function finishLevel/);assert.match(g,/36/);assert.match(h,/"path": "stardustdeck\/index\.html"/);console.log('stardust deck checks passed')

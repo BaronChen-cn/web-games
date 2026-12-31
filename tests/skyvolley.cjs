@@ -1,0 +1,1 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');const g=fs.readFileSync('skyvolley/game.js','utf8'),h=fs.readFileSync('index.html','utf8');assert.match(g,/sky-volley-save/);assert.match(g,/function finishLevel/);assert.match(g,/ball=/);assert.match(h,/"path": "skyvolley\/index\.html"/);console.log('sky volley checks passed')

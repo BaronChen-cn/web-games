@@ -34,6 +34,9 @@ jobs:
           node tests/aurora.cjs
           node tests/lightbound.cjs
           node tests/twinsparks.cjs
+          node tests/emberwatch.cjs
+          node tests/skyvolley.cjs
+          node tests/stardustdeck.cjs
       - name: Build operations snapshot
         run: node scripts/ops-report.cjs --write
       - name: Build promotion kit

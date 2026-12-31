@@ -1,0 +1,1 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');const g=fs.readFileSync('emberwatch/game.js','utf8'),h=fs.readFileSync('index.html','utf8');assert.match(g,/emberwatch-save/);assert.match(g,/function finish/);assert.match(g,/enemies=/);assert.match(h,/"path": "emberwatch\/index\.html"/);console.log('emberwatch checks passed')

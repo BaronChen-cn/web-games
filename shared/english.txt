@@ -81,3 +81,9 @@ aurora|Aurora Rally|Steer into bends, race 60 hand-designed tracks, collect cars
 lightbound|Lightbound Atelier|Rotate light shards, restore 45 handmade puzzles and build your own floating gallery.
 
 twinsparks|Twin Sparks|Guide twin cores through starport mechanisms in 60 cooperative levels.
+
+stardustdeck|Stardust Deck|Build a deck, defeat cosmic enemies and master 36 star-dust battles.
+
+skyvolley|Sky Volley|Serve, spike and win 40 cloud-court matches with timing and style.
+
+emberwatch|Emberwatch|Move, auto-attack and survive 30 ember nights with evolving builds.
